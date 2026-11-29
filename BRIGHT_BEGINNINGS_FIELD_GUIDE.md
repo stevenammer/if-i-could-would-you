@@ -34,6 +34,12 @@ The same account says zero new spend. It describes subscriptions already paid fo
 
 The finished watch page and the replay are what went public. They give you the thing and a way to audit the story of how it came to exist. The result can stand on its own as a little film. The workshop is there if you've got a project of your own and would like to avoid spending six and a half hours with the first pig.
 
+## The production order that survived the phone
+
+The production account describes a planning pass across chat apps and a one-file handoff. The coding agent examined the reference video, source book and laptop before building. The loop divided building and review between model lanes. That was useful for getting work done. The first stalled scene revealed the missing constraint. A reviewer needs to see a rough complete cut before judging whether a polished shot belongs in it.
+
+There are three checkpoints a reader can take from that sequence. Make the whole story visible early. Give a reviewer an actual artifact that shows timing and sound together. Put one deliverable on the audience's device before the production runs away with your afternoon. The next shot can still be beautiful. At least there's now a film for it to be in. [Planning and build notes](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/process/how-issue-5-was-made.md)
+
 ## Receipts
 
 - [Issue 5 production account](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/process/how-issue-5-was-made.md). Source choice, recorded failures, counts and spending basis.
