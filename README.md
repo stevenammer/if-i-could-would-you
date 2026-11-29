@@ -1,5 +1,7 @@
 # If I Could, Would You?
 
+Read the [project field guide](FIELD_GUIDE.md) for the build story, the failures, and the source receipts. The [Bright Beginnings field guide](BRIGHT_BEGINNINGS_FIELD_GUIDE.md) follows the animated book from rough cut to phone playback.
+
 A weekly newsletter where I find out what I can do with AI, then find out if I can teach it in a way that inspires other people to try.
 
 **[Read and subscribe on LinkedIn](https://www.linkedin.com/newsletters/if-i-could-would-you%3F-7521263683642056705/)**
