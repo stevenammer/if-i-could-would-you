@@ -10,7 +10,7 @@ A sensible way to start a newsletter about AI would be to have the AI write it. 
 
 Steven started with a less comfortable question. Could he hand over the thing that sounded most like him? The first issue's workshop prompt is in the repository. You can run it, disagree with it, or try it against something you wrote before computers began offering to improve your personality. The result is yours to judge. This seems obvious until you watch a model tell you just how well it captured your humor, a subject on which it has read one document and would like a promotion.
 
-The published issues are by Steven. This field guide is AI-assisted. You can compare both. Preserving the originals in the workshop gives the reader a reference that survives our competing opinions about voice.
+Steven publishes the issues and documents the AI help in the process archive. This field guide is AI-assisted. You can compare both. Preserving the originals in the workshop gives the reader a reference that survives our competing opinions about voice.
 
 ## 2. Send is a perfectly innocent verb
 
@@ -41,6 +41,12 @@ The fourth issue uses context as a subject in its own right. A master context fi
 Issue 5 takes the teaching out of the model interface. The reader gets a finished animated picture book, the old pages beside the new version, and a replay that shows how the work got there. The process note records something the finished version couldn't show you. The loop spent six and a half hours while eleven scenes sat untouched. Later, one of the exports was black on the phone.
 
 The experiment made a useful point without waiting for anybody to agree with the prose. A good demo can run right into a bad definition of done. If you're making an explainer, let somebody use it early. If you're making a video, try the device. If you're making a newsletter about how you worked, leave the broken parts in the evidence. The pigs are fine. The tape survived.
+
+## Why the edit trail belongs in the workshop
+
+Issue 3's process folder records the ideas Steven dropped, a video search he rejected and the handoff for the interactive explainer. This is where a reader can see the difference between the topic, the teaching device and the build. First decide what the reader should be able to explain back. Then specify an interaction that lets them see it. Save the piece the agent made and the changes Steven chose afterward.
+
+That's a more useful reference than a pile of successful prompts. A prompt explains how a request began. The record of an edit explains what was wrong enough to change. If you teach somebody with AI, show them an edit at that level. They'll learn more from the moment a nice-looking explainer taught the wrong thing than from a screenshot of your model picker. [Issue 3 iteration history](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/process/issue-03/ITERATION_HISTORY.md)
 
 ## Receipts
 
