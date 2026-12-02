@@ -111,6 +111,11 @@ window.adventure = {
       note: "Push Security documented fake paid interviews and webinars that targeted work accounts."
     }
   ],
+  ownExamples: [
+    "A review of my saved drafts found old notes with access information in them. An inbox can be full of stuff that has nothing to do with the job you’re asking an assistant to help with.",
+    "I had a filter to keep sensitive information out of saved logs. Testing found cases it missed. I needed to check what happened when the same information showed up in a different form.",
+    "A review found tools on my laptop listening for connections beyond the laptop itself. That finding left two questions for me to check separately. Who can actually reach them, and what can they do if they get there?"
+  ],
   ending(history) {
     const risks = ["hand-over", "run-assessment", "sign-in"];
     return risks.some(id => history.includes(id)) ? "consequence" : "safe";
@@ -127,7 +132,7 @@ window.adventure = {
       paragraphs.push("You were trying to do the work and meet a deadline. The emails made each next step look like the thing a prepared candidate would do.");
     }
     if (history.includes("hand-over")) {
-      paragraphs.push("In your Sent folder, there’s an email you didn’t write. The assistant treated instructions in the packet as part of its assignment and sent a planning note from your inbox. Its permission to send replies is what made that possible.");
+      paragraphs.push("In your Sent folder, there’s an email you didn’t write. The attachment is an old planning note you’d saved in your drafts. The assistant treated instructions in the packet as part of its assignment. Its permission to send replies is what let that old note leave your inbox.");
     }
     if (history.includes("run-assessment")) {
       paragraphs.push("A security alert on your laptop traces back to the starter project. It put unwanted software on your computer when you ran it. The dashboard you saw worked just fine.");
