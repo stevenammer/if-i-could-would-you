@@ -76,26 +76,28 @@
   async function turnTo(next) {
     if (turning) return;
     turning = true;
+    const direction = Number(pages[next].number) < Number(pages[current].number) ? -1 : 1;
+    current = next;
     try {
       if (!reducedMotion.matches && typeof leaves[0].animate === "function") {
-        const direction = Number(pages[next].number) < Number(pages[current].number) ? -1 : 1;
         binding.classList.add("turning");
         const flips = leaves.map((leaf, index) => {
           leaf.style.transformOrigin = direction === 1 ? "left center" : "right center";
           return leaf.animate([
-            { opacity: 0, transform: "rotateY(0deg) skewY(0deg)" },
+            { opacity: 1, transform: "rotateY(0deg) skewY(0deg)" },
             { opacity: 1, transform: `rotateY(${-50 * direction}deg) skewY(${-4 * direction}deg)`, offset: 0.31 },
             { opacity: 0.94, transform: `rotateY(${-106 * direction}deg) skewY(${4 * direction}deg)`, offset: 0.67 },
             { opacity: 0, transform: `rotateY(${-169 * direction}deg) skewY(0deg)` }
           ], { duration: 310, delay: index * 48, easing: "cubic-bezier(.36,.04,.27,1)" });
         });
+        render();
         await Promise.allSettled(flips.map(animation => animation.finished));
+      } else {
+        render();
       }
     } finally {
       binding.classList.remove("turning");
-      current = next;
       turning = false;
-      render();
     }
   }
 
