@@ -31,6 +31,7 @@
     title.textContent = page.title;
     packetArea.hidden = !page.packet;
     startOver.hidden = current === start || !page.choices.length;
+    startOver.disabled = binding.classList.contains("turning");
     const paragraphs = current === "consequence" ? page.paragraphs.concat(debrief(history)) : page.paragraphs;
     passage.replaceChildren(...paragraphs.map(text => {
       const paragraph = document.createElement("p");
@@ -43,6 +44,7 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "choice";
+      button.disabled = startOver.disabled;
       button.dataset.choice = choice.id;
       const label = document.createElement("span");
       label.textContent = choice.label;
@@ -61,6 +63,7 @@
       const retry = document.createElement("button");
       retry.type = "button";
       retry.className = "choice retry";
+      retry.disabled = startOver.disabled;
       retry.textContent = "Try again";
       retry.addEventListener("click", restart);
       choices.append(retry);
@@ -98,6 +101,8 @@
     } finally {
       binding.classList.remove("turning");
       turning = false;
+      startOver.disabled = false;
+      choices.querySelectorAll("button:disabled").forEach(button => { button.disabled = false; });
     }
   }
 
