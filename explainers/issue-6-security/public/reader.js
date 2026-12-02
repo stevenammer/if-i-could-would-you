@@ -1,5 +1,5 @@
 (() => {
-  const { start, pages, ending, debrief, references } = window.adventure;
+  const { start, pages, ending, debrief, references, ownExamples } = window.adventure;
   const binding = document.querySelector("#binding");
   const title = document.querySelector("#page-title");
   const number = document.querySelector("#page-number");
@@ -7,6 +7,8 @@
   const choices = document.querySelector("#choices");
   const referencePanel = document.querySelector("#references");
   const sourceList = document.querySelector("#source-list");
+  const examplePanel = document.querySelector("#own-examples");
+  const exampleList = document.querySelector("#example-list");
   const packetArea = document.querySelector("#packet-area");
   const packet = document.querySelector("#packet");
   const startOver = document.querySelector("#start-over");
@@ -32,8 +34,10 @@
     number.textContent = page.number;
     title.textContent = page.title;
     packetArea.hidden = !page.packet;
-    referencePanel.hidden = Boolean(page.choices.length);
-    referencePanel.open = false;
+    for (const panel of [referencePanel, examplePanel]) {
+      panel.hidden = Boolean(page.choices.length);
+      panel.open = false;
+    }
     startOver.hidden = current === start || !page.choices.length;
     startOver.disabled = binding.classList.contains("turning");
     const paragraphs = current === "consequence" ? page.paragraphs.concat(debrief(history)) : page.paragraphs;
@@ -164,6 +168,11 @@
     note.textContent = source.note;
     item.append(link, note);
     return item;
+  }));
+  exampleList.replaceChildren(...ownExamples.map(example => {
+    const paragraph = document.createElement("p");
+    paragraph.textContent = example;
+    return paragraph;
   }));
   render(false);
 })();
