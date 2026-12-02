@@ -36,7 +36,7 @@ body {
   font: italic 600 1.15rem var(--serif);
 }
 
-.edition, .intro p, .folio, .plate-title, .choice-folio {
+.edition, .intro p:not(.book-title), .folio, .plate-title, .choice-folio {
   font-weight: 650;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -61,14 +61,14 @@ main {
   margin-bottom: clamp(1.4rem, 3.4vh, 2.5rem);
 }
 
-.intro h1 {
+.intro .book-title {
   margin: 0;
   font: 500 clamp(2.1rem, 5.25vw, 4.65rem)/.99 var(--serif);
   letter-spacing: -.053em;
   text-wrap: balance;
 }
 
-.intro p {
+.intro p:not(.book-title) {
   margin: .8rem 0 0;
   color: #d7b98e;
   font-size: .8125rem;
@@ -171,7 +171,7 @@ main {
   text-underline-offset: .18em;
 }
 
-.page h2 {
+.page h1 {
   margin: 0 0 .85rem;
   color: var(--ink);
   font: 500 clamp(2rem, 4vw, 3.5rem)/1.04 var(--serif);
@@ -180,7 +180,7 @@ main {
   text-wrap: balance;
 }
 
-.page h2:focus:not(:focus-visible) { outline: none; }
+.page h1:focus:not(:focus-visible) { outline: none; }
 
 .passage {
   max-width: 48ch;
@@ -265,7 +265,7 @@ main {
 .choice.drop-ready { box-shadow: 0 0 0 2px #826239; }
 .choice.retry { width: fit-content; padding-inline: 1rem; }
 .choice-folio { color: #725635; font-size: .8125rem; }
-button:focus-visible, h2:focus-visible { outline: 2px solid #185a79; outline-offset: 4px; }
+button:focus-visible, #page-title:focus-visible { outline: 2px solid #185a79; outline-offset: 4px; }
 
 .paper-turn {
   position: absolute;
