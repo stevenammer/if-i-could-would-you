@@ -267,6 +267,20 @@ main {
 .choice-folio { color: #725635; font-size: .8125rem; }
 button:focus-visible, #page-title:focus-visible { outline: 2px solid #185a79; outline-offset: 4px; }
 
+.references {
+  margin-top: 1.1rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--rule);
+  color: var(--muted-ink);
+  color-scheme: light;
+  font-size: .9rem;
+  line-height: 1.5;
+}
+.references summary { cursor: pointer; font-weight: 650; }
+.references ul { padding-left: 1.2rem; }
+.references a { color: #17516d; text-underline-offset: .15em; }
+.references li p { margin: .2rem 0 .7rem; }
+
 .paper-turn {
   position: absolute;
   z-index: 5;
