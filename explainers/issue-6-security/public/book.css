@@ -191,6 +191,14 @@ main {
 
 .passage p { margin: 0 0 .74em; }
 
+.passage .author-aside {
+  margin: 1rem 0;
+  padding-left: .75rem;
+  border-left: 2px solid #a17c4c;
+  color: #5a4938;
+  font-style: italic;
+}
+
 .instruction {
   margin: 0 0 .6rem;
   color: var(--muted-ink);

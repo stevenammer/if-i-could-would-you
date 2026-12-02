@@ -11,6 +11,7 @@
   const exampleList = document.querySelector("#example-list");
   const packetArea = document.querySelector("#packet-area");
   const packet = document.querySelector("#packet");
+  const packetLabel = document.querySelector("#packet-label");
   const startOver = document.querySelector("#start-over");
   const turnEffect = document.querySelector("#paper-turn");
   const leaves = Array.from(turnEffect.children);
@@ -34,6 +35,10 @@
     number.textContent = page.number;
     title.textContent = page.title;
     packetArea.hidden = !page.packet;
+    if (page.packet) {
+      packetLabel.textContent = page.packet;
+      packet.setAttribute("aria-label", page.packet);
+    }
     for (const panel of [referencePanel, examplePanel]) {
       panel.hidden = Boolean(page.choices.length);
       panel.open = false;
@@ -46,6 +51,12 @@
       paragraph.textContent = text;
       return paragraph;
     }));
+    if (page.aside) {
+      const aside = document.createElement("p");
+      aside.className = "author-aside";
+      aside.textContent = page.aside;
+      passage.append(aside);
+    }
 
     choices.replaceChildren();
     for (const choice of page.choices) {
