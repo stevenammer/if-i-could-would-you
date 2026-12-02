@@ -1,10 +1,12 @@
 (() => {
-  const { start, pages, ending, debrief } = window.adventure;
+  const { start, pages, ending, debrief, references } = window.adventure;
   const binding = document.querySelector("#binding");
   const title = document.querySelector("#page-title");
   const number = document.querySelector("#page-number");
   const passage = document.querySelector("#passage");
   const choices = document.querySelector("#choices");
+  const referencePanel = document.querySelector("#references");
+  const sourceList = document.querySelector("#source-list");
   const packetArea = document.querySelector("#packet-area");
   const packet = document.querySelector("#packet");
   const startOver = document.querySelector("#start-over");
@@ -30,6 +32,8 @@
     number.textContent = page.number;
     title.textContent = page.title;
     packetArea.hidden = !page.packet;
+    referencePanel.hidden = Boolean(page.choices.length);
+    referencePanel.open = false;
     startOver.hidden = current === start || !page.choices.length;
     startOver.disabled = binding.classList.contains("turning");
     const paragraphs = current === "consequence" ? page.paragraphs.concat(debrief(history)) : page.paragraphs;
@@ -149,5 +153,17 @@
     packet.addEventListener(type, endPointer);
   }
   startOver.addEventListener("click", restart);
+  sourceList.replaceChildren(...references.map(source => {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = source.url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = source.title;
+    const note = document.createElement("p");
+    note.textContent = source.note;
+    item.append(link, note);
+    return item;
+  }));
   render(false);
 })();

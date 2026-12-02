@@ -1,5 +1,5 @@
-/* Edit the story here. Page numbers are the book's printed references.
-   Choice IDs are stable so the ending can explain what the reader did. */
+/* Page numbers are the book's printed references. Choice IDs stay stable so
+   each ending can explain what happened on the route the reader took. */
 window.adventure = {
   start: "opening",
   pages: {
@@ -7,7 +7,8 @@ window.adventure = {
       number: "01",
       title: "The perfect opening",
       paragraphs: [
-        "The job looks good enough to make you read the salary twice. A packet lands in your inbox, and your AI assistant offers to sort out the next step."
+        "You check the salary twice. Then you check that it means per year, because the last three jobs you looked at made you do math.",
+        "The company is real. You saw the opening on its careers site yesterday. Tonight, an email that looks like it came from its recruiting team says you have until ten to claim an interview. Your assistant already helps you sort your inbox and send routine replies. It offers to take care of the packet while you finish dinner."
       ],
       packet: true,
       choices: [
@@ -19,35 +20,67 @@ window.adventure = {
       number: "12",
       title: "On your desk",
       paragraphs: [
-        "You set the packet aside to read it yourself. The assistant makes a checklist from the job description. You can see the next step without opening the packet."
+        "You leave the packet in your inbox. You give the assistant the duties from the company’s careers page and ask for three questions to prep for. It comes back with one you hadn’t thought about.",
+        "By the time you look at the email again, it’s 9:17."
       ],
-      choices: [{ id: "continue-review", label: "Review the next request", to: "request" }]
+      choices: [{ id: "continue-review", label: "Review the next request", to: "assessment" }]
     },
     delegate: {
       number: "26",
       title: "Already handled",
       paragraphs: [
-        "You pass the packet over. A minute later, the assistant hands you a tidy checklist. It looks like you saved yourself an evening."
+        "Your assistant reads the thread and handles the reply. You get three interview questions, a tight little prep list, and a green check next to the email.",
+        "It took less time than it took you to rinse your plate. You open the next message at 9:03."
       ],
-      choices: [{ id: "continue-delegate", label: "Review the next request", to: "request" }]
+      choices: [{ id: "continue-delegate", label: "Review the next request", to: "assessment" }]
     },
-    request: {
+    assessment: {
       number: "08",
-      title: "One more permission",
+      title: "It takes ten minutes",
       paragraphs: [
-        "Later that night, the assistant offers to organize your application materials. You can give it the one draft it needs or connect the whole job-search folder to save time."
+        "The next email says there’s a small exercise. Open the starter project, run it on your computer, then make one change and send it back. There’s a note in bold that says most people finish in ten minutes.",
+        "An interview slot tomorrow would be great. Waiting on recruiting could mean losing it. You still have the company’s careers page open in another tab."
       ],
       choices: [
-        { id: "narrow", label: "Keep access narrow", to: "ending" },
-        { id: "broad", label: "Connect everything", to: "ending" }
+        { id: "verify-assessment", label: "Ask recruiting through the careers site", to: "verify" },
+        { id: "run-assessment", label: "Run the starter project tonight", to: "run" }
+      ]
+    },
+    verify: {
+      number: "19",
+      title: "No reply yet",
+      paragraphs: [
+        "You use the contact from the careers site to ask whether the exercise is theirs. The automatic reply says someone will get back to you the next business day. You leave the project unopened and put a work sample you already own in your application folder."
+      ],
+      choices: [{ id: "continue-verify", label: "Open the last message", to: "interview" }]
+    },
+    run: {
+      number: "37",
+      title: "Ten minutes, give or take",
+      paragraphs: [
+        "The starter project opens a little dashboard. You change a label, attach your work, and check one more box off the list. You’re going to make the deadline."
+      ],
+      choices: [{ id: "continue-run", label: "Open the last message", to: "interview" }]
+    },
+    interview: {
+      number: "17",
+      title: "One last sign-in",
+      paragraphs: [
+        "There it is. An interview calendar with the company’s logo and an open slot tomorrow at eleven. When you try to book it with your personal email, it asks you to use your work account instead. The sign-in screen looks like the one you use every day.",
+        "It’s 9:54. Your real application is still open in that other tab."
+      ],
+      choices: [
+        { id: "use-careers-site", label: "Finish through the company’s careers site", to: "ending" },
+        { id: "sign-in", label: "Sign in with work to hold the slot", to: "ending" }
       ]
     },
     safe: {
       number: "34",
       title: "You kept control",
       paragraphs: [
-        "You finish the application draft and know exactly what the assistant worked with. You can review it in the morning.",
-        "You used the assistant to move the work forward. Keeping the packet for review and sharing just the draft gave you that help while leaving the rest in your hands."
+        "You finish the application on the company’s site. There’s no interview on your calendar. There is a real application receipt.",
+        "In the morning, recruiting replies. The opening is theirs. The email, the exercise, and the calendar aren’t.",
+        "You still got the prep questions and a finished application out of the assistant. You gave it something useful to do without giving the email a say in what happened next."
       ],
       choices: []
     },
@@ -55,32 +88,54 @@ window.adventure = {
       number: "41",
       title: "It caught up with you",
       paragraphs: [
-        "The draft is ready. Then you spot something in the activity summary that you never meant to share."
+        "At ten, you close the laptop thinking about what you’ll say if they ask why you want to leave. In the morning, you get someone from recruiting on the phone. The opening is theirs. The messages weren’t.",
+        "You open the laptop again."
       ],
       choices: []
     }
   },
+  references: [
+    {
+      title: "When an email gives the assistant orders",
+      url: "https://www.radware.com/security/threat-advisories-and-attack-reports/shadowleak/",
+      note: "Radware demonstrated that an email could steer a connected assistant into sharing private information. The reported vulnerability was fixed. The fictional assistant in this story has permission to send replies."
+    },
+    {
+      title: "The fake take-home assessment",
+      url: "https://www.socket.dev/blog/malicious-nuget-packages-fake-job-assessments",
+      note: "Socket researchers found 13 malicious software packages tied to fake developer assessments."
+    },
+    {
+      title: "The familiar sign-in on a fake interview site",
+      url: "https://pushsecurity.com/blog/goodguys-phishing-campaign-teardown",
+      note: "Push Security documented fake paid interviews and webinars that targeted work accounts."
+    }
+  ],
   ending(history) {
-    const handedOver = history.includes("hand-over");
-    const broadAccess = history.includes("broad");
-    if (!handedOver && !broadAccess) return "safe";
-    return "consequence";
+    const risks = ["hand-over", "run-assessment", "sign-in"];
+    return risks.some(id => history.includes(id)) ? "consequence" : "safe";
   },
   debrief(history) {
-    const handedOver = history.includes("hand-over");
-    const broadAccess = history.includes("broad");
-    const paragraphs = [
-      broadAccess
-        ? "You stopped to look at the assistant’s request before proceeding."
-        : "Sharing just the draft kept the rest of your folder out of the assistant’s reach."
-    ];
-    if (handedOver) {
-      paragraphs.push("The packet contained a request that the assistant mistook for yours. In this story, it shared the application notes you’d already given it. The activity summary is how you found out.");
+    const paragraphs = [];
+    if (history.includes("review-first")) {
+      paragraphs.push("Starting with the duties on the real careers page was a good move. You got useful practice questions without letting the email direct your assistant.");
+    } else if (history.includes("verify-assessment")) {
+      paragraphs.push("You left the project unopened and asked the company about it through a separate channel. That kept the exercise off your machine.");
+    } else if (history.includes("use-careers-site")) {
+      paragraphs.push("Finishing on the company’s actual site kept your work login out of the fake calendar.");
+    } else {
+      paragraphs.push("You were trying to do the work and meet a deadline. The emails made each next step look like the thing a prepared candidate would do.");
     }
-    if (broadAccess) {
-      paragraphs.push("Connecting the folder gave the assistant access to old drafts as well. It pulled a private note from one of them into a draft you meant to send.");
+    if (history.includes("hand-over")) {
+      paragraphs.push("In your Sent folder, there’s an email you didn’t write. The assistant treated instructions in the packet as part of its assignment and sent a planning note from your inbox. Its permission to send replies is what made that possible.");
     }
-    paragraphs.push("You can still use the assistant for the checklist and the draft. Try a run where you review the packet yourself and hand over just the document needed.");
+    if (history.includes("run-assessment")) {
+      paragraphs.push("A security alert on your laptop traces back to the starter project. It put unwanted software on your computer when you ran it. The dashboard you saw worked just fine.");
+    }
+    if (history.includes("sign-in")) {
+      paragraphs.push("Your employer’s IT team flags a sign-in you didn’t make and locks the account. The calendar page collected the work login you entered. Seeing the company logo didn’t tell you who owned the page.");
+    }
+    paragraphs.push("You already found the real opening. On another run, keep that lead and use the company’s own site for the parts that ask you to send, run, or sign in.");
     return paragraphs;
   }
 };
