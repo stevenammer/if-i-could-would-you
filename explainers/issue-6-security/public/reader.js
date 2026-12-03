@@ -1,10 +1,13 @@
 (() => {
-  const { start, pages, ending, debrief, references, ownExamples } = window.adventure;
+  const { start, pages, ending, debrief, diary, references, ownExamples } = window.adventure;
   const binding = document.querySelector("#binding");
   const title = document.querySelector("#page-title");
   const number = document.querySelector("#page-number");
+  const progress = document.querySelector("#decision-progress");
   const passage = document.querySelector("#passage");
   const choices = document.querySelector("#choices");
+  const diaryPanel = document.querySelector("#diary");
+  const diaryList = document.querySelector("#diary-list");
   const referencePanel = document.querySelector("#references");
   const sourceList = document.querySelector("#source-list");
   const examplePanel = document.querySelector("#own-examples");
@@ -16,6 +19,8 @@
   const turnEffect = document.querySelector("#paper-turn");
   const leaves = Array.from(turnEffect.children);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const decisionPages = Object.values(pages).filter(page => page.choices.length > 1);
+  const decisionIds = new Set(decisionPages.flatMap(page => page.choices.map(choice => choice.id)));
 
   let current = start;
   let history = [];
@@ -33,13 +38,18 @@
   function render(focus = true) {
     const page = pages[current];
     number.textContent = page.number;
+    progress.hidden = page.choices.length <= 1;
+    if (!progress.hidden) {
+      const step = history.filter(id => decisionIds.has(id)).length + 1;
+      progress.textContent = `Choice ${step} of ${decisionPages.length}`;
+    }
     title.textContent = page.title;
     packetArea.hidden = !page.packet;
     if (page.packet) {
       packetLabel.textContent = page.packet;
       packet.setAttribute("aria-label", page.packet);
     }
-    for (const panel of [referencePanel, examplePanel]) {
+    for (const panel of [diaryPanel, referencePanel, examplePanel]) {
       panel.hidden = Boolean(page.choices.length);
       panel.open = false;
     }
@@ -168,6 +178,13 @@
     packet.addEventListener(type, endPointer);
   }
   startOver.addEventListener("click", restart);
+  diaryList.replaceChildren(...diary.flatMap(item => {
+    const term = document.createElement("dt");
+    term.textContent = item.title;
+    const description = document.createElement("dd");
+    description.textContent = item.text;
+    return [term, description];
+  }));
   sourceList.replaceChildren(...references.map(source => {
     const item = document.createElement("li");
     const link = document.createElement("a");

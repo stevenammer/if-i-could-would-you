@@ -149,6 +149,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: .5rem;
   padding-bottom: .8rem;
   margin-bottom: 1.05rem;
@@ -285,6 +286,8 @@ button:focus-visible, #page-title:focus-visible { outline: 2px solid #185a79; ou
   line-height: 1.5;
 }
 .references summary { cursor: pointer; font-weight: 650; }
+.references dt { font-weight: 700; }
+.references dd { margin: .15rem 0 .7rem; }
 .references ul { padding-left: 1.2rem; }
 .references a { color: #17516d; text-underline-offset: .15em; }
 .references li p { margin: .2rem 0 .7rem; }
