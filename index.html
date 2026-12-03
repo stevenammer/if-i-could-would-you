@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A playable preview of the Issue 6 interactive story.">
+  <title>Choose Your Own Adventure | If I Could, Would You?</title>
+  <link rel="stylesheet" href="book.css">
+  <script src="story.js" defer></script>
+  <script src="reader.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <p class="series">If I Could, Would You?</p>
+    <span class="edition">Issue 06 <span aria-hidden="true">/</span> Security</span>
+  </header>
+  <main>
+    <header class="intro">
+      <p class="book-title">Choose Your Own Adventure</p>
+      <p>Story draft</p>
+    </header>
+
+    <div class="binding" id="binding">
+      <div class="book">
+        <aside class="illustration" aria-hidden="true">
+          <div class="picture"></div>
+          <div class="picture-border"></div>
+          <p class="plate-title">The unopened letter</p>
+        </aside>
+        <article class="page" aria-labelledby="page-title">
+          <div class="folio">
+            <span>Page <span id="page-number">01</span></span>
+            <span id="decision-progress" hidden></span>
+            <button class="start-over" id="start-over" type="button" hidden>Start over</button>
+          </div>
+          <h1 id="page-title" tabindex="-1"></h1>
+          <div class="passage" id="passage"></div>
+          <div id="packet-area" hidden>
+            <p class="instruction">Drag the card to a choice, or tap the choice.</p>
+            <div class="packet" id="packet" role="img">
+              <span class="packet-mark" aria-hidden="true"></span><span id="packet-label"></span>
+            </div>
+          </div>
+          <div class="choices" id="choices"></div>
+          <details class="references" id="diary" hidden>
+            <summary>The diary test</summary>
+            <dl id="diary-list"></dl>
+          </details>
+          <details class="references" id="references" hidden>
+            <summary>Reporting behind the story</summary>
+            <p>This story is fictional. These are separate real cases.</p>
+            <ul id="source-list"></ul>
+          </details>
+          <details class="references" id="own-examples" hidden>
+            <summary>What I found in my own setup</summary>
+            <div id="example-list"></div>
+          </details>
+          <noscript><p>This interactive story needs JavaScript. The opening choice is whether to review a fictional job packet yourself or give it to an assistant to handle.</p></noscript>
+        </article>
+      </div>
+      <div class="paper-turn" id="paper-turn" aria-hidden="true">
+        <div class="leaf"></div>
+        <div class="leaf"></div>
+        <div class="leaf"></div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
