@@ -10,6 +10,12 @@ I'm not in IT. I have an associate's degree that took me ten years and fifteen y
 
 This repo is the workshop behind the newsletter. The newsletter is where you read it. This is where you can take it apart.
 
+## Issue 6 preview
+
+You built a job tracker with AI. Now it wants your API key. What do you do?
+
+[Play the work-in-progress story](https://stevenammer.github.io/if-i-could-would-you/) or [look through the source](https://github.com/stevenammer/if-i-could-would-you/tree/feature/issue-6-adventure/explainers/issue-6-security/public). The newsletter issue is still in progress.
+
 ## What's here
 
 | Folder | What it is |
