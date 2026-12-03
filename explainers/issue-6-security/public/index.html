@@ -30,6 +30,7 @@
         <article class="page" aria-labelledby="page-title">
           <div class="folio">
             <span>Page <span id="page-number">01</span></span>
+            <span id="decision-progress" hidden></span>
             <button class="start-over" id="start-over" type="button" hidden>Start over</button>
           </div>
           <h1 id="page-title" tabindex="-1"></h1>
@@ -41,6 +42,10 @@
             </div>
           </div>
           <div class="choices" id="choices"></div>
+          <details class="references" id="diary" hidden>
+            <summary>The diary test</summary>
+            <dl id="diary-list"></dl>
+          </details>
           <details class="references" id="references" hidden>
             <summary>Reporting behind the story</summary>
             <p>This story is fictional. These are separate real cases.</p>
