@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A playable preview of the Issue 6 interactive story.">
+  <title>Choose Your Own Adventure | If I Could, Would You?</title>
+  <link rel="stylesheet" href="book.css">
+  <script src="story.js" defer></script>
+  <script src="reader.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <p class="series">If I Could, Would You?</p>
+    <span class="edition">Issue 06 <span aria-hidden="true">/</span> Security</span>
+  </header>
+  <main>
+    <header class="intro" id="cover-title">
+      <p class="book-title">Choose Your Own Adventure</p>
+    </header>
+
+    <div class="binding" id="binding">
+      <div class="book">
+        <article class="page page-left" aria-labelledby="page-title">
+          <div class="folio"><span id="page-number-left"></span></div>
+          <h1 id="page-title" tabindex="-1"></h1>
+          <div class="passage" id="passage"></div>
+          <dl class="result-totals" id="result-totals" aria-label="Results for this run" hidden></dl>
+          <details class="references" id="choice-recap" hidden>
+            <summary>How the choices played out</summary>
+            <div id="choice-recap-copy"></div>
+          </details>
+          <details class="references" id="references" hidden>
+            <summary>Reporting behind the story</summary>
+            <p>This story is fictional. These are separate real cases.</p>
+            <ul id="source-list"></ul>
+          </details>
+          <details class="references" id="own-examples" hidden>
+            <summary>What I found in my own setup</summary>
+            <p><a href="audit/">Audit your own AI setup</a></p>
+            <div id="example-list"></div>
+          </details>
+          <figure class="scene-art" id="scene-art" hidden><img id="scene-illustration" alt=""></figure>
+          <noscript><p>Enable JavaScript to read the next page and make choices.</p></noscript>
+        </article>
+        <article class="page page-right" aria-label="Story continued">
+          <div class="folio"><span id="decision-progress" hidden></span><button class="start-over" id="start-over" type="button" hidden>Start over</button><span id="page-number"></span></div>
+          <div class="passage" id="passage-continuation"></div>
+          <section class="result-events" id="result-events" aria-labelledby="result-title" hidden>
+            <h2 id="result-title">What it cost</h2>
+            <ul id="result-list"></ul>
+          </section>
+          <div id="packet-area" hidden>
+            <p class="instruction">Drag the card to a choice, or tap the choice.</p>
+            <div class="packet" id="packet" role="img">
+              <span class="packet-mark" aria-hidden="true"></span><span id="packet-label"></span>
+            </div>
+          </div>
+          <div class="choices" id="choices"></div>
+          <details class="references" id="diary" hidden>
+            <summary>The diary test</summary>
+            <dl id="diary-list"></dl>
+          </details>
+        </article>
+      </div>
+      <div class="paper-turn" id="paper-turn" aria-hidden="true">
+        <div class="leaf"></div>
+        <div class="leaf"></div>
+        <div class="leaf"></div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

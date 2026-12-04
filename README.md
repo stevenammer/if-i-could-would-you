@@ -10,12 +10,6 @@ I'm not in IT. I have an associate's degree that took me ten years and fifteen y
 
 This repo is the workshop behind the newsletter. The newsletter is where you read it. This is where you can take it apart.
 
-## Issue 6 preview
-
-You built a job tracker with AI. Now it wants your API key. What do you do?
-
-[Play the work-in-progress story](https://stevenammer.github.io/if-i-could-would-you/) or [look through the source](https://github.com/stevenammer/if-i-could-would-you/tree/feature/issue-6-adventure/explainers/issue-6-security/public). The newsletter issue is still in progress.
-
 ## What's here
 
 | Folder | What it is |
@@ -35,6 +29,20 @@ You built a job tracker with AI. Now it wants your API key. What do you do?
 3. [Issue 3](issues/issue-03.md), November 11, 2026. The Loop: a loop is a circle with an off ramp, my 2014 college code, and what happens when you put an AI in one. ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-3-steven-ammer-i0ane))
 4. [Issue 4](issues/issue-04.md), November 19, 2026. Context Management: make your AI a master context file, and a poisoned agent toolkit. ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-4-context-management-steven-ammer-wfmoe/))
 5. [Issue 5](issues/issue-05.md), November 25, 2026. Bright Beginnings: my wife asked me to make a kids' book come alive, so I animated a 1904 public-domain picture book with AI agents for $0 of new spend. ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-5-bright-beginnings-steven-ammer-npbue/)) How it was made: [process/how-issue-5-was-made.md](process/how-issue-5-was-made.md).
+
+6. [Issue 6](issues/issue-06.md), Security. Read it [on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-6-security-steven-ammer-txqne), play [Choose Your Own Adventure](https://stevenammer.github.io/if-i-could-would-you/), or open the [reader audit prompt](https://stevenammer.github.io/if-i-could-would-you/audit/).
+
+## Work in progress
+
+[Issue 7 gift-building rehearsal](https://stevenammer.github.io/if-i-could-would-you/issue-7/) is an early scripted practice exercise. [Browse the rehearsal source](explainers/issue-7-vibe-coding).
+
+## Bright Beginnings
+
+[Download The Three Little Pigs](https://github.com/stevenammer/if-i-could-would-you/releases/tag/bright-beginnings-three-little-pigs), an original illustrated adaptation with an offline reader, landscape PDF, and captioned read-aloud.
+
+## Original sales enablement
+
+[Read about my original sales enablement work](docs/original-sales-enablement.md), including the weekly coaching tips, supervisor handbook, and five-day Week 4 program.
 
 ## Connected projects
 
