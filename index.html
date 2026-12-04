@@ -15,26 +15,41 @@
     <span class="edition">Issue 06 <span aria-hidden="true">/</span> Security</span>
   </header>
   <main>
-    <header class="intro">
+    <header class="intro" id="cover-title">
       <p class="book-title">Choose Your Own Adventure</p>
-      <p>Story draft</p>
     </header>
 
     <div class="binding" id="binding">
       <div class="book">
-        <aside class="illustration" aria-hidden="true">
-          <div class="picture"></div>
-          <div class="picture-border"></div>
-          <p class="plate-title">The unopened letter</p>
-        </aside>
-        <article class="page" aria-labelledby="page-title">
-          <div class="folio">
-            <span>Page <span id="page-number">01</span></span>
-            <span id="decision-progress" hidden></span>
-            <button class="start-over" id="start-over" type="button" hidden>Start over</button>
-          </div>
+        <article class="page page-left" aria-labelledby="page-title">
+          <div class="folio"><span id="page-number-left"></span></div>
           <h1 id="page-title" tabindex="-1"></h1>
           <div class="passage" id="passage"></div>
+          <dl class="result-totals" id="result-totals" aria-label="Results for this run" hidden></dl>
+          <details class="references" id="choice-recap" hidden>
+            <summary>How the choices played out</summary>
+            <div id="choice-recap-copy"></div>
+          </details>
+          <details class="references" id="references" hidden>
+            <summary>Reporting behind the story</summary>
+            <p>This story is fictional. These are separate real cases.</p>
+            <ul id="source-list"></ul>
+          </details>
+          <details class="references" id="own-examples" hidden>
+            <summary>What I found in my own setup</summary>
+            <p><a href="audit/">Audit your own AI setup</a></p>
+            <div id="example-list"></div>
+          </details>
+          <figure class="scene-art" id="scene-art" hidden><img id="scene-illustration" alt=""></figure>
+          <noscript><p>Enable JavaScript to read the next page and make choices.</p></noscript>
+        </article>
+        <article class="page page-right" aria-label="Story continued">
+          <div class="folio"><span id="decision-progress" hidden></span><button class="start-over" id="start-over" type="button" hidden>Start over</button><span id="page-number"></span></div>
+          <div class="passage" id="passage-continuation"></div>
+          <section class="result-events" id="result-events" aria-labelledby="result-title" hidden>
+            <h2 id="result-title">What it cost</h2>
+            <ul id="result-list"></ul>
+          </section>
           <div id="packet-area" hidden>
             <p class="instruction">Drag the card to a choice, or tap the choice.</p>
             <div class="packet" id="packet" role="img">
@@ -46,16 +61,6 @@
             <summary>The diary test</summary>
             <dl id="diary-list"></dl>
           </details>
-          <details class="references" id="references" hidden>
-            <summary>Reporting behind the story</summary>
-            <p>This story is fictional. These are separate real cases.</p>
-            <ul id="source-list"></ul>
-          </details>
-          <details class="references" id="own-examples" hidden>
-            <summary>What I found in my own setup</summary>
-            <div id="example-list"></div>
-          </details>
-          <noscript><p>This interactive story needs JavaScript. The opening choice is whether to review a fictional job packet yourself or give it to an assistant to handle.</p></noscript>
         </article>
       </div>
       <div class="paper-turn" id="paper-turn" aria-hidden="true">

@@ -1,11 +1,21 @@
 (() => {
-  const { start, pages, ending, debrief, diary, references, ownExamples } = window.adventure;
+  const { start, pages, ending, results, debrief, diary, references, ownExamples } = window.adventure;
   const binding = document.querySelector("#binding");
+  const coverTitle = document.querySelector("#cover-title");
   const title = document.querySelector("#page-title");
   const number = document.querySelector("#page-number");
+  const leftNumber = document.querySelector("#page-number-left");
+  const continuation = document.querySelector("#passage-continuation");
+  const sceneArt = document.querySelector("#scene-art");
+  const illustration = document.querySelector("#scene-illustration");
   const progress = document.querySelector("#decision-progress");
   const passage = document.querySelector("#passage");
   const choices = document.querySelector("#choices");
+  const resultTotals = document.querySelector("#result-totals");
+  const resultEvents = document.querySelector("#result-events");
+  const resultList = document.querySelector("#result-list");
+  const choiceRecap = document.querySelector("#choice-recap");
+  const choiceRecapCopy = document.querySelector("#choice-recap-copy");
   const diaryPanel = document.querySelector("#diary");
   const diaryList = document.querySelector("#diary-list");
   const referencePanel = document.querySelector("#references");
@@ -35,9 +45,59 @@
     return document.elementFromPoint(x, y)?.closest(".choice[data-choice]") ?? null;
   }
 
+  function paragraph(text) {
+    const node = document.createElement("p");
+    node.textContent = text;
+    return node;
+  }
+
+  function showResults(isEnding) {
+    resultTotals.hidden = resultEvents.hidden = choiceRecap.hidden = !isEnding;
+    choiceRecap.open = false;
+    if (!isEnding) return;
+    const result = results(history);
+    const formatTime = minutes => {
+      if (minutes < 60) return `${minutes} min`;
+      const rest = minutes % 60;
+      return `${Math.floor(minutes / 60)} hr${rest ? ` ${rest} min` : ""}`;
+    };
+    const totals = [
+      ["Import bill", `$${result.spent.toFixed(2)}`],
+      ["Extra checks", formatTime(result.preparationMinutes)],
+      ["Unplanned cleanup", formatTime(result.cleanupMinutes)]
+    ];
+    resultTotals.replaceChildren(...totals.map(([label, value]) => {
+      const item = document.createElement("div");
+      const term = document.createElement("dt");
+      const data = document.createElement("dd");
+      term.textContent = label;
+      data.textContent = value;
+      item.append(term, data);
+      return item;
+    }));
+    const lines = result.consequences.map(({ amount, description }) => `${formatTime(amount)}. ${description}`);
+    if (!lines.length) lines.push("You finished with zero repairs to do.");
+    resultList.replaceChildren(...lines.concat(result.deferred).map(text => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      return item;
+    }));
+    choiceRecapCopy.replaceChildren(...debrief(history).map(paragraph));
+  }
+
   function render(focus = true) {
     const page = pages[current];
-    number.textContent = page.number;
+    coverTitle.hidden = current !== start;
+    leftNumber.textContent = `Page ${page.number}`;
+    number.textContent = `${page.number} continued`;
+    sceneArt.hidden = !page.illustration?.src;
+    if (!sceneArt.hidden) {
+      illustration.src = page.illustration.src;
+      illustration.alt = page.illustration.alt || "";
+    } else {
+      illustration.removeAttribute("src");
+      illustration.alt = "";
+    }
     progress.hidden = page.choices.length <= 1;
     if (!progress.hidden) {
       const step = history.filter(id => decisionIds.has(id)).length + 1;
@@ -55,17 +115,26 @@
     }
     startOver.hidden = current === start || !page.choices.length;
     startOver.disabled = binding.classList.contains("turning");
-    const paragraphs = current === "consequence" ? page.paragraphs.concat(debrief(history)) : page.paragraphs;
-    passage.replaceChildren(...paragraphs.map(text => {
-      const paragraph = document.createElement("p");
-      paragraph.textContent = text;
-      return paragraph;
-    }));
+    const paragraphs = page.paragraphs;
+    // Split at paragraph boundaries where possible; short scenes still use both pages.
+    let left = paragraphs.slice(0, Math.ceil(paragraphs.length / 2));
+    let right = paragraphs.slice(Math.ceil(paragraphs.length / 2));
+    if (paragraphs.length === 1) {
+      const sentences = paragraphs[0].match(/[^.!?]+[.!?]+[”’"']?(?:\s+|$)|[^.!?]+$/g) || [paragraphs[0]];
+      if (sentences.length > 1) {
+        const midpoint = Math.ceil(sentences.length / 2);
+        left = [sentences.slice(0, midpoint).join("").trim()];
+        right = [sentences.slice(midpoint).join("").trim()];
+      }
+    }
+    passage.replaceChildren(...left.map(paragraph));
+    continuation.replaceChildren(...right.map(paragraph));
+    showResults(!page.choices.length);
     if (page.aside) {
       const aside = document.createElement("p");
       aside.className = "author-aside";
       aside.textContent = page.aside;
-      passage.append(aside);
+      continuation.append(aside);
     }
 
     choices.replaceChildren();
@@ -78,13 +147,11 @@
       const label = document.createElement("span");
       label.textContent = choice.label;
       button.append(label);
-      if (choice.to !== "ending") {
-        const folio = document.createElement("span");
-        folio.className = "choice-folio";
-        folio.setAttribute("aria-hidden", "true");
-        folio.textContent = pages[choice.to].number;
-        button.append(folio);
-      }
+      const destination = choice.to === "ending" ? ending(history.concat(choice.id)) : choice.to;
+      const folio = document.createElement("span");
+      folio.className = "choice-folio";
+      folio.textContent = `Go to page ${pages[destination].number}`;
+      button.append(folio);
       button.addEventListener("click", () => follow(choice.id));
       choices.append(button);
     }
