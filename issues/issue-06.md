@@ -2,8 +2,6 @@
 
 Published on [LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-6-security-steven-ammer-txqne).
 
-Security
-
 Where I find out what I can do, then find out if I can teach it away, in a way, that inspires others.
 
 ## Introduction:
@@ -71,6 +69,8 @@ Which of these would scare you the most if someone compromised your computer?
 - They find out something embarrassing and blackmail you.
 - They use it to get access to your work computer and you lose your company millions...
 
+Vote here: [the poll post on LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7533921873903161345/)
+
 ## Word of the Week: Prompt Injection
 
 **In a sentence:**
@@ -97,7 +97,7 @@ Or even cooler, these people just [jiu-jitsued this agent into a fake environmen
 
 ## A Dash of Pessimism
 
-It drives me crazy how people keep trying to exploit job seekers. This market is rough and people are getting desperate. You apply to job after job and get rejection after rejection until finally you get that request for an interview... And who knows if it's for a real job or if it's a scam or if it's just a legitimate company interviewing for a job they're never gonna fill so they can have you [explain the workflows to their AI?](https://www.wsj.com/tech/ai/mercor-ai-startup-personal-data-lawsuit-0b5c349b)
+It drives me crazy how people keep trying to exploit job seekers. This market is rough and people are getting desperate. You apply to job after job and get rejection after rejection until finally you get that request for an interview... And who knows if it's for a real job or if it's a scam or if it's just a legitimate company interviewing for a job they're never gonna fill so they can have you [explain the workflows to their AI?](https://www.newser.com/story/387859/workers-hit-10b-ai-startup-with-data-privacy-lawsuits.html)
 
 And what's worse, if you decide you can't beat them so you join them and start using AI aggressively yourself, that can give them even more ways to exploit you.
 
@@ -119,6 +119,8 @@ For this weeks offering to the throne, I give you the Simpsons, but now that the
 
 In complete Ammer fashion, while finishing up my newsletter on security with AI, I discovered that my computer had numerous security flaws:
 
+Here's the report my AI wrote up while we checked:
+
 - A browser terminal and a dashboard with private work details answered from another network on my laptop without asking for a login. I shut both down. The dashboard hadn't been logging visits, so I couldn't tell who might've looked at it.
 - One site had been serving its whole project folder, including its Git history. I saved the logs and took the site offline. The logs I had showed no requests for the development files.
 - The public newsletter repo had a link to an old working session in a commit message. I found it while checking the history. Whether someone else could open that session is still unknown.
@@ -126,5 +128,14 @@ In complete Ammer fashion, while finishing up my newsletter on security with AI,
 - My assistant printed two secrets while checking a config file. I moved the database onto its own network and replaced both secrets. I verified the old database password was rejected and the old app key couldn't read the two records I'd re-encrypted. The live app passed its health check.
 
 Those were real openings. The evidence I have doesn't establish that anybody got in.
+
+**Update, December 7 (also from my AI):** After I published, we kept going.
+
+- Updated the laptop, rebooted it and ran a file-integrity check against its baseline. It found no unexpected changes.
+- Shut down the household apps that didn't need to be running and turned off their automatic restarts.
+- My assistant now refuses to send my Google Keep notes to a cloud AI, even when something tells it to.
+- Updated the shared Python tools, including a security fix for LiteLLM, and pinned the versions of the tool connectors my assistant uses. A supply-chain attack on LiteLLM is reportedly how the Mercor breach I linked above got started.
+- Updated my phone app's dependencies. Its 502 tests still pass and the dependency scan came back clean.
+- Still on the list: a bigger operating system upgrade, and finding out whether that old session link could ever have been opened.
 
 So to be fair, this is by no means comprehensive and best practices when it comes to ai agents change almost every day. But the basic principles of security don't. So this week if you have already dabbled, I encourage you to do a security audit. [Here's the prompt you can use to start your own audit](https://if-i-could-issue-6.netlify.app/audit/). And if you've never vibe coded before, I really hope I haven't scared you off with this one, but I think it's important to know the risks and try to avoid them as much as possible. And the good news is you have me plowing ahead making plenty of mistakes for you to learn from. But either way, get ready because next week we're doing this for real.
