@@ -85,7 +85,7 @@ Instead of just reading something, your AI follows somebody else's instructions.
 
 And just in case you read everything before you send it to AI, It doesn't even have to be in a font visible to you for your agent to act on it.
 
-**See Also:** *Jingle All the Way* (1996), when Howard flashes a toy badge and passes himself off as an undercover detective. [See the film’s clip collection](https://clip.cafe/s/jingle-all-the-way-1996).
+**See Also:** *Jingle All the Way* (1996), when Howard flashes a toy badge and passes himself off as an undercover detective. [Watch the scene](https://clip.cafe/jingle-all-the-way-1996/hey-hey-who-are-you-huh-hey-hey-buddy-this-must-be-the-sloppiest-bust-ive-ever-seen-in-my-en/).
 
 ## A Dose of Optimism
 
