@@ -229,3 +229,37 @@ Venice reviewed the repos without opening the plan files.
 **Muse bundle received and validated:** 40 specs (30/10), 53 hostile and 20 benign fixtures, and the save guide. Filed in `~/organize/week-2026-12-07/muse/`.
 
 **Rounds left:** about 2 (Steven).
+
+## Round 10: the readers' pass, all eight models (Dec 7)
+
+Every model walked the flow as seven readers. Opus triage: FINAL_PASS_TRIAGE.md. Plan v14 adds 6.22 and rewrites section 00.
+
+**What everyone agreed on**
+- The start screen was a wall of disclosures, so it now leads with a sample gift, Practice and the guide.
+- "AI may learn from it" and "processed in the US" were both wrong.
+- The recipient warning called a loved one "a stranger".
+- The meter read like a bill.
+- There was no screen-reader pass.
+
+**New catches**
+- **Muse:** the LinkedIn in-app browser doesn't share cookies with the phone's browser.
+- **ChatGPT:** the worker can be called directly; a dead worker could release spent money; preview vs published raw access; stored XSS through model text on the builder; deleting during a build; Turnstile hostname and action checks; no-store caching.
+- **Qwen:** `.source`/`.view` and computed-constructor escapes; raw expiry and takedown; delete vs shares.
+- **Venice:** moderation dead on the Bedrock rung; 403 should fall through; one source of truth for spend; RECITATION retry.
+- **DeepSeek:** the ledger transaction form; preview DB branches copy production; Turnstile execute mode.
+- **Gemini:** download on phones; the starter shortcut; teen refresh; a password-input ban.
+- **Grok:** a calm "start over"; a plain non-AI door.
+
+**Rejected:** Venice's 50 s timeout (Netlify retries only after an error), Qwen's per-request pool (Interview Coach's module pool is proven), the AI Gateway rung, Async Workloads, a full HTML allowlist, "ask a grown-up".
+
+**Steven's answers:**
+1. Privacy sentence: yes.
+2. Recipient wording: yes. All copy in his voice.
+3. Starter shortcut: yes.
+4. Deleting a project turns off its links.
+5. Manage code: yes.
+6. TalkBack: yes.
+7. Green track waits until after the gate.
+8. Netlify: auto-recharge stays; very conservative deploys, test locally.
+9. Abuse contact: his email.
+10. Eval spend: $50 hard stop.
