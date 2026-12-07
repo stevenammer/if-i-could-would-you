@@ -46,11 +46,11 @@ The experiment made a useful point without waiting for anybody to agree with the
 
 Issue 3's process folder records the ideas Steven dropped, a video search he rejected and the handoff for the interactive explainer. This is where a reader can see the difference between the topic, the teaching device and the build. First decide what the reader should be able to explain back. Then specify an interaction that lets them see it. Save the piece the agent made and the changes Steven chose afterward.
 
-That's a more useful reference than a pile of successful prompts. A prompt explains how a request began. The record of an edit explains what was wrong enough to change. If you teach somebody with AI, show them an edit at that level. They'll learn more from the moment a nice-looking explainer taught the wrong thing than from a screenshot of your model picker. [Issue 3 iteration history](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/process/issue-03/ITERATION_HISTORY.md)
+That's a more useful reference than a pile of successful prompts. A prompt explains how a request began. The record of an edit explains what was wrong enough to change. If you teach somebody with AI, show them an edit at that level. They'll learn more from the moment a nice-looking explainer taught the wrong thing than from a screenshot of your model picker. [Issue 3 iteration history](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/issue-03/ITERATION_HISTORY.md)
 
 ## Receipts
 
-- [Newsletter workshop and dates](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/README.md)
-- [Published issues](https://github.com/stevenammer/if-i-could-would-you/tree/a8dcff1f3be3e9997082b003673f9d4681d17937/issues)
-- [Process archive and scrapped draft](https://github.com/stevenammer/if-i-could-would-you/tree/a8dcff1f3be3e9997082b003673f9d4681d17937/process)
-- [Issue 5 production account](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/process/how-issue-5-was-made.md). Timing and playback failure are creator-reported.
+- [Newsletter workshop and dates](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/README.md)
+- [Published issues](https://github.com/stevenammer/if-i-could-would-you/tree/0ca513d33296506d2758ae239b58d200c8717e8f/issues)
+- [Process archive and scrapped draft](https://github.com/stevenammer/if-i-could-would-you/tree/0ca513d33296506d2758ae239b58d200c8717e8f/process)
+- [Issue 5 production account](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/how-issue-5-was-made.md). Timing and playback failure are creator-reported.

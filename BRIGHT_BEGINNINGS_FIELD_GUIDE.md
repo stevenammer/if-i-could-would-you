@@ -38,10 +38,10 @@ The finished watch page and the replay are what went public. They give you the t
 
 The production account describes a planning pass across chat apps and a one-file handoff. The coding agent examined the reference video, source book and laptop before building. The loop divided building and review between model lanes. That was useful for getting work done. The first stalled scene revealed the missing constraint. A reviewer needs to see a rough complete cut before judging whether a polished shot belongs in it.
 
-There are three checkpoints a reader can take from that sequence. Make the whole story visible early. Give a reviewer an actual artifact that shows timing and sound together. Put one deliverable on the audience's device before the production runs away with your afternoon. The next shot can still be beautiful. At least there's now a film for it to be in. [Planning and build notes](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/process/how-issue-5-was-made.md)
+There are three checkpoints a reader can take from that sequence. Make the whole story visible early. Give a reviewer an actual artifact that shows timing and sound together. Put one deliverable on the audience's device before the production runs away with your afternoon. The next shot can still be beautiful. At least there's now a film for it to be in. [Planning and build notes](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/how-issue-5-was-made.md)
 
 ## Receipts
 
-- [Issue 5 production account](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/process/how-issue-5-was-made.md). Source choice, recorded failures, counts and spending basis.
-- [Published Issue 5](https://github.com/stevenammer/if-i-could-would-you/blob/a8dcff1f3be3e9997082b003673f9d4681d17937/issues/issue-05.md)
-- [Watch and replay source](https://github.com/stevenammer/if-i-could-would-you/tree/a8dcff1f3be3e9997082b003673f9d4681d17937/explainers/issue-5-five-minutes)
+- [Issue 5 production account](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/how-issue-5-was-made.md). Source choice, recorded failures, counts and spending basis.
+- [Published Issue 5](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/issues/issue-05.md)
+- [Watch and replay source](https://github.com/stevenammer/if-i-could-would-you/tree/0ca513d33296506d2758ae239b58d200c8717e8f/explainers/issue-5-five-minutes)
