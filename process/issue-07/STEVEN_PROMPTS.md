@@ -248,3 +248,41 @@ Every prompt I typed while planning and building the Issue 7 builder, in order. 
 ### Dec 08 ~10:45 ET
 
 > So update the drive and the github with those bits and then lets keep going
+
+### Dec 08 ~11:30 ET (to ChatGPT, captured in Drive)
+
+> I also would like to give the user the option to go brain storm in their own ai or multiple web chats kinda like I did and bring their own stuff over. All their context. And the system should recognize what step they are on or what is left before they move on and act accordingly. The plan doesn't have to start with my thing, ya dig. They got their own build budget. If they want to circumvent it by using my advice and bootstrapping as much as they can beforehand, reward them for it and let them use those savings in the build.
+
+> Nah I say they start at see, but effort and see recognizes a already formed spec, still conducts a mini vision quest for anything that the user might have not thought of based off of what they have provided, still gets the assumptions left open and questions left open out, not questions for the sake of questions, but genuinely unanswered info. Probably stuff that the original thinking llm had and didn't share. Just a lot less because of where they are. Then the spec does the same thing with the newly updated spec. Let them iterate a bit list assumptions ask questions do a research and sanity pass. Check for reusable stuff. Then they send it. And select the bounded amount and then spend it!
+
+### Dec 08 ~11:35 ET
+
+> check the drive for new signal from chat gpt on the build and continue.
+
+(Answers: imports up to 10 sources and 100 KB; the import check is paid from See's budget; imports are kept with the project.)
+
+### Dec 08 ~12:10 ET
+
+> They should be able to upload txt docx pdf, md any file type the got. we want this frictionless. and if they want to take their final sees or specs or wgatevr at any point and go play around with them in other ais they should be able to. Export at any point...
+
+### Dec 08 ~12:55 ET
+
+> yes enlarge it
+
+### Dec 08 ~13:15 ET
+
+> yes
+
+(Approving: show readers only what they were actually charged.)
+
+### Dec 08 ~13:30 ET
+
+> Okay, what is left for the build? Are we close to being able to release it tomorrow?
+
+### Dec 08 ~13:45 ET
+
+> Dude we have a builder on a server on the oracle box already we built all of this already you are just making it mature and testing the hell out of it. Why is this taking so long? Use my cloud compute. use my local models. use all my tricks. build vertically and get it done. and be ruthlesssly efficient. hell, call opus if you need it to make a more elegant plan. We are getting this done in the next 24 hours and not a fast version. the whole thing
+
+> I want everything off the oracle box if I'm gonna do this tbing for real. protect the blast radius. Make the dedicated container there and move everything only the laptop for now.
+
+> update the drive and the github with the new changes to the plan too.
