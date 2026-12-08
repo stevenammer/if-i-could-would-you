@@ -200,3 +200,27 @@ Every prompt I typed while planning and building the Issue 7 builder, in order. 
 > Okay but to be clear, when we say wrapped, it's really a strict math proofed harness around the sandbox around the harness, yes? I feel like the way to work this is set a budget for sees. The whole vision quest and the deliverable md file. Then the spec where it gives a structured spec and the md file of it and you can take it from there and run it through other chats and reply back with what you think and what you want to change but again put a cap on it. Bounded searches for opensource and stuff already out there in the see stage and the spec stages and the send to spending page you keep getting to iterate, you can set your own budget each turn, choose expensive or cheap, etc. they are in charge of their own budget. Make sure all my prompts are saved here as the source of truth and in the drive and sanitized in the GitHub and our running plan is up to date with all my requests. I need to know the pros and cons of backend....
 > 
 > Again I feel like all this is done in my various projects and we are just stitching it together.... Please be efficient.
+
+### Dec 08 00:05 ET
+
+> And hell let's throw some honey tokens outside the sandbox in case it trys to escape, lol and Jesus I hope we have these prompts protected from being used for harm you know and jailbreaking.
+
+### Dec 08 ~00:30 ET
+
+> Why do you need me for webkit install? I'll go manual you install.
+
+### Dec 08 ~00:20 ET
+
+(A side request about family, not part of the builder. Left out.)
+
+### Dec 08 06:55 ET
+
+> Keep going down the list
+
+### Dec 08 ~08:45 ET
+
+> Explain the pros and cons of the 3 decisions quick
+
+### Dec 08 ~08:50 ET
+
+> 1. K compare against fast. 2. Do it. 3. Do it 4. Yes. Make sure the drive and GitHub are updated with the current state and keep moving. Good work.
