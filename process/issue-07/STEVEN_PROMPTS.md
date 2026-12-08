@@ -224,3 +224,23 @@ Every prompt I typed while planning and building the Issue 7 builder, in order. 
 ### Dec 08 ~08:50 ET
 
 > 1. K compare against fast. 2. Do it. 3. Do it 4. Yes. Make sure the drive and GitHub are updated with the current state and keep moving. Good work.
+
+### Dec 08 ~09:20 ET
+
+> yes correct the send test
+
+### Dec 08 ~09:40 ET
+
+> yes
+
+(Approving a hidden-test fix: a sandbox test must fail if the container never starts.)
+
+### Dec 08 ~10:25 ET
+
+> Yes make it
+
+(Approving a hidden-test fix: the memory probe.)
+
+### Dec 08 ~10:30 ET
+
+> You are about to hit your limit. Let's update the drive and the GitHub with the current state of things before we continue.
