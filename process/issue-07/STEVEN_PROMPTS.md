@@ -289,7 +289,7 @@ Every prompt I typed while planning and building the Issue 7 builder, in order. 
 
 ### Dec 08 ~14:20 ET
 
-> Codex is gone until the 11th. It's all you and gemini and groq and all the other free apis in effort and malcolm, go investigate and use my compute!
+> Codex is gone until the 11th. It's all you and gemini and groq and all the other free apis in effort and [my assistant], go investigate and use my compute!
 
 ### Dec 08 ~17:00 ET
 
