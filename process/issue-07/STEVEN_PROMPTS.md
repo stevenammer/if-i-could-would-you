@@ -244,3 +244,7 @@ Every prompt I typed while planning and building the Issue 7 builder, in order. 
 ### Dec 08 ~10:30 ET
 
 > You are about to hit your limit. Let's update the drive and the GitHub with the current state of things before we continue.
+
+### Dec 08 ~10:45 ET
+
+> So update the drive and the github with those bits and then lets keep going
