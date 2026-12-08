@@ -286,3 +286,35 @@ Every prompt I typed while planning and building the Issue 7 builder, in order. 
 > I want everything off the oracle box if I'm gonna do this tbing for real. protect the blast radius. Make the dedicated container there and move everything only the laptop for now.
 
 > update the drive and the github with the new changes to the plan too.
+
+### Dec 08 ~14:20 ET
+
+> Codex is gone until the 11th. It's all you and gemini and groq and all the other free apis in effort and malcolm, go investigate and use my compute!
+
+### Dec 08 ~17:00 ET
+
+> To be clear, we don't need to have it all running on the laptop right now. Nobody is using anything right now that I've built. Other than if it is for a previous newsletter. Don't melt this cpu or burn through tokens trying to turn it all back on here. just don't lose any of it. check the drive for more plan changes
+
+### Dec 08 ~17:15 ET
+
+> Yes it's in her effort... The whole thing. I'm gonna boot strap it with what we learned from the first one and rebuild it in the app to test before I publish. Again all this code is written...
+
+> Correct the tests
+
+### Dec 08 evening
+
+> Also give me something I can make muse do to be more efficient use all my free apis
+
+> Wait muse is gonna build the fidget trade game wtf? No that's the whole point to build it on the app what do you have for it that will get this done quicker?
+
+> That's it? There's no code you need it to write? I want to be efficient and they give free compute at meta.
+
+> Anything else for muse?
+
+> What are your questions?
+
+> Counts against your budget and yes keep
+
+> And update the drive and GitHub with the current state of things when you get a chance
+
+> And give me more work for muse if there is any

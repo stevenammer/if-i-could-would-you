@@ -1,4 +1,4 @@
-# Issue 7 builder: where it stands (Dec 8, 2 PM ET)
+# Issue 7 builder: where it stands (Dec 8, 6:30 PM ET)
 
 The builder is two layers. A wrapper (See, Spec, Approve, Try, Give, with hard spending caps and a locked sandbox for the result) and an engine behind it (an open-source coding agent, OpenHands, running in a locked container).
 
@@ -15,8 +15,10 @@ The builder is two layers. A wrapper (See, Spec, Approve, Try, Give, with hard s
 - **Hidden tests:** about 680 across five suites, written before the code each time. They caught real bugs again today, including a test that could pass when nothing ran at all.
 
 ## The plan for the next 24 hours: ship the whole thing
-- The agent engine gets a dedicated server of its own. Nothing else runs on it, so a problem there can't reach anything else.
-- Still to do: two small regressions from merging, mutation testing, a written security review, one real build through the live setup, a red team against the real engine, and my own read of every word readers see.
+- **Bigger than a gift builder now.** The newsletter becomes the course: every published issue readable in a study format I already built for another project (flashcards, quizzes, spaced repetition, progress kept on your device, no account, no AI calls). Then a free playable example, a guided first build with tips on the real buttons, and a coach debrief afterward that points you to the lesson you need. Every card quotes its issue word for word, or the build rejects it.
+- **The agent engine gets its own server.** Everything else that lived on it was archived (every file checksummed, restore steps written) and stopped, so a problem there can't reach anything else.
+- **Free compute did real work today.** Gemini read the whole codebase in one pass and wrote the security review for $0, and found one real issue (fixed). Groq drafted hostile test inputs in seconds. Meta's Muse wrote five pieces of code and tests, plus a first pass on every word readers see. Every piece was read and tested here before use.
+- **Hidden tests now at about 740,** in seven suites, each written before its code. Still to do: fixes from the newest suite, the real red-team run, one real build end to end on the live setup, and my own read and sign-off.
 
 ## The sandbox lesson
 The first sandbox escape tests "passed" when the container never started at all. A test that can pass because nothing ran proves nothing. Once they were made to fail on that, they found three real setup bugs. All three are fixed. The container now runs as a normal non-root user, nothing is left world-writable, and the limits (no network, no host files, memory, process count, no other run's gateway) are proved inside a container that really started.
