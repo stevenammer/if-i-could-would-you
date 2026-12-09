@@ -1,0 +1,166 @@
+// The money ledger (plan section 00, 6.6). Interview Coach's reserve/settle pattern on its db.js pool: one transaction
+// per reserve, conditional UPDATEs on the cap rows in a fixed order (total, day, network, person); any zero-row update
+// rolls the reserve back. No row locks and no per-visitor spend counters: these tables are the only record of spend.
+import { randomUUID } from 'node:crypto';
+import { CAPS, RESERVE_EXPIRY_MS } from './caps.mjs';
+import { easternDay } from './eastern.mjs';
+
+class CapRefused extends Error { constructor(reason) { super(reason); this.reason = reason; } }
+
+const pick = (caps, ...names) => { for (const n of names) if (caps[n] !== undefined && caps[n] !== null) return Number(caps[n]); return undefined; };
+
+export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) {
+  const limits = {
+    total: pick(caps, 'total', 'totalMicros') ?? CAPS.total,
+    day: pick(caps, 'day', 'dayMicros') ?? CAPS.day,
+    network: pick(caps, 'network', 'networkMicros', 'networkDayMicros') ?? CAPS.network,
+    person: pick(caps, 'person', 'personMicros') ?? CAPS.person,
+  };
+  const iso = () => now().toISOString();
+
+  // Takes the reservation's own counters back out of every cap row it touched.
+  async function unreserve(tx, row, settledMicros = null) {
+    const reservedDelta = Number(row.micros);
+    const settled = settledMicros === null ? 0 : Number(settledMicros);
+    const day = row.day_et;
+    await tx('UPDATE ledger_total SET reserved_micros = GREATEST(0, reserved_micros - $1), settled_micros = settled_micros + $2 WHERE id = 1', [reservedDelta, settled]);
+    await tx('UPDATE ledger_days SET reserved_micros = GREATEST(0, reserved_micros - $2), settled_micros = settled_micros + $3 WHERE day_et = $1', [day, reservedDelta, settled]);
+    if (row.payer === 'reader') {
+      if (row.net_hash) await tx('UPDATE ledger_network_days SET reserved_micros = GREATEST(0, reserved_micros - $3), settled_micros = settled_micros + $4 WHERE net_hash = $1 AND day_et = $2', [row.net_hash, day, reservedDelta, settled]);
+      if (row.visitor_id) await tx('UPDATE ledger_people SET reserved_micros = GREATEST(0, reserved_micros - $2), settled_micros = settled_micros + $3 WHERE visitor_id = $1', [row.visitor_id, reservedDelta, settled]);
+    }
+  }
+  async function expireIn(tx) {
+    // Never expires one whose provider request has started: that one settles at the reserve (round 10).
+    const rows = await tx(`UPDATE reservations SET state = 'expired'
+      WHERE state = 'reserved' AND provider_request_started_at IS NULL AND expires_at < $1::timestamptz
+      RETURNING micros, payer, net_hash, visitor_id, to_char(day_et, 'YYYY-MM-DD') AS day_et`, [iso()]);
+    for (const row of rows) await unreserve(tx, row);
+    return rows.length;
+  }
+
+  return {
+    caps: limits,
+
+    async reserve({ key, visitorId = null, netHash = null, micros, payer = 'reader' } = {}) {
+      if (typeof key !== 'string' || !key) throw new TypeError('reserve needs a key');
+      const amount = Math.ceil(Number(micros));
+      if (!Number.isFinite(amount) || amount < 0) throw new TypeError('reserve needs micros >= 0');
+      if (payer !== 'reader' && payer !== 'site') throw new TypeError('payer is reader or site');
+      const at = now();
+      const day = easternDay(at);
+      const id = randomUUID();
+      try {
+        await sql.transaction(async (tx) => {
+          await expireIn(tx);
+          const existing = await tx('SELECT id FROM reservations WHERE idempotency_key = $1', [key]);
+          if (existing.length) throw new CapRefused('duplicate');
+          await tx('INSERT INTO ledger_days (day_et) VALUES ($1) ON CONFLICT (day_et) DO NOTHING', [day]);
+          const total = await tx(`UPDATE ledger_total SET reserved_micros = reserved_micros + $1
+            WHERE id = 1 AND reserved_micros + settled_micros + $1 <= $2 RETURNING id`, [amount, limits.total]);
+          if (!total.length) throw new CapRefused('total');
+          const dayRow = await tx(`UPDATE ledger_days SET reserved_micros = reserved_micros + $2
+            WHERE day_et = $1 AND reserved_micros + settled_micros + $2 <= $3 RETURNING day_et`, [day, amount, limits.day]);
+          if (!dayRow.length) throw new CapRefused('day');
+          if (payer === 'reader') {
+            const net = netHash || 'unknown';
+            await tx('INSERT INTO ledger_network_days (net_hash, day_et) VALUES ($1, $2) ON CONFLICT (net_hash, day_et) DO NOTHING', [net, day]);
+            const netRow = await tx(`UPDATE ledger_network_days SET reserved_micros = reserved_micros + $3
+              WHERE net_hash = $1 AND day_et = $2 AND reserved_micros + settled_micros + $3 <= $4 RETURNING net_hash`, [net, day, amount, limits.network]);
+            if (!netRow.length) throw new CapRefused('network');
+            const person = visitorId || 'unknown';
+            await tx('INSERT INTO ledger_people (visitor_id) VALUES ($1) ON CONFLICT (visitor_id) DO NOTHING', [person]);
+            const personRow = await tx(`UPDATE ledger_people SET reserved_micros = reserved_micros + $2
+              WHERE visitor_id = $1 AND reserved_micros + settled_micros + $2 <= $3 RETURNING visitor_id`, [person, amount, limits.person]);
+            if (!personRow.length) throw new CapRefused('person');
+          }
+          await tx(`INSERT INTO reservations (id, idempotency_key, visitor_id, net_hash, day_et, payer, micros, created_at, expires_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz, $9::timestamptz)`,
+          [id, key, payer === 'reader' ? (visitorId || 'unknown') : visitorId, payer === 'reader' ? (netHash || 'unknown') : netHash,
+            day, payer, amount, at.toISOString(), new Date(at.getTime() + RESERVE_EXPIRY_MS).toISOString()]);
+        });
+      } catch (error) {
+        if (error instanceof CapRefused) return { ok: false, reason: error.reason };
+        if (error && error.code === '23505') return { ok: false, reason: 'duplicate' }; // unique key raced
+        throw error;
+      }
+      return { ok: true, id };
+    },
+
+    // Called immediately before the request goes to a provider. From here on the reservation never releases.
+    // Only a reservation that still holds its room can start: pending, and either already started or not yet past its
+    // expiry. An expired (or expirable), released or settled one refuses, and the caller must not send the request.
+    async markStarted(key, providerRequestId = null) {
+      const rows = await sql(`UPDATE reservations SET provider_request_started_at = COALESCE(provider_request_started_at, $2::timestamptz),
+        provider_request_id = COALESCE(provider_request_id, $3)
+        WHERE idempotency_key = $1 AND state = 'reserved' AND (provider_request_started_at IS NOT NULL OR expires_at >= $2::timestamptz)
+        RETURNING id`, [key, iso(), providerRequestId]);
+      return rows.length > 0;
+    },
+
+    // Settles once, against the reservation's own Eastern day, at the actual amount clamped to the reserve (the ledger
+    // enforces that, not the caller). Only a pending reservation settles: an expired, released or settled one changes
+    // nothing and is never charged, because its room may already belong to someone else. Returns { ok, micros }.
+    async settle(key, actualMicros) {
+      const asked = Math.max(0, Math.ceil(Number(actualMicros) || 0));
+      return sql.transaction(async (tx) => {
+        const rows = await tx(`UPDATE reservations SET state = 'settled', actual_micros = LEAST(micros, $2), settled_at = $3::timestamptz
+          WHERE idempotency_key = $1 AND state = 'reserved'
+          RETURNING micros, actual_micros, payer, net_hash, visitor_id, to_char(day_et, 'YYYY-MM-DD') AS day_et`, [key, asked, iso()]);
+        if (!rows.length) return { ok: false };
+        const row = rows[0];
+        await unreserve(tx, row, Number(row.actual_micros));
+        return { ok: true, micros: Number(row.actual_micros) };
+      });
+    },
+
+    // Gives the reserve back, but only for a confirmed zero-cost failure before the request was sent. A reservation
+    // whose provider request started settles at the full reserve instead (Google or AWS may have billed it).
+    async release(key) {
+      const rows = await sql('SELECT micros, state, provider_request_started_at FROM reservations WHERE idempotency_key = $1', [key]);
+      if (!rows.length) return { ok: false };
+      if (rows[0].provider_request_started_at) {
+        const settled = await this.settle(key, rows[0].micros);
+        return { ok: settled.ok, settled: true, micros: Number(rows[0].micros) };
+      }
+      return sql.transaction(async (tx) => {
+        const released = await tx(`UPDATE reservations SET state = 'released', actual_micros = 0, settled_at = $2::timestamptz
+          WHERE idempotency_key = $1 AND state = 'reserved' AND provider_request_started_at IS NULL
+          RETURNING micros, payer, net_hash, visitor_id, to_char(day_et, 'YYYY-MM-DD') AS day_et`, [key, iso()]);
+        if (!released.length) return { ok: false };
+        await unreserve(tx, released[0]);
+        return { ok: true, released: true };
+      });
+    },
+
+    async expireStale() {
+      return sql.transaction((tx) => expireIn(tx));
+    },
+
+    async reservation(key) {
+      const rows = await sql(`SELECT id, idempotency_key, state, micros, actual_micros, payer, provider_request_started_at,
+        to_char(day_et, 'YYYY-MM-DD') AS day_et FROM reservations WHERE idempotency_key = $1`, [key]);
+      return rows[0] || null;
+    },
+
+    // Pending reservations count as reserved; settled ones count only as settled. Grouped by each reservation's own day.
+    async totals() {
+      const rows = await sql(`SELECT to_char(day_et, 'YYYY-MM-DD') AS day,
+          COALESCE(SUM(CASE WHEN state = 'reserved' THEN micros ELSE 0 END), 0)::bigint AS reserved,
+          COALESCE(SUM(CASE WHEN state = 'settled' THEN actual_micros ELSE 0 END), 0)::bigint AS settled
+        FROM reservations GROUP BY day_et ORDER BY day_et`);
+      const days = rows.map((r) => ({ day: r.day, reservedMicros: Number(r.reserved), settledMicros: Number(r.settled) }));
+      return {
+        totalReservedMicros: days.reduce((a, d) => a + d.reservedMicros, 0),
+        totalSettledMicros: days.reduce((a, d) => a + d.settledMicros, 0),
+        days,
+      };
+    },
+
+    // What one person has left of their $5 (reserved and settled both count).
+    async personRemaining(visitorId) {
+      const rows = await sql('SELECT reserved_micros + settled_micros AS used FROM ledger_people WHERE visitor_id = $1', [visitorId]);
+      return Math.max(0, limits.person - Number(rows[0]?.used || 0));
+    },
+  };
+}

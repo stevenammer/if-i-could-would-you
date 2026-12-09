@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="forum">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>If I Could, Would You? Issue #3</title>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/learn/learn.css">
+
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+  <header class="top">
+    <p class="masthead"><a href="/learn/">IF I COULD, WOULD YOU?</a></p>
+    <nav class="site-nav" aria-label="Site">
+      <a href="/learn/" aria-current="page">Read</a>
+      <a href="/learn/study/">Study</a>
+      <a href="/?start=see">Create</a>
+      <a href="/builds/">My builds</a>
+    </nav>
+  </header>
+  <main id="main" class="learn learn-read" data-issue="issue-03">
+    <p class="crumbs"><a href="/learn/">All issues</a></p>
+    <h1 tabindex="-1">If I Could, Would You? Issue #3</h1>
+    <p class="issue-date">November 11, 2026. <a href="https://www.linkedin.com/pulse/i-could-would-you-issue-3-steven-ammer-i0ane" target="_blank" rel="noopener noreferrer">Read it on LinkedIn<span class="sr-only"> (opens in a new tab)</span></a></p>
+    <figure class="issue-cover"><img src="/learn/art/issue-03/issue-03-cover.png" alt="The cover of Issue 3" decoding="async"></figure>
+    <p class="row"><a class="button primary" href="/learn/issue-03/study/">Study this issue</a></p>
+    <p class="explainers">Try it yourself: <a href="https://if-i-could-issue-3.netlify.app/loop/" target="_blank" rel="noopener noreferrer">The Loop (interactive explainer)<span class="sr-only"> (opens in a new tab)</span></a></p>
+    <aside class="lessons-toc" aria-labelledby="toc-issue-03">
+      <h2 id="toc-issue-03">What you'll learn</h2>
+      <ol>
+        <li><a href="#issue-03-understanding-the-loop">Understanding Loops</a><span class="hint"> A loop lets a computer repeat a task over and over. Writing a good loop saves time, but you must include an off ramp so it knows when to stop.</span></li>
+        <li><a href="#issue-03-how-ai-agents-work">How AI Agents Work</a><span class="hint"> An AI agent is just an AI model inside a loop. Instead of answering once, it tests its work, makes changes, and keeps trying until it hits the goal.</span></li>
+        <li><a href="#issue-03-what-is-bootstrapping">What Is Bootstrapping?</a><span class="hint"> Bootstrapping means using what you already built to speed up your next project. It lets you create new tools faster by standing on your own work.</span></li>
+        <li><a href="#issue-03-pitfalls-of-automation">Automation Pitfalls</a><span class="hint"> Automation is powerful, but careless setups can repeat mistakes endlessly. Without good checks, you might just automate annoyance.</span></li>
+      </ol>
+    </aside>
+    <article class="article">
+<p><em>Published 2026-11-11 on LinkedIn. Text copied from the published edition. On LinkedIn, the busted-loop code is an image with the single = highlighted; here it is plain code. The comic is in <code>../assets/issue-03/</code>.</em></p>
+<p>Where I find out what I can do, then find out if I can teach it away, in a way, that inspires others.</p>
+<h3>Issue #3: The Loop</h3>
+<h4>Introduction:</h4>
+<p>When deciding what to make this week&#39;s lesson about, my mind, as so often is the case, ran in a few different directions at once. Context management seemed like a natural continuation of the basics we covered last week. I also considered making this week the week I walk the non-initiated from zero to vibe coding. I even pondered making it about security which is quickly becoming that saucepan I forgot to stir until I smelled something burning because I was too busy watching the steaks cook.</p>
+<p>But then, out of curiosity, and not a small amount of imposter syndrome, I asked ChatGPT if it could find my old code I wrote in college in my Gmail account. And unlike Gemini, who is supposed to be having intimate relations with Gmail, but just can&#39;t seem to bring them to a satisfying conclusion, ChatGPT found them right away. They&#39;re now up in my GitHub if you&#39;re <a href="https://github.com/stevenammer/before-the-vibes" target="_blank" rel="noopener noreferrer">interested</a>.</p>
+<p>And as I read through my projects and saw my thinking in the code, it made me realize why I fell in love with this stuff all those years ago.</p>
+<p>You see, I had a brilliant professor at a little old community college named <a href="https://www.linkedin.com/in/dennis-hunchuck-7a748a56/" target="_blank" rel="noopener noreferrer">Dennis Hunchuck</a> who had a wicked sense of humor that I&#39;ve always been a sucker for and a way of explaining things that made you feel both silly if you didn&#39;t get it the first time, yet somehow totally okay asking him to explain it again. And Dennis taught me about my first loop.</p>
+<h4>The Lesson:</h4>
+<div class="lesson-mark" id="issue-03-understanding-the-loop" tabindex="-1"><span class="lesson-tag">Lesson</span> <span class="lesson-title">Understanding Loops</span> <a class="lesson-study" href="/learn/issue-03/study/?lesson=issue-03-understanding-the-loop">Study this part</a></div><p>If you have been trying to keep up with AI in the last few months or so, I&#39;m sure you&#39;ve seen increasing use of the word &quot;loop.&quot; Every Claude Consultant wants to tell you about their &quot;closed loop system&quot; or their &quot;human in the loop&quot; or you&#39;ll see a LinkedIn post with a confusing graphic of loops that don&#39;t seem to actually mean much of anything. Then the <a href="https://dev.to/rentierdigital/the-head-of-claude-code-stopped-prompting-thats-not-a-tip-thats-a-timeline-2bg1" target="_blank" rel="noopener noreferrer">creator of Claude Code himself</a> comes out and says he no longer writes prompts, now he writes loops, and every &quot;prompt engineer&quot; became a &quot;loop engineer&quot; overnight.</p>
+<p>You know, you hear a word enough times in enough increasingly different places and you start losing track of what the word actually means in the first place.</p>
+<p>A loop... Is a circle. It goes round and round and repeats itself forever. That&#39;s it. In programming, (if you&#39;re doing it right) it&#39;s a circle with an off ramp.</p>
+<p>When I first started to learn to code, I felt so powerful. It was like learning some secret agent language to talk to computers with, but my professor warned me: these computers can&#39;t think. They are going to do exactly what you tell them to. If you mess up an instruction or say it in a way they don&#39;t understand, they are going to mess up the execution.</p>
+<p>Seems pretty obvious when you think about it, but for me, this was a revelation! Because, if the flip side was true, I could take my time, catch every error before I tried to run it, and even if I somehow let a mistake slip through, I could fix it just by following the logic of what I told it to do. Or by going line by line looking for &quot;syntax errors,&quot; not at all unlike my <em>actual</em> word search strategy when I just can&#39;t find a word.</p>
+<p>To a guy who had spent most of his career trying to turn firm nos to excited yeses without any clear indication of what they were actually thinking or why this one hung up on me or why that one gave me the card... well the idea of that kind of honest interaction was therapeutic.</p>
+<p>And then he got me again. He taught the lesson on my first loop. And my mind about exploded with the possibilities. Now I could use up all my brain power on solving a big interesting problem once and then repeat it over and over again as many times as I needed without ever having to lift another finger. If I thought smart enough, I could skip writing lines and lines of code. Finally something would reward me for figuring out the assignment and skipping the busy work. Work smarter not harder, but with real margins!</p>
+<h4>The Actual Code (I know, I know, hang in there with me!)</h4>
+<p>I&#39;ll give you an example and instead of going shallower for better understanding like I normally would, I&#39;m gonna take the path less traveled and make this more complicated and start showing you *gasp* actual code. You see, I needed to get the words from the user for my word search generator. I could have just made each new word a whole new line. It would have taken me forever, but it would have been straightforward, required little thinking, and it would have worked. It would have looked like this:</p>
+<p>Without a loop (illustrative alternative, not my original code):</p>
+<pre class="article-code"><code data-lang="c">if (numberOfWords &gt;= 1) {
+    printf(&quot;Enter word 1:&quot;);
+    scanf(&quot;%19s&quot;, words[0]);
+}
+if (numberOfWords &gt;= 2) {
+    printf(&quot;Enter word 2:&quot;);
+    scanf(&quot;%19s&quot;, words[1]);
+}
+if (numberOfWords &gt;= 3) {
+    printf(&quot;Enter word 3:&quot;);
+    scanf(&quot;%19s&quot;, words[2]);
+}
+if (numberOfWords &gt;= 4) {
+    printf(&quot;Enter word 4:&quot;);
+    scanf(&quot;%19s&quot;, words[3]);
+}
+if (numberOfWords &gt;= 5) {
+    printf(&quot;Enter word 5:&quot;);
+    scanf(&quot;%19s&quot;, words[4]);
+}
+if (numberOfWords &gt;= 6) {
+    printf(&quot;Enter word 6:&quot;);
+    scanf(&quot;%19s&quot;, words[5]);
+}
+if (numberOfWords &gt;= 7) {
+    printf(&quot;Enter word 7:&quot;);
+    scanf(&quot;%19s&quot;, words[6]);
+}
+if (numberOfWords &gt;= 8) {
+    printf(&quot;Enter word 8:&quot;);
+    scanf(&quot;%19s&quot;, words[7]);
+}
+if (numberOfWords &gt;= 9) {
+    printf(&quot;Enter word 9:&quot;);
+    scanf(&quot;%19s&quot;, words[8]);
+}
+if (numberOfWords &gt;= 10) {
+    printf(&quot;Enter word 10:&quot;);
+    scanf(&quot;%19s&quot;, words[9]);
+}
+if (numberOfWords &gt;= 11) {
+    printf(&quot;Enter word 11:&quot;);
+    scanf(&quot;%19s&quot;, words[10]);
+}
+if (numberOfWords &gt;= 12) {
+    printf(&quot;Enter word 12:&quot;);
+    scanf(&quot;%19s&quot;, words[11]);
+}
+if (numberOfWords &gt;= 13) {
+    printf(&quot;Enter word 13:&quot;);
+    scanf(&quot;%19s&quot;, words[12]);
+}
+if (numberOfWords &gt;= 14) {
+    printf(&quot;Enter word 14:&quot;);
+    scanf(&quot;%19s&quot;, words[13]);
+}
+if (numberOfWords &gt;= 15) {
+    printf(&quot;Enter word 15:&quot;);
+    scanf(&quot;%19s&quot;, words[14]);
+}
+if (numberOfWords &gt;= 16) {
+    printf(&quot;Enter word 16:&quot;);
+    scanf(&quot;%19s&quot;, words[15]);
+}</code></pre>
+<p>Now, I know people see code and their eyes just go unfocused, but look closely... Do you see a pattern?</p>
+<p>How about now?</p>
+<pre class="article-code"><code data-lang="text">If they asked for at least 1 word: ask for word 1, then save it in spot 0.
+If they asked for at least 2 words: ask for word 2, then save it in spot 1.
+If they asked for at least 3 words: ask for word 3, then save it in spot 2.
+If they asked for at least 4 words: ask for word 4, then save it in spot 3.
+If they asked for at least 5 words: ask for word 5, then save it in spot 4.
+If they asked for at least 6 words: ask for word 6, then save it in spot 5.
+If they asked for at least 7 words: ask for word 7, then save it in spot 6.
+If they asked for at least 8 words: ask for word 8, then save it in spot 7.
+If they asked for at least 9 words: ask for word 9, then save it in spot 8.
+If they asked for at least 10 words: ask for word 10, then save it in spot 9.
+If they asked for at least 11 words: ask for word 11, then save it in spot 10.
+If they asked for at least 12 words: ask for word 12, then save it in spot 11.
+If they asked for at least 13 words: ask for word 13, then save it in spot 12.
+If they asked for at least 14 words: ask for word 14, then save it in spot 13.
+If they asked for at least 15 words: ask for word 15, then save it in spot 14.
+If they asked for at least 16 words: ask for word 16, then save it in spot 15.</code></pre>
+<p>Almost seems like the kind of thing you would see Bart Simpson writing on a blackboard. It even looks like a punishment.</p>
+<p>But because I had discovered this new super power called looping and had a serious aversion to tedious, unnecessary work, I decided to write this instead:</p>
+<p>My actual code from February 2014:</p>
+<pre class="article-code"><code data-lang="c">void getWords(char words[][20], int numberOfWords) {
+    int count = 0;
+    char userWord [20];
+    do {
+        cls;
+        printf(&quot;Enter word %i:&quot;, count + 1);
+        scanf(&quot;%s&quot;, userWord);
+        flush;
+        printf(&quot;You entered %s. \n&quot;, userWord);
+        enterUserWord(words, userWord, count);
+        count++;
+    } while (count &lt; numberOfWords);
+    return;
+}</code></pre>
+<p>I know, I know, still scary code, but at least you can look at it long enough to see what the actual words are. I&#39;ll give it the same treatment:</p>
+<pre class="article-code"><code data-lang="text">Collect words. This takes the empty list and how many words to collect.
+    Start a counter at 0.
+    Make a small box to hold the word being typed.
+    Begin the circle. Everything down to the last check repeats.
+        Clear the screen.
+        Ask for word number counter + 1.
+        Wait for a typed word and put it in the box.
+        Clear out leftover keystrokes.
+        Show them what we heard.
+        Put the word in that spot of the list.
+        Add 1 to the counter.
+    Is the counter still less than the number of words? If yes, back to the top. If no, leave the circle.
+    Done. Hand control back.
+End.</code></pre>
+<p>Seems like a much easier way to get your point across, huh? That&#39;s all a loop is. It&#39;s as simple as it is powerful. What could go wrong?</p>
+<p>Well, here is another example of my super amazing meat fingers clicking away:</p>
+<pre class="article-code"><code data-lang="c">char doesItFit = &#39;N&#39;;
+do {
+    do {
+        chooseDirection(&amp;direction);
+        chooseSpotinGrid(&amp;spotInGridI, &amp;spotInGridJ);
+        // ...(eight tries trimmed here, one per direction, each handed doesItFit)...
+    } while (doesItFit = &#39;N&#39;); //End inner do while.
+    count++;
+} while (count &lt; numberOfWords); //End outer do while.</code></pre>
+<p>I&#39;m not even gonna bother translating this one guys. Look at the highlighted portion. </p>
+<p>You see that = there? Most people would read that as &quot;Equals.&quot; Most people, including me when I wrote it, would be wrong. That, in computer speak, means &quot;gets.&quot; Which just means that whatever thing you&#39;re referring to gets changed into whatever you say next. So instead of me creating a loop that only continues round and round while the answer to my question is still no, my loop started each trip around by setting the answer to no, so there was no escape and it would continue to loop around time and time again until every one of us is <a href="https://clip.cafe/moana-2016/the-ocean-chose-you/t/156" target="_blank" rel="noopener noreferrer">devoured by the bloodthirsty jaws of inescapable death!</a></p>
+<p>As you can see loops can be scary powerful!</p>
+<p>How powerful you ask? Let&#39;s see what happens when you put an AI in the loop.</p>
+<div class="lesson-mark" id="issue-03-how-ai-agents-work" tabindex="-1"><span class="lesson-tag">Lesson</span> <span class="lesson-title">How AI Agents Work</span> <a class="lesson-study" href="/learn/issue-03/study/?lesson=issue-03-how-ai-agents-work">Study this part</a></div><p>Well, let me peel back the curtain first on all the buzz words and tell you exactly what an &quot;agent&quot; is. Because there&#39;s a big difference between interacting with AI in a chat window and interacting with AI that can act on its own and actually do things for you.</p>
+<p>And I feel like most of the people trying to explain that difference are trying to sell you the 2nd version in some way.</p>
+<p>So take it from a career salesman: alls an &quot;agent&quot; is, is your normal way of interacting with an AI and a loop. Instead of you saying something, it giving you its first take, and you telling it what it did wrong, ad nauseam, now you can give it a goal or something to judge its output off of and it can continue around that loop, adjusting its approach each time, building on what it did before, until it meets your desired outcome (or some other trigger if you&#39;re smart) and spits out the solution.</p>
+<p>&quot;CLI&quot; agents like Claude Code and Codex? Just an AI call, some rules, tools, and loops.</p>
+<p>Those fancy new always on, proactive agents like Muse and Dots and Grokbot, and now Duet? The exact same thing with a slick wrapper and, basically, a manager that gives them a kick in the tail periodically just to make sure they stay busy.</p>
+<p>You can buy them, sell them, you can build them yourself, use them, or not use them, but at least you know &quot;who&quot; we&#39;re all dealing with here.</p>
+<p>I think that&#39;s helpful. Especially when things start getting weird.</p>
+<p>TL;DR</p>
+<p>Try it yourself: <a href="https://if-i-could-issue-3.netlify.app/loop/" target="_blank" rel="noopener noreferrer">The Loop (interactive explainer)</a></p>
+<h4>Word of the Week: Bootstrapping</h4>
+<p>Definition:</p>
+<div class="lesson-mark" id="issue-03-what-is-bootstrapping" tabindex="-1"><span class="lesson-tag">Lesson</span> <span class="lesson-title">What Is Bootstrapping?</span> <a class="lesson-study" href="/learn/issue-03/study/?lesson=issue-03-what-is-bootstrapping">Study this part</a></div><p>&quot;The &#39;bootstrapping&#39; refers to a process of continuously boosting an effort using the results of its own work.&quot;</p>
+<p>&quot;<a href="https://www.dougengelbart.org/pubs/seminars/sembinder1992nov/Bootstrap-Seminar-Binder-Nov1992.pdf" target="_blank" rel="noopener noreferrer">Douglas Engelbart, Bootstrap Planning Document, 1992, page 12</a>&quot;</p>
+<p>Used in a &quot;sentence&quot;:</p>
+<p>&quot;The algorithm first bootstraps a target from the meta-learner, then optimises the meta-learner by minimising the distance to that target under a chosen (pseudo-)metric.&quot;</p>
+<p>&quot;<a href="https://arxiv.org/abs/2109.04504" target="_blank" rel="noopener noreferrer">Flennerhag et al., Bootstrapped Meta-Learning</a>&quot;</p>
+<p>In Plain Ammer:</p>
+<p>Use something already built to speed up the next build.</p>
+<p>See also: <a href="https://www.youtube.com/watch?v=QYHxGBH6o4M" target="_blank" rel="noopener noreferrer">&quot;Super Freak&quot;</a> to <a href="https://www.youtube.com/watch?v=otCpCn0l4Wo" target="_blank" rel="noopener noreferrer">&quot;Can&#39;t Touch This&quot;</a></p>
+<h4>A Dose of Optimism</h4>
+<p>What is AI and automation really good at right now? Spotting patterns through tons of data humans couldn&#39;t possibly have the time to go through or even keep track of if they did. And what if we pointed that power at the simplest thing of all, <a href="https://www.nature.com/articles/s41591-026-04477-5" target="_blank" rel="noopener noreferrer">letting sick people know when one of these crazy new health advances can finally give them a diagnosis for the thing that has been bothering them for years, sometimes decades.</a></p>
+<h4>A Dash of Pessimism</h4>
+<div class="lesson-mark" id="issue-03-pitfalls-of-automation" tabindex="-1"><span class="lesson-tag">Lesson</span> <span class="lesson-title">Automation Pitfalls</span> <a class="lesson-study" href="/learn/issue-03/study/?lesson=issue-03-pitfalls-of-automation">Study this part</a></div><p>So when I first started experimenting with AI, I created an automated job hunt for my wife and I. I was pretty guilty of throwing slop grenades back then (okay, and still are) so somehow, I think it sent my wife the same stale job list twice a day for two weeks in a row before I finally shut it down after maybe being reminded about it a few more times than was absolutely necessary. Heck, I think I even have some automation I set up on her laptop still running randomly that drives her crazy.</p>
+<p>Basically, all I was able to accomplish was automating getting on my wife&#39;s nerves, and I certainly don&#39;t need any leverage there.</p>
+<p>That&#39;s why, when I see something like this, I feel for the guy. In a total Ammer move, he ended up just <a href="https://chrisboyd.me/blog/openclaw-meltdown/" target="_blank" rel="noopener noreferrer">unplugging the thing to get it to stop.</a></p>
+<h4>Something to Watch on the Throne</h4>
+<p>For this week&#39;s offer to the throne: <a href="https://youtu.be/6VF5P7qLaEQ?is=iyiy6aRaP6ApDUJl" target="_blank" rel="noopener noreferrer">Claude arguing with me about why I should just let him make all the design decisions now that the new Fable is out.</a></p>
+<h4>This Week&#39;s Laugh</h4>
+<p>The AI Loop</p>
+<figure class="article-art"><img src="/learn/art/issue-03/the-ai-loop-locked.png" alt="The AI Loop. Locked seven-panel comic." decoding="async"><figcaption>The AI Loop. Locked seven-panel comic.</figcaption></figure>
+<p><em>Satire. The speech balloons are jokes, not real statements from OpenAI or Anthropic.</em></p>
+<h4>Wrap Up:</h4>
+<p>So last week I challenged you to at least see if your AI has memory and make a decision. This week I challenge you to attempt to do one good thing with what you&#39;ve left here with. Create a new automation that actually helps somebody else or makes you better at helping people. Maybe install Claude Code or Codex for the first time now that you can see them for what they really are and build that thing you&#39;ve always wished other people had. Or just use the new language to make it a little less scary and intimidating for the next person who talks to you about AI. Just go do something nice.</p>
+<p>And if you didn&#39;t quite get it?</p>
+<pre class="article-code"><code data-lang="c">char doYouGetItYet = &#39;n&#39;;
+
+do {
+    printf(&quot;Read it again.\n&quot;);
+    sleep(2);  // pause for effect
+    printf(&quot;Do you get it yet? (y/n): &quot;);
+    scanf(&quot; %c&quot;, &amp;doYouGetItYet);
+
+} while (doYouGetItYet == &#39;n&#39;);
+
+// End Issue #3</code></pre>
+    </article>
+    <section class="after-read" aria-labelledby="next-issue-03">
+      <h2 id="next-issue-03">What's next?</h2>
+      <p class="row"><a class="button primary" href="/learn/issue-03/study/">Study this issue</a> <a class="button" href="/?start=see">Make somebody a present</a> <a class="button" href="/learn/">All issues</a></p>
+    </section>
+  </main>
+  <footer class="foot"><p>Everything you study here stays in this browser. No account, no AI calls.</p></footer>
+  <script type="module" src="/learn/read.mjs"></script>
+</body>
+</html>

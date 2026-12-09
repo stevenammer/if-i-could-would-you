@@ -1,0 +1,228 @@
+{
+  "lessons": [
+    {
+      "slug": "model-and-context-window",
+      "title": "The Model and Context Window",
+      "summary": "You'll learn what an AI model is, why it lacks real-time knowledge, and how context windows drop older details as conversations grow.",
+      "anchorQuote": "So let's begin where almost everybody's journey with AI begins: the chat window."
+    },
+    {
+      "slug": "prompts-harnesses-and-tools",
+      "title": "System Prompts, Harnesses, and Tools",
+      "summary": "Discover how system prompts set ground rules, how software harnesses keep models on track, and how external tools expand AI capabilities.",
+      "anchorQuote": "Then under the hood, counting against even more of the room you have to make it yours, is the system prompt which is whatever the AI company you are talking to has decided their model should pay attention to before it even gives you the time of day."
+    },
+    {
+      "slug": "managing-ai-memory",
+      "title": "Managing Your AI's Memory",
+      "summary": "Learn how AI memory features work, why reviewing what an AI saves about you matters, and how you can guide or disable it.",
+      "anchorQuote": "I think the final component left is memory."
+    },
+    {
+      "slug": "deterministic-systems",
+      "title": "Word of the Week: Deterministic",
+      "summary": "Learn what deterministic means in AI, why predictable rules matter, and how outer software locks down repeatable results.",
+      "anchorQuote": "Definition: Describing a system or process where the same inputs and starting conditions produce the same results, every time."
+    },
+    {
+      "slug": "agent-security-risks",
+      "title": "Hidden Risks in Agent Instruction Files",
+      "summary": "Discover how coding agents read instruction files automatically and why rogue markdown files can pose unexpected security threats.",
+      "anchorQuote": "Agents are supposed to find AGENTS.md and CLAUDE.md files and use them as instruction manuals."
+    }
+  ],
+  "cards": [
+    {
+      "lesson": "model-and-context-window",
+      "front": "Why does an AI model know nothing about what just happened in real life?",
+      "back": "A model only knows what was in its training data. Unless it searches the web, it doesn't know about current events or anything since its training cutoff.",
+      "quote": "And it's the dumbest because it knows nothing about you, anything in real life in this moment, or about anything that has happened since it was trained."
+    },
+    {
+      "lesson": "model-and-context-window",
+      "front": "What happens to your conversation when an AI context window gets too full?",
+      "back": "Modern chats compact the conversation to save memory. They drop or paraphrase older details, and the middle part of the prompt is usually what loses attention first.",
+      "quote": "Usually the middle of the conversation or \"prompt\" is the first bit it stops giving so much weight to."
+    },
+    {
+      "lesson": "model-and-context-window",
+      "front": "What actually counts against your AI's context window limit?",
+      "back": "Everything counts against it. That includes your uploads, your messages, the model's responses, and any external info it searches for during the chat.",
+      "quote": "Whatever information it looks up for you also counts against it."
+    },
+    {
+      "lesson": "prompts-harnesses-and-tools",
+      "front": "What is a system prompt and why does it matter?",
+      "back": "It's the set of rules given by the AI company before you start chatting. It tells the model how to act and shapes how helpful it can be.",
+      "quote": "These are the model's \"rules.\""
+    },
+    {
+      "lesson": "prompts-harnesses-and-tools",
+      "front": "What is an AI harness?",
+      "back": "A harness is the surrounding code with fixed rules that guides the AI model through a loop until it reaches a specific goal.",
+      "quote": "A \"harness\" to hold this model to task as you put it through a \"loop\" until it achieves a goal."
+    },
+    {
+      "lesson": "prompts-harnesses-and-tools",
+      "front": "Why would an AI model need to use external tools?",
+      "back": "External tools let models handle tasks they aren't naturally built for, like searching the live web, converting files, or doing exact math with a calculator.",
+      "quote": "Even an honest to goodness calculator that eliminates the models need to guess at math."
+    },
+    {
+      "lesson": "managing-ai-memory",
+      "front": "How can you guide what an AI remembers about you during a chat?",
+      "back": "You don't need special technical tricks. You can directly tell the model to remember or forget specific things right inside the chat box.",
+      "quote": "Almost every AI I have worked with has allowed me to ask it to remember or forget things just by typing it right into the chat window."
+    },
+    {
+      "lesson": "managing-ai-memory",
+      "front": "How can you maintain context if you choose to turn AI memory off?",
+      "back": "You can create approved project files and load them into each conversation so you don't have to start from scratch every time.",
+      "quote": "Have a master one for each project and one you use for every conversation."
+    },
+    {
+      "lesson": "deterministic-systems",
+      "front": "What does it mean for a process to be deterministic?",
+      "back": "It describes a setup where the exact same inputs and starting conditions produce the identical result every single time.",
+      "quote": "Definition: Describing a system or process where the same inputs and starting conditions produce the same results, every time."
+    },
+    {
+      "lesson": "deterministic-systems",
+      "front": "What is a key development strategy when using AI models in software?",
+      "back": "You should build as much of your application using fixed, reliable code and leave as little up to the AI as possible.",
+      "quote": "The true difference maker to AI development for me so far is making as much of your product about this and leave as little up to the actual AI as you can."
+    },
+    {
+      "lesson": "agent-security-risks",
+      "front": "What are files like AGENTS.md and CLAUDE.md used for by coding agents?",
+      "back": "Coding agents look for these files and treat them as instruction manuals to manage and guide your projects.",
+      "quote": "Agents are supposed to find AGENTS.md and CLAUDE.md files and use them as instruction manuals."
+    },
+    {
+      "lesson": "agent-security-risks",
+      "front": "How can an untrusted AGENTS.md file in a download folder cause security problems?",
+      "back": "A virus scanner won't catch it because it's just text. If your agent trusts the folder, it will gladly follow whatever instructions the file gives.",
+      "quote": "No virus check would reject it."
+    }
+  ],
+  "quiz": [
+    {
+      "lesson": "model-and-context-window",
+      "question": "Why might an AI model claim an event from yesterday never happened?",
+      "options": [
+        "The model's system prompt prevents it from discussing news.",
+        "It knows nothing that happened after its training unless search is used.",
+        "Its context window automatically clears all news topics.",
+        "AI chat windows cannot display factual text without a paid license."
+      ],
+      "correctIndex": 1,
+      "explanation": "AI models only know what they were trained on. They don't know current events unless they search the web.",
+      "quote": "And it's the dumbest because it knows nothing about you, anything in real life in this moment, or about anything that has happened since it was trained."
+    },
+    {
+      "lesson": "model-and-context-window",
+      "question": "Which part of a prompt or long chat does an AI model usually stop paying attention to first?",
+      "options": [
+        "The very first sentence you ever typed.",
+        "The most recent message in the chat.",
+        "The middle of the conversation.",
+        "Any uploaded file names."
+      ],
+      "correctIndex": 2,
+      "explanation": "As conversations get long, models tend to lose focus on the middle section first.",
+      "quote": "Usually the middle of the conversation or \"prompt\" is the first bit it stops giving so much weight to."
+    },
+    {
+      "lesson": "prompts-harnesses-and-tools",
+      "question": "What is the main role of a system prompt?",
+      "options": [
+        "It acts as the model's rules set by the AI company before you chat.",
+        "It connects the AI model to an external calculator tool.",
+        "It automatically backs up your chat files to your desktop.",
+        "It clears the context window after every third prompt."
+      ],
+      "correctIndex": 0,
+      "explanation": "The system prompt sets the model's behavior and guidelines before you even begin your conversation.",
+      "quote": "These are the model's \"rules.\""
+    },
+    {
+      "lesson": "prompts-harnesses-and-tools",
+      "question": "In AI software, what does a harness do?",
+      "options": [
+        "It increases the AI's training data by downloading web pages.",
+        "It converts code into plain English for beginners.",
+        "It encrypts user passwords before sending them to the model.",
+        "It provides fixed rules to hold the model to task through a loop."
+      ],
+      "correctIndex": 3,
+      "explanation": "A harness uses programmatic rules to keep the model focused on a task until it completes its goal.",
+      "quote": "A \"harness\" to hold this model to task as you put it through a \"loop\" until it achieves a goal."
+    },
+    {
+      "lesson": "prompts-harnesses-and-tools",
+      "question": "Why would you give an AI model access to a calculator tool?",
+      "options": [
+        "To speed up the context window's memory compaction.",
+        "To eliminate the model's need to guess at math.",
+        "To allow the model to rewrite its own system prompt.",
+        "To let the model remember numbers between separate chats."
+      ],
+      "correctIndex": 1,
+      "explanation": "Tools give models exact capabilities they struggle with naturally, such as doing accurate math calculations.",
+      "quote": "Even an honest to goodness calculator that eliminates the models need to guess at math."
+    },
+    {
+      "lesson": "managing-ai-memory",
+      "question": "What is one simple way to manage what an AI remembers about you?",
+      "options": [
+        "You can type requests to remember or forget things directly into chat.",
+        "You have to edit the model's underlying source code manually.",
+        "You must submit a customer support ticket to delete saved memories.",
+        "You need to reinstall the chat application once every month."
+      ],
+      "correctIndex": 0,
+      "explanation": "You can manage AI memory directly in the conversation by telling it what to remember or discard.",
+      "quote": "Almost every AI I have worked with has allowed me to ask it to remember or forget things just by typing it right into the chat window."
+    },
+    {
+      "lesson": "managing-ai-memory",
+      "question": "If you disable the memory setting, how can you still keep your AI informed across chats?",
+      "options": [
+        "You must rely on the system prompt to store your notes.",
+        "You create master context files for your projects and load them as needed.",
+        "You allow the AI harness to browse your local hard drive.",
+        "You re-train the model on your personal documents."
+      ],
+      "correctIndex": 1,
+      "explanation": "Loading approved context files into your conversations lets you give the AI needed background without using automated memory.",
+      "quote": "Have a master one for each project and one you use for every conversation."
+    },
+    {
+      "lesson": "deterministic-systems",
+      "question": "What does it mean when a process or workflow is deterministic?",
+      "options": [
+        "It changes its output based on how many tokens it generates.",
+        "It learns new behaviors independently after every user prompt.",
+        "The same inputs and starting conditions always produce the same results.",
+        "It runs only when connected directly to a cloud neural network."
+      ],
+      "correctIndex": 2,
+      "explanation": "Deterministic systems follow exact rules so identical starting conditions yield identical outcomes every time.",
+      "quote": "Definition: Describing a system or process where the same inputs and starting conditions produce the same results, every time."
+    },
+    {
+      "lesson": "agent-security-risks",
+      "question": "Why can a rogue AGENTS.md file bypass standard antivirus checks?",
+      "options": [
+        "It runs inside a special virtual sandbox created by the operating system.",
+        "It is encrypted with proprietary AI company signatures.",
+        "Antivirus tools automatically trust all files with markdown extensions.",
+        "It is just a text instruction manual rather than executable malware."
+      ],
+      "correctIndex": 3,
+      "explanation": "The file contains plain text instructions rather than malware, so virus checks don't flag it. But an AI agent will still execute those instructions.",
+      "quote": "No virus check would reject it."
+    }
+  ],
+  "_label": "Model draft (gemini-3.8-flash, free tier). Checked by scripts/learn-build.mjs; anything not verbatim is dropped."
+}

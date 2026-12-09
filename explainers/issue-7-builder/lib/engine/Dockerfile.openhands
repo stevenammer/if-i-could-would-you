@@ -1,0 +1,11 @@
+# The Best engine's image: the spike's OpenHands 1.44 image plus the headless driver, baked in so nothing from the
+# host is mounted beyond the spec, the output folder and the gateway socket.
+FROM openhands-vertex:1.44.0
+USER root
+COPY oh-driver.py /driver/oh-driver.py
+RUN chmod 0444 /driver/oh-driver.py
+# The container runs as the host's own non-root uid (sandbox.mjs sandboxUser), not always 10001. OpenHands' packages live
+# under /home/openhands/.local (already world-readable); the home folder itself only needs to be traversable.
+RUN chmod 0711 /home/openhands
+USER 10001:10001
+ENTRYPOINT ["python3", "/driver/oh-driver.py"]

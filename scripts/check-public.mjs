@@ -36,7 +36,7 @@ const SECRET_RULES = [
   ['private-key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ['slack-token', /\bxox[abprs]-[A-Za-z0-9-]{20,}/],
   ['bearer-token', /\bBearer\s+[A-Za-z0-9._~+/-]{32,}/],
-  ['private-path', /\/home\/[a-z][a-z0-9_-]*\//],
+  ['private-path', /\/home\/(?!(?:openhands|i7)\/)[a-z][a-z0-9_-]*\//],
   ['private-network-host', /\b[a-z0-9-]+\.ts\.net\b/],
   ['claude-session-link', /claude\.ai\/code\/session_/],
 ];

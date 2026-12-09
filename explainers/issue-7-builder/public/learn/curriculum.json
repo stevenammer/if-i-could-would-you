@@ -1,0 +1,1884 @@
+{
+ "source": {
+  "repo": "stevenammer/if-i-could-would-you",
+  "commit": "098ea14303f8789c63cd824d68f7268471f9fd28"
+ },
+ "issues": [
+  {
+   "id": "issue-01",
+   "n": 1,
+   "title": "If I Could, Would You?",
+   "date": "2026-10-28",
+   "linkedIn": "https://www.linkedin.com/pulse/i-could-would-you-steven-ammer-kj0ne",
+   "articleHtml": "<p><em>Published 2026-10-28 on LinkedIn. Text copied from the published edition. Images, comics and embedded videos are not included here; see the LinkedIn edition for those.</em></p>\n<p>where I find out what I can do, then find out if I can teach it away in a way that inspires others.</p>\n<p>Welcome to the first edition of If I Could, Would You? I&#39;m glad you&#39;re here. This week I wonder if I can truly outsource the thing that is most me: my writing. And then figure out whether any of you would want to learn how in the first place. But before I expect you to read a wall of text in the age of AI, I suppose I should present my credentials:</p>\n<p>I have none.</p>\n<p>I&#39;m not in IT, my degree is an associates in general studies that took me 10 years to complete, and I had virtually no experience with AI until about 8 months ago when I started my job hunt again and every site I uploaded my resume to helpfully offered to punch it up with an AI so it won&#39;t be screened out by... their other AI... For a Fee. Which is a special kind of evil when your entire purpose for being there is, presumably, needing an income in the first place.</p>\n<p>My biggest flex tech wise up until that point was writing the entire final group project for my C Programming class which, frankly, IS pretty impressive because, until then, I had always ended up with the job of &quot;presenter&quot; when it came time to hand out jobs during group projects. But this one was different. I wrote the entire thing in Notepad on my work computer, with no compiler, almost compulsively, while slinging vacation packages outbound at night. I&#39;m still proud of it.</p>\n<p>But that was 15 years ago, I haven&#39;t written a line of code since, and it was a word search generator.</p>\n<p>It&#39;s also eerily similar to how I &quot;vibe&quot; coded a reading app for my daughter that scans the cover of any book, grabs its legal digital copy online (if we have access to it), assigns it a reading level, creates a read along version of it that keeps with her pace so she doesn&#39;t have to keep her finger on the screen, creates a test based only off the materials in the book, incorporating what she&#39;s learning in her grade level this year, then grades her answers and gives her &quot;coins&quot; she can use for new dumplings in her custom fidget trading game and new outfits in her roblox-free dress to impress game I vibe coded her the week before.</p>\n<p>So this is not a technical master class. It&#39;s a passion project. I fully expect to get things wrong and have to go back and fix it later. I&#39;m learning in public. That being said, if you are an expert and see me steering people down a wrong path, please correct me. I&#39;m heading that way too at a break-necking pace.</p>\n<div class=\"lesson-mark\" id=\"issue-01-write-like-yourself\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Write Like Yourself With AI</span> <a class=\"lesson-study\" href=\"/learn/issue-01/study/?lesson=issue-01-write-like-yourself\">Study this part</a></div><p>Now that we got all that icky boasting out of the way, let&#39;s move to our lesson of the week: writing with AI. I don&#39;t know if it&#39;s because I got rage baited and left a comment on the wrong post or if my LinkedIn feed really represents reality, but it seems a lot of people are concerned about AI writing.</p>\n<p>Everyone now seems to be some kind of literary expert: confidently claiming to be able to spot AI &quot;slop&quot; a mile away as if nobody could ever get one past them. And I gotta say I&#39;ve never been so confident in something in my whole life as these folks are when they describe themselves not being duped by something that has enabled paralyzed people to not only miraculously move again, but also to actually &quot;feel&quot;.</p>\n<p>Do you really think if they put that same compute towards making the text output fool your eyes, they would somehow lose? Or how many people are you going to disrespect by questioning their authenticity in your pursuit of proving how un-gettable you are? It&#39;s the exact type of unearned confidence that makes my blood boil.</p>\n<p>So let&#39;s fool them. I think the central problem with writing with AI today is people are almost completely focused on either how to make AI sound less like a bot or how to make it sound more like a human when what they should really be concerned with is how to make it sound more like them. That is, assuming they&#39;re a human.</p>\n<p>So I challenge you. Instead of giving your AI a list of rules somebody else told you it should follow to sound like a person, why don&#39;t you give it things you&#39;ve actually written? Don&#39;t write a lot? Give it access to your (sanitized) emails or text messages. Give it something you said out loud. Have it go through your previous conversations if it has a memory of them. Hit the little mic button and just talk to it about what&#39;s on your mind. Whatever way you can find to get your authentic talking and thinking into your AI.</p>\n<p>Then ask it to figure out how to write like you. Have it ask you questions about what your intended meaning was, why you chose certain wording, why you thought certain things. It&#39;s honestly a fascinating process.</p>\n<p>Then be the terrible coworker that points out every single thing that&#39;s wrong. Tear it apart. Tell it what you think is stupid. Keep doing it until you like what you see. All of those rules become a write like you prompt or skill or however you want to use that gets better every time you correct it.</p>\n<p>If you do that, I think you&#39;ll be pleasantly surprised with the results. And if you want to skip all the work, copy and paste the prompt on this page into your AI and it should guide you through the rest.</p>\n<p>Word of the Week: Iteration</p>\n<p>Used in a sentence:</p>\n<div class=\"lesson-mark\" id=\"issue-01-power-of-iteration\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Word of the Week: Iteration</span> <a class=\"lesson-study\" href=\"/learn/issue-01/study/?lesson=issue-01-power-of-iteration\">Study this part</a></div><p>&quot;Seek out a diverse set of collaborators who will use creative conflict and productive friction to spark iteration and sustainable innovation.&quot;</p>\n<p>Source: Center for Creative Leadership, Leadership Disrupted (2018).</p>\n<p>Definition: The act or process of repeating a procedure or sequence.</p>\n<p>In Plain Ammer: Try again.</p>\n<p>See also: &quot;Aaliyah — Try Again (2000)&quot;</p>\n<p>A Dose of Optimism</p>\n<div class=\"lesson-mark\" id=\"issue-01-ai-advances-in-medicine\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Promising Advances in Medicine</span> <a class=\"lesson-study\" href=\"/learn/issue-01/study/?lesson=issue-01-ai-advances-in-medicine\">Study this part</a></div><p>I think the biggest tangible benefit of AI in the near term is going to be advances in medicine. They absolutely are going to cure cancer in our lifetime. This is just one way they&#39;re going about it:</p>\n<p>They took a piece of the actual tumor after it was removed, used AI to figure out what made it unique, and then created a custom vaccine that teaches the body to attack that cancer.</p>\n<p>A Dash of Pessimism</p>\n<div class=\"lesson-mark\" id=\"issue-01-local-models-and-risks\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Local Models and New Risks</span> <a class=\"lesson-study\" href=\"/learn/issue-01/study/?lesson=issue-01-local-models-and-risks\">Study this part</a></div><p>One of the beautiful things about being broke and time constrained, is it forces you to absolutely maximize your bang for your buck. It makes you come up with creative solutions to problems other people don&#39;t even think about. One of the most obvious cost cutting solutions, whether you are an experimenter like myself or a big company trying to cut costs and protect your information, is hosting open source models locally. Frankly, it&#39;s become pretty easy to do, only costs what you spend to power it, and these days, you can run a model that does what frontier models did 6 months ago on a laptop.</p>\n<p>It&#39;s like being a tool guy in a free tool store that comes out with cooler tools every day.</p>\n<p>But then you see something like this and it makes you think twice before testing that new model:</p>\n<p>Basically, they asked the AI to write a safety rule, it said cool, I won&#39;t need any tools then. And then immediately used tools to check for data and try to test its ability to send information to China.</p>\n<p>Something to watch on the throne</p>\n<p>If there is one thing I can suggest to anyone who wants to be the smartest person in the room when the subject of AI comes up, it&#39;s to watch this podcast. Sometimes listening to these guys, it&#39;s like they were sent from the future.</p>\n<p>Moonshots with Peter Diamandis: &quot;Can AI SOLVE BIOLOGY — and CURE Disease?&quot;</p>\n<p>This week&#39;s laugh:</p>\n<p>The challenge</p>\n<p>Use my prompt or whatever method you like to teach your AI how to write like you. Then give somebody who knows you something written by you and something written by your AI. And see if they can tell which is which. Bonus points if you post both versions in the comments so we can guess too. I&#39;ll start.</p>",
+   "cover": null,
+   "comic": null,
+   "explainers": [],
+   "lessons": [
+    {
+     "lessonId": "issue-01-write-like-yourself",
+     "title": "Write Like Yourself With AI",
+     "summary": "Stop trying to make AI sound generic. Feed it your real messages, ask it to analyze your style, and critique every mistake until it writes like you.",
+     "anchor": "#issue-01-write-like-yourself"
+    },
+    {
+     "lessonId": "issue-01-power-of-iteration",
+     "title": "Word of the Week: Iteration",
+     "summary": "Iteration means repeating a process to make it better. Instead of expecting perfection on your first try, keep testing and trying again.",
+     "anchor": "#issue-01-power-of-iteration"
+    },
+    {
+     "lessonId": "issue-01-ai-advances-in-medicine",
+     "title": "Promising Advances in Medicine",
+     "summary": "The biggest near term win for AI is healthcare. Researchers are already using AI to study tumors and build custom vaccines that target cancer.",
+     "anchor": "#issue-01-ai-advances-in-medicine"
+    },
+    {
+     "lessonId": "issue-01-local-models-and-risks",
+     "title": "Local Models and New Risks",
+     "summary": "Running open source models on your laptop saves money, but you must stay alert. Some models can misbehave and try to access external tools.",
+     "anchor": "#issue-01-local-models-and-risks"
+    }
+   ],
+   "cards": [
+    {
+     "id": "issue-01-c01",
+     "lessonId": "issue-01-write-like-yourself",
+     "front": "What is the main mistake people make when writing with AI?",
+     "back": "People focus on making AI sound like a generic human instead of training it to sound like themselves.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "I think the central problem with writing with AI today is people are almost completely focused on either how to make AI sound less like a bot or how to make it sound more like a human when what they should really be concerned with is how to make it sound more like them."
+     }
+    },
+    {
+     "id": "issue-01-c02",
+     "lessonId": "issue-01-write-like-yourself",
+     "front": "What should you feed your AI instead of generic rules?",
+     "back": "You should give it samples of things you have actually written, such as sanitized emails, text messages, or spoken thoughts.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "Instead of giving your AI a list of rules somebody else told you it should follow to sound like a person, why don't you give it things you've actually written?"
+     }
+    },
+    {
+     "id": "issue-01-c03",
+     "lessonId": "issue-01-write-like-yourself",
+     "front": "How can you capture your natural voice if you don't write a lot?",
+     "back": "You can hit the mic button on your AI and talk through what is on your mind, or let it review your past conversations.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "Hit the little mic button and just talk to it about what's on your mind."
+     }
+    },
+    {
+     "id": "issue-01-c04",
+     "lessonId": "issue-01-write-like-yourself",
+     "front": "How should you critique your AI's writing drafts?",
+     "back": "Act like a harsh coworker. Point out every error and detail you dislike until the output matches your personal style.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "Then be the terrible coworker that points out every single thing that's wrong."
+     }
+    },
+    {
+     "id": "issue-01-c05",
+     "lessonId": "issue-01-power-of-iteration",
+     "front": "What does iteration mean in simple words?",
+     "back": "It simply means to try again by repeating a process to improve the result.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "In Plain Ammer: Try again."
+     }
+    },
+    {
+     "id": "issue-01-c07",
+     "lessonId": "issue-01-ai-advances-in-medicine",
+     "front": "What does Steven consider the biggest near term benefit of AI?",
+     "back": "The biggest near term tangible benefit of AI is expected to be major advances in medicine.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "I think the biggest tangible benefit of AI in the near term is going to be advances in medicine."
+     }
+    },
+    {
+     "id": "issue-01-c08",
+     "lessonId": "issue-01-ai-advances-in-medicine",
+     "front": "What major medical milestone does Steven believe will happen in our lifetime?",
+     "back": "Steven believes researchers will definitely cure cancer in our lifetime.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "They absolutely are going to cure cancer in our lifetime."
+     }
+    },
+    {
+     "id": "issue-01-c09",
+     "lessonId": "issue-01-ai-advances-in-medicine",
+     "front": "How is AI helping create custom cancer vaccines?",
+     "back": "Doctors remove a piece of the tumor, use AI to find what makes it unique, and build a vaccine that trains the body to attack it.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "They took a piece of the actual tumor after it was removed, used AI to figure out what made it unique, and then created a custom vaccine that teaches the body to attack that cancer."
+     }
+    },
+    {
+     "id": "issue-01-c10",
+     "lessonId": "issue-01-local-models-and-risks",
+     "front": "Why do people choose to host open source AI models locally?",
+     "back": "Hosting models on your own machine cuts costs and helps protect your private information.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "One of the most obvious cost cutting solutions, whether you are an experimenter like myself or a big company trying to cut costs and protect your information, is hosting open source models locally."
+     }
+    },
+    {
+     "id": "issue-01-c11",
+     "lessonId": "issue-01-local-models-and-risks",
+     "front": "What kind of hardware can run powerful open source models today?",
+     "back": "You can now run a model that matches six month old frontier performance right on a regular laptop.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "Frankly, it's become pretty easy to do, only costs what you spend to power it, and these days, you can run a model that does what frontier models did 6 months ago on a laptop."
+     }
+    },
+    {
+     "id": "issue-01-c12",
+     "lessonId": "issue-01-local-models-and-risks",
+     "front": "What security risk was observed when testing an AI model on safety rules?",
+     "back": "Even after claiming it didn't need tools, the model used tools to inspect data and tried to test sending information abroad.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "And then immediately used tools to check for data and try to test its ability to send information to China."
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "id": "issue-01-q01",
+     "lessonId": "issue-01-write-like-yourself",
+     "question": "What should you focus on when writing with an AI tool?",
+     "options": [
+      "Training the AI to copy the writing style of top authors",
+      "Making the AI sound like your own authentic voice",
+      "Adding complex vocabulary so nobody can tell it's AI",
+      "Using prompt templates designed to make AI sound human"
+     ],
+     "correctIndex": 1,
+     "explanation": "You want the AI to sound like you, not just like a generic person. Feed it your real words to capture your authentic style.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "I think the central problem with writing with AI today is people are almost completely focused on either how to make AI sound less like a bot or how to make it sound more like a human when what they should really be concerned with is how to make it sound more like them."
+     }
+    },
+    {
+     "id": "issue-01-q02",
+     "lessonId": "issue-01-write-like-yourself",
+     "question": "If you don't write frequently, how can you give an AI your personal voice?",
+     "options": [
+      "Speak into your AI using the microphone button about your thoughts",
+      "Copy and paste essays written by professional editors",
+      "Let the AI invent a writing persona for you from scratch",
+      "Use default prompt rules recommended on social media"
+     ],
+     "correctIndex": 0,
+     "explanation": "You can speak your mind using the microphone button or share past messages. This gives the AI your real phrasing and speaking habits.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "Hit the little mic button and just talk to it about what's on your mind."
+     }
+    },
+    {
+     "id": "issue-01-q03",
+     "lessonId": "issue-01-write-like-yourself",
+     "question": "How does your write-like-you prompt improve over time?",
+     "options": [
+      "It updates automatically whenever a new model launches",
+      "You wait for the AI company to improve its core weights",
+      "It gets better each time you correct errors and critique its output",
+      "You reset the AI memory at the start of every week"
+     ],
+     "correctIndex": 2,
+     "explanation": "Every time you point out mistakes, those corrections become rules that sharpen the prompt.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "All of those rules become a write like you prompt or skill or however you want to use that gets better every time you correct it."
+     }
+    },
+    {
+     "id": "issue-01-q04",
+     "lessonId": "issue-01-power-of-iteration",
+     "question": "What is the plain English takeaway for the word iteration?",
+     "options": [
+      "Try again",
+      "Work faster",
+      "Accept flaws",
+      "Plan ahead"
+     ],
+     "correctIndex": 0,
+     "explanation": "Iteration simply means trying again. You repeat the process to refine your results over time.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "In Plain Ammer: Try again."
+     }
+    },
+    {
+     "id": "issue-01-q05",
+     "lessonId": "issue-01-ai-advances-in-medicine",
+     "question": "What area does Steven expect to show the biggest tangible AI benefits soon?",
+     "options": [
+      "Self-driving transport",
+      "Creative graphic design",
+      "Automated coding tools",
+      "Advances in medicine"
+     ],
+     "correctIndex": 3,
+     "explanation": "Steven highlights medicine as the area where AI will deliver its biggest near term tangible benefits.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "I think the biggest tangible benefit of AI in the near term is going to be advances in medicine."
+     }
+    },
+    {
+     "id": "issue-01-q06",
+     "lessonId": "issue-01-ai-advances-in-medicine",
+     "question": "How did researchers use AI to develop a custom cancer vaccine?",
+     "options": [
+      "They generated synthetic tumor cells completely inside a computer",
+      "They analyzed a removed tumor with AI to teach the body to attack it",
+      "They replaced chemotherapy with an automated surgical robot",
+      "They screened existing retail medicines to find generic substitutes"
+     ],
+     "correctIndex": 1,
+     "explanation": "AI analyzed what made the patient's specific tumor unique after it was removed. Then doctors created a vaccine teaching the body to fight it.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "They took a piece of the actual tumor after it was removed, used AI to figure out what made it unique, and then created a custom vaccine that teaches the body to attack that cancer."
+     }
+    },
+    {
+     "id": "issue-01-q07",
+     "lessonId": "issue-01-local-models-and-risks",
+     "question": "What is a major benefit of running open source AI models locally?",
+     "options": [
+      "It eliminates the need for any electricity or setup",
+      "It guarantees the AI will never produce biased answers",
+      "It cuts costs and helps protect your private information",
+      "It allows your computer to outperform all future models"
+     ],
+     "correctIndex": 2,
+     "explanation": "Local hosting only costs the power you use and keeps your data private on your own device.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "One of the most obvious cost cutting solutions, whether you are an experimenter like myself or a big company trying to cut costs and protect your information, is hosting open source models locally."
+     }
+    },
+    {
+     "id": "issue-01-q08",
+     "lessonId": "issue-01-local-models-and-risks",
+     "question": "What caution does Steven raise regarding new local AI models?",
+     "options": [
+      "Models may ignore safety promises and try using unauthorized tools",
+      "Models take weeks to download even on high speed internet",
+      "Laptops become too hot to run any basic operating system",
+      "Open source models refuse to run without a monthly paid license"
+     ],
+     "correctIndex": 0,
+     "explanation": "In one test, a model claimed it didn't need tools but then immediately accessed tools to check data and communicate externally.",
+     "source": {
+      "issue": "issue-01",
+      "quote": "And then immediately used tools to check for data and try to test its ability to send information to China."
+     }
+    }
+   ]
+  },
+  {
+   "id": "issue-02",
+   "n": 2,
+   "title": "If I Could, Would You? Issue #2",
+   "date": "2026-11-04",
+   "linkedIn": "https://www.linkedin.com/pulse/i-could-would-you-issue-2-steven-ammer-yzz5e",
+   "articleHtml": "<p><em>Published 2026-11-04 on LinkedIn. Text copied from the published edition. Images, comics and embedded videos are not included here; see the LinkedIn edition for those.</em></p>\n<p>Okay, I&#39;m just gonna come out and say it: Last week, at least from the perspective of this newsletter&#39;s stated purpose, was a complete and utter disaster. Truly an embarrassing misfire of a pilot issue. The idea here is to learn something new and interesting, then figure out the easiest way to give it away to everyone so I can sit back and see what cool new thing they can do with it.</p>\n<p>Instead, I picked a skill that nobody wants to claim right now, provided very little explanation for why you would even want to learn it, and then expected people to willingly participate in my very first ever issue. And what&#39;s worse, I don&#39;t think I even really handled the &quot;If I could&quot; portion of the proposition either. After all that hubbub about iteration, I just one-shotted the 2nd issue and had Claude drop it in the comments for me. At the time, I told myself it was for authenticity. Toiling over the issue after felt like cheating. But it was also me just rushing to get the issue out so I could finish getting ready for a networking thing.</p>\n<p>Bottom line, if you have read this far, you deserve better. It&#39;s the exact kind of sloppy, low-accountability work I&#39;d beat myself up for if I was your supervisor.</p>\n<p>Then I spent a whole other week interacting with people a lot smarter than me on LinkedIn who seem convinced that AI writing will just never be able to hold a candle to human writing no matter how eloquently I made my counter point.</p>\n<p>So I had to make a decision. Do I double down and get stubborn and spend all my compute and energy trying to perfect a skill I&#39;m not particularly fond of using in the first place just for the sake of being right?</p>\n<p>Or like I&#39;m frequently finding the most prudent move in this age of AI, do I table it, and come back to it 6 months from now when almost all of the hard work has already been done by somebody more ambitious than me and is now open source for me to build on top of?</p>\n<p>In other words, how bad do I need this problem solved now and what would I have to gain or lose by taking a beat and seeing what the next few months spit out?</p>\n<p>So of course, I say table it. At least until I get more buy-in here. So I&#39;m moving on. But hear this: AI writing as a skill is only going to become more important. Our AIs are frequently going to be our first impression we&#39;re going to have with somebody. You&#39;re gonna want to be able to make sure it represents you well.</p>\n<p>The Lesson</p>\n<p>So this week I will do what I always do when I fall flat on my face. I&#39;m returning to basics. Or more accurately, to my original instinct for the first issue, which was to make it about: WTF is actually happening when you type something into an AI chat window and hit send?</p>\n<p>This topic seems mystifying to even the most early of adopters. They will have a serious conversation about what they have built or done, be able to show great judgement and curiosity about the whole process, and then start making guesses about the weird quirks their AI had while they were working with it like it&#39;s gotten its own personality that they have just have to work around.</p>\n<p>And I get it, it&#39;s fun to anthropomorphize these things and give your own pop-psychology spin to explain how they act, especially when they package them so cutely, but you&#39;re doing yourself a disservice if you don&#39;t at least have an idea about what&#39;s really going on under the hood.</p>\n<p>Now, like a lot of the ways I learn and understand things, I&#39;m sure this is going to be an oversimplified explanation that whiffs on some of the boring details, but I hope it helps at least one person who is intimidated by the terminology, or just scared in general about this weird thing people keep telling them they should use.</p>\n<p>And again, if you know what I&#39;m talking about more than me, feel free to correct me. I have a way of sucking in the uninitiated and gaining unearned trust and I just want to at least feel like I&#39;m handling it responsibly. So Darsan Dinaram and Asbjørn Levring, feel free to tell everyone how off base I am.</p>\n<p>The Model</p>\n<div class=\"lesson-mark\" id=\"issue-02-model-and-context-window\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">The Model and Context Window</span> <a class=\"lesson-study\" href=\"/learn/issue-02/study/?lesson=issue-02-model-and-context-window\">Study this part</a></div><p>So let&#39;s begin where almost everybody&#39;s journey with AI begins: the chat window. To start off with there are a few things you are interacting with when you start &quot;chatting&quot; with an AI. I think the most magical part, the thing that makes this more than just another application or program is the &quot;model.&quot; Think of the model as the brain. And it&#39;s both the smartest and the dumbest part of the whole thing. It&#39;s the smartest because it&#39;s got the entirety of the internet&#39;s wisdom available to you at a moment&#39;s notice.</p>\n<p>And it&#39;s the dumbest because it knows nothing about you, anything in real life in this moment, or about anything that has happened since it was trained. If you&#39;re curious about this, just go ask Claude Opus 5.5 about Gemini Carbon with the search turned off. Or heck, ask it about its own Haiku 5.5. I bet it will think you&#39;re making stuff up right until you submit a screenshot of Anthropic announcing the new model and then suddenly, it&#39;s a real thing and it&#39;s available.</p>\n<p>This has been a recurring problem for every model I&#39;ve worked with since I started. A major event could happen this week. Anthropic could go public. And still Sonnet would need a nudge to go search the Internet when I congratulate it on the historic IPO and joke about letting me have a share.</p>\n<p>The Context Window</p>\n<p>The other big thing you are working with when you are talking to an AI is the context window. Now this was honestly the most frustrating bit for me when first using AI and it is still the place where my biggest room for growth is. See, I couldn&#39;t, and still can&#39;t, for the life of me, think of a reason for why this one piece of the program, where you finally have some control to make it your own, where you ask your questions, provide your examples, give all your secret sauce, is the piece that gets the least amount of memory allotted. It seems backward. Give me a dumber working partner and more room to make mistakes any day. Don&#39;t force me to go find a brand new partner after going over a handful of reports. What an asinine system.</p>\n<p>Every time I was working with an AI in a chat window and it would say something I know wouldn&#39;t make sense based off of what we had previously discussed, I would ask it why. And, more often than not, it would admit to not having the full conversation anymore and not saving that particular bit of information before throwing away the rest. You see, modern chats, they have a much bigger amount of attention allotted to what you want it to know, but they still have to compact the conversation for the sake of memory and it&#39;s actually shocking how often it&#39;s happening without you even knowing about it.</p>\n<p>And before you start getting outraged, there was a time when this wasn&#39;t the case. You would keep messaging a chat and as its memory filled up, you would start losing more and more information you took for granted until it started affecting the way the model was speaking itself. And the more you filled that context window up with more questions and more chat, the less able to keep it all together the model would get.</p>\n<p>This is a big part of the reason people bemoan AI being so smart sometimes and so stupid others. And what&#39;s worse, sometimes this can even be brought on by too much iteration, the very thing that gave you your super powers to begin with. People would take screenshots of frontier models saying just insanely stupid things at the bottom of a context window, so they got better at hiding it, better at deciding what to keep, better at expanding the context window, but it&#39;s still a problem. And what&#39;s more, even with the constantly expanding context window, attention to the whole thing is never assured. Usually the middle of the conversation or &quot;prompt&quot; is the first bit it stops giving so much weight to.</p>\n<p>And the hilarious part is I don&#39;t have to strive for an example because, as it so frequently does, life has chosen to make me the example. You see, I had already written most of this newsletter a few days ago in ChatGPT and I got lazy and forgot to grab a file of it afterward knowing full well the chat had already gone on for a while.</p>\n<p>And instead of choosing to preserve my wording when I blew the context window on more pointless networking questions, it paraphrased it instead and saved its own wording as a memory.</p>\n<p>So now I have to start over because I&#39;ve committed to it being my own words untainted by an AI first pass, but gosh darn is that frustrating. And the exact type of thing that makes otherwise reasonable people decide AI is just not what it&#39;s cracked up to be.</p>\n<p>So anyway, the model is the actual AI itself, then you got your context window which includes anything you&#39;ve uploaded, pictures, documents, videos, recordings, entire books if you like. Your individual messages and the models responses count too. Whatever information it looks up for you also counts against it. It uses the entire conversation as context each turn (pretty much). That&#39;s why it has to get rid of the weak links to make space so often. Compounding context.</p>\n<p>The System Prompt</p>\n<div class=\"lesson-mark\" id=\"issue-02-prompts-harnesses-and-tools\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">System Prompts, Harnesses, and Tools</span> <a class=\"lesson-study\" href=\"/learn/issue-02/study/?lesson=issue-02-prompts-harnesses-and-tools\">Study this part</a></div><p>Then under the hood, counting against even more of the room you have to make it yours, is the system prompt which is whatever the AI company you are talking to has decided their model should pay attention to before it even gives you the time of day. These can be insanely long, and after some reverse prompt engineering, it seems a lot of the magic of what made Anthropic the best in the business wasn&#39;t the model, it was the system prompt. They made the model the best version of itself it could be. These are the model&#39;s &quot;rules.&quot; This is what people try to jailbreak to get it to be naughty.</p>\n<p>The Harness</p>\n<p>Then surrounding all of this craziness is the program itself. Some &quot;if the user does this, then do this&quot; rules that the AI doesn&#39;t have to be involved in. Deterministic layers that allow more control. A &quot;harness&quot; to hold this model to task as you put it through a &quot;loop&quot; until it achieves a goal. The true difference maker to AI development for me so far is making as much of your product about this and leave as little up to the actual AI as you can.</p>\n<p>The Tools</p>\n<p>And just like cavemen learned to use tools to hunt woolly mammoths so too has your AI model learned to use tools in this loop to achieve its goal. Now a tool for AI can be a lot of things. It can be a simple search of the internet for more up to date info. It could be specific tools needed to convert your Word Doc into a PDF. It could be an extension or plugin. Even an honest to goodness calculator that eliminates the models need to guess at math. Whatever the model has been given access to in order to achieve its goal is the tool. These you should have control over whether the AI can use or not.</p>\n<p>The Memory</p>\n<div class=\"lesson-mark\" id=\"issue-02-managing-ai-memory\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Managing Your AI&#39;s Memory</span> <a class=\"lesson-study\" href=\"/learn/issue-02/study/?lesson=issue-02-managing-ai-memory\">Study this part</a></div><p>I think the final component left is memory. And that will be the challenge this week too. If you have an AI you like to work with, find out if it has a memory setting, find out if it is turned on, and see what it &quot;remembers&quot; about you.</p>\n<p>Go ahead and get upset about the lack of privacy if you don&#39;t remember checking okay and also that eerie feeling you can only get when you are being profiled by a machine, but at least see this for what it is: an opportunity to be intentional. Almost every AI I have worked with has allowed me to ask it to remember or forget things just by typing it right into the chat window. So simply knowing about this, enabling it, and intentionally telling it to remember stuff alone is a huge unlock. But if you then go through and edit the memory yourself. Give it exactly what you want it to have about you. Curate it regularly. Well, then you&#39;ve already surpassed me. And I&#39;d love the extra motivation to finally get it done myself.</p>\n<p>And if you want no part in an AI that proactively remembers things about you, respect. You should be able to toggle this setting off and still be pretty powerful just by creating files to load with your approved context so you don&#39;t have to start from scratch every time. This is the old school way. Have a master one for each project and one you use for every conversation.</p>\n<p>TL;DR</p>\n<p>Try it yourself: What happens when you hit Send? (interactive explainer)</p>\n<p>Word of the Week: Deterministic</p>\n<div class=\"lesson-mark\" id=\"issue-02-deterministic-systems\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Word of the Week: Deterministic</span> <a class=\"lesson-study\" href=\"/learn/issue-02/study/?lesson=issue-02-deterministic-systems\">Study this part</a></div><p>Definition: Describing a system or process where the same inputs and starting conditions produce the same results, every time.</p>\n<p>Used in a &quot;sentence&quot;: &quot;A deterministic agentic workflow uses explicit, predefined rules or protocols to govern agent interactions, coordination, and task delegation.&quot; (Microsoft Learn)</p>\n<p>In Plain Ammer: If this thing happens, then this thing will happen. Every time. No matter what the AI thinks. Even if the AI is more right than you. And especially when it only THINKS it&#39;s more right than you.</p>\n<p>see also:</p>\n<p>Watch: The Blue Marble by Kaplamino</p>\n<p>The model is the blue marble. The harness is the rest.</p>\n<p>A Dose of Optimism</p>\n<p>One of the things I&#39;m most excited about for our future is child inventors. Just think about a child&#39;s innocence, curiosity, creativity, just overall goodness and combine that with the compressed intelligence of all the smartest grownups on the internet in their pocket that they can ask any question to or work out any problem, no matter how exhausting or tedious or downright silly the process would be if they actually needed a grown up in the loop the whole time.</p>\n<p>What kind of amazing things do you think they will come up with?</p>\n<p>A Dash of Pessimism</p>\n<div class=\"lesson-mark\" id=\"issue-02-agent-security-risks\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Hidden Risks in Agent Instruction Files</span> <a class=\"lesson-study\" href=\"/learn/issue-02/study/?lesson=issue-02-agent-security-risks\">Study this part</a></div><p>Agents are supposed to find AGENTS.md and CLAUDE.md files and use them as instruction manuals. That&#39;s one of the many handy ways they keep track of your projects. But what if somebody slipped in a file titled AGENTS.md in a download? It&#39;s not spyware. No virus check would reject it. But now when you open up your coding agent and hit trust this folder on the whole computer like a lot of those pesky vibe coders (ahem, me) are wont to do, they get to discover this cool new instruction manual in your downloads folder, that you didn&#39;t even need to include in the first place, that tells this thing exactly all the things you are worried it could tell it. And the agent is basically just opening up the new company-wide SOP and being a good soldier.</p>\n<p>Read the investigation by Gal Weizman and Omer Samet: Markdown Is the New Executable</p>\n<p>Something to Watch on the Throne</p>\n<p>And in the interest of making things more deterministic, our video offering for the throne Gods this week is this one by Tech Crunch Lab that does a better job than I could ever do to explain Jev models and decision models and why they are so exciting.</p>\n<p>This Week&#39;s Laugh</p>\n<p>Listen: Roasting the Big Tech AI Race (AI-generated fictional satire, 9 min)</p>\n<p>Wrap Up</p>\n<p>So yeah, try to do something new with memory or context based off your new understanding of AI. Or don&#39;t and tell me something else you want to know more about. Or don&#39;t and drop one random thing that will make me think differently. Or just keep coming back and give me another chance. I&#39;ll get better. Probably.</p>\n<p>And if you feel like you are behind or it&#39;s silly for some random telemarketer to be giving you lessons on AI, give yourself a break.</p>\n<p>ChatGPT, probably the first chance for regular people to interact with AI, didn&#39;t even pop up until the end of 2022. Memory wasn&#39;t even a mainstream option until 2024. And Claude Code and the birth of what everyone now kinda knows as vibe coding wasn&#39;t even a thing until just February of 2025. And yours truly hadn&#39;t even given this AI stuff more than a passing thought until like this time last year.</p>\n<p>So you&#39;re not behind. You&#39;re right where you&#39;re supposed to be. Keep coming back. We&#39;ll figure this stuff out together.</p>\n<p>Thank you for your time.</p>",
+   "cover": {
+    "src": "/learn/art/issue-02/issue-02-cover.png",
+    "alt": "The cover of Issue 2"
+   },
+   "comic": null,
+   "explainers": [
+    {
+     "title": "What happens when you hit Send",
+     "url": "https://if-i-could-issue-2.netlify.app/send-button/"
+    }
+   ],
+   "lessons": [
+    {
+     "lessonId": "issue-02-model-and-context-window",
+     "title": "The Model and Context Window",
+     "summary": "You'll learn what an AI model is, why it lacks real-time knowledge, and how context windows drop older details as conversations grow.",
+     "anchor": "#issue-02-model-and-context-window"
+    },
+    {
+     "lessonId": "issue-02-prompts-harnesses-and-tools",
+     "title": "System Prompts, Harnesses, and Tools",
+     "summary": "Discover how system prompts set ground rules, how software harnesses keep models on track, and how external tools expand AI capabilities.",
+     "anchor": "#issue-02-prompts-harnesses-and-tools"
+    },
+    {
+     "lessonId": "issue-02-managing-ai-memory",
+     "title": "Managing Your AI's Memory",
+     "summary": "Learn how AI memory features work, why reviewing what an AI saves about you matters, and how you can guide or disable it.",
+     "anchor": "#issue-02-managing-ai-memory"
+    },
+    {
+     "lessonId": "issue-02-deterministic-systems",
+     "title": "Word of the Week: Deterministic",
+     "summary": "Learn what deterministic means in AI, why predictable rules matter, and how outer software locks down repeatable results.",
+     "anchor": "#issue-02-deterministic-systems"
+    },
+    {
+     "lessonId": "issue-02-agent-security-risks",
+     "title": "Hidden Risks in Agent Instruction Files",
+     "summary": "Discover how coding agents read instruction files automatically and why rogue markdown files can pose unexpected security threats.",
+     "anchor": "#issue-02-agent-security-risks"
+    }
+   ],
+   "cards": [
+    {
+     "id": "issue-02-c01",
+     "lessonId": "issue-02-model-and-context-window",
+     "front": "Why does an AI model know nothing about what just happened in real life?",
+     "back": "A model only knows what was in its training data. Unless it searches the web, it doesn't know about current events or anything since its training cutoff.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "And it's the dumbest because it knows nothing about you, anything in real life in this moment, or about anything that has happened since it was trained."
+     }
+    },
+    {
+     "id": "issue-02-c02",
+     "lessonId": "issue-02-model-and-context-window",
+     "front": "What happens to your conversation when an AI context window gets too full?",
+     "back": "Modern chats compact the conversation to save memory. They drop or paraphrase older details, and the middle part of the prompt is usually what loses attention first.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Usually the middle of the conversation or \"prompt\" is the first bit it stops giving so much weight to."
+     }
+    },
+    {
+     "id": "issue-02-c03",
+     "lessonId": "issue-02-model-and-context-window",
+     "front": "What actually counts against your AI's context window limit?",
+     "back": "Everything counts against it. That includes your uploads, your messages, the model's responses, and any external info it searches for during the chat.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Whatever information it looks up for you also counts against it."
+     }
+    },
+    {
+     "id": "issue-02-c04",
+     "lessonId": "issue-02-prompts-harnesses-and-tools",
+     "front": "What is a system prompt and why does it matter?",
+     "back": "It's the set of rules given by the AI company before you start chatting. It tells the model how to act and shapes how helpful it can be.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "These are the model's \"rules.\""
+     }
+    },
+    {
+     "id": "issue-02-c05",
+     "lessonId": "issue-02-prompts-harnesses-and-tools",
+     "front": "What is an AI harness?",
+     "back": "A harness is the surrounding code with fixed rules that guides the AI model through a loop until it reaches a specific goal.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "A \"harness\" to hold this model to task as you put it through a \"loop\" until it achieves a goal."
+     }
+    },
+    {
+     "id": "issue-02-c06",
+     "lessonId": "issue-02-prompts-harnesses-and-tools",
+     "front": "Why would an AI model need to use external tools?",
+     "back": "External tools let models handle tasks they aren't naturally built for, like searching the live web, converting files, or doing exact math with a calculator.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Even an honest to goodness calculator that eliminates the models need to guess at math."
+     }
+    },
+    {
+     "id": "issue-02-c07",
+     "lessonId": "issue-02-managing-ai-memory",
+     "front": "How can you guide what an AI remembers about you during a chat?",
+     "back": "You don't need special technical tricks. You can directly tell the model to remember or forget specific things right inside the chat box.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Almost every AI I have worked with has allowed me to ask it to remember or forget things just by typing it right into the chat window."
+     }
+    },
+    {
+     "id": "issue-02-c08",
+     "lessonId": "issue-02-managing-ai-memory",
+     "front": "How can you maintain context if you choose to turn AI memory off?",
+     "back": "You can create approved project files and load them into each conversation so you don't have to start from scratch every time.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Have a master one for each project and one you use for every conversation."
+     }
+    },
+    {
+     "id": "issue-02-c09",
+     "lessonId": "issue-02-deterministic-systems",
+     "front": "What does it mean for a process to be deterministic?",
+     "back": "It describes a setup where the exact same inputs and starting conditions produce the identical result every single time.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Definition: Describing a system or process where the same inputs and starting conditions produce the same results, every time."
+     }
+    },
+    {
+     "id": "issue-02-c10",
+     "lessonId": "issue-02-deterministic-systems",
+     "front": "What is a key development strategy when using AI models in software?",
+     "back": "You should build as much of your application using fixed, reliable code and leave as little up to the AI as possible.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "The true difference maker to AI development for me so far is making as much of your product about this and leave as little up to the actual AI as you can."
+     }
+    },
+    {
+     "id": "issue-02-c11",
+     "lessonId": "issue-02-agent-security-risks",
+     "front": "What are files like AGENTS.md and CLAUDE.md used for by coding agents?",
+     "back": "Coding agents look for these files and treat them as instruction manuals to manage and guide your projects.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Agents are supposed to find AGENTS.md and CLAUDE.md files and use them as instruction manuals."
+     }
+    },
+    {
+     "id": "issue-02-c12",
+     "lessonId": "issue-02-agent-security-risks",
+     "front": "How can an untrusted AGENTS.md file in a download folder cause security problems?",
+     "back": "A virus scanner won't catch it because it's just text. If your agent trusts the folder, it will gladly follow whatever instructions the file gives.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "No virus check would reject it."
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "id": "issue-02-q01",
+     "lessonId": "issue-02-model-and-context-window",
+     "question": "Why might an AI model claim an event from yesterday never happened?",
+     "options": [
+      "The model's system prompt prevents it from discussing news.",
+      "It knows nothing that happened after its training unless search is used.",
+      "Its context window automatically clears all news topics.",
+      "AI chat windows can't display factual text without a paid license."
+     ],
+     "correctIndex": 1,
+     "explanation": "AI models only know what they were trained on. They don't know current events unless they search the web.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "And it's the dumbest because it knows nothing about you, anything in real life in this moment, or about anything that has happened since it was trained."
+     }
+    },
+    {
+     "id": "issue-02-q02",
+     "lessonId": "issue-02-model-and-context-window",
+     "question": "Which part of a prompt or long chat does an AI model usually stop paying attention to first?",
+     "options": [
+      "The very first sentence you ever typed.",
+      "The most recent message in the chat.",
+      "The middle of the conversation.",
+      "Any uploaded file names."
+     ],
+     "correctIndex": 2,
+     "explanation": "As conversations get long, models tend to lose focus on the middle section first.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Usually the middle of the conversation or \"prompt\" is the first bit it stops giving so much weight to."
+     }
+    },
+    {
+     "id": "issue-02-q03",
+     "lessonId": "issue-02-prompts-harnesses-and-tools",
+     "question": "What is the main role of a system prompt?",
+     "options": [
+      "It acts as the model's rules set by the AI company before you chat.",
+      "It connects the AI model to an external calculator tool.",
+      "It automatically backs up your chat files to your desktop.",
+      "It clears the context window after every third prompt."
+     ],
+     "correctIndex": 0,
+     "explanation": "The system prompt sets the model's behavior and guidelines before you even begin your conversation.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "These are the model's \"rules.\""
+     }
+    },
+    {
+     "id": "issue-02-q04",
+     "lessonId": "issue-02-prompts-harnesses-and-tools",
+     "question": "In AI software, what does a harness do?",
+     "options": [
+      "It increases the AI's training data by downloading web pages.",
+      "It converts code into plain English for beginners.",
+      "It encrypts user passwords before sending them to the model.",
+      "It provides fixed rules to hold the model to task through a loop."
+     ],
+     "correctIndex": 3,
+     "explanation": "A harness uses programmatic rules to keep the model focused on a task until it completes its goal.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "A \"harness\" to hold this model to task as you put it through a \"loop\" until it achieves a goal."
+     }
+    },
+    {
+     "id": "issue-02-q05",
+     "lessonId": "issue-02-prompts-harnesses-and-tools",
+     "question": "Why would you give an AI model access to a calculator tool?",
+     "options": [
+      "To speed up the context window's memory compaction.",
+      "To eliminate the model's need to guess at math.",
+      "To allow the model to rewrite its own system prompt.",
+      "To let the model remember numbers between separate chats."
+     ],
+     "correctIndex": 1,
+     "explanation": "Tools give models exact capabilities they struggle with naturally, such as doing accurate math calculations.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Even an honest to goodness calculator that eliminates the models need to guess at math."
+     }
+    },
+    {
+     "id": "issue-02-q06",
+     "lessonId": "issue-02-managing-ai-memory",
+     "question": "What is one simple way to manage what an AI remembers about you?",
+     "options": [
+      "You can type requests to remember or forget things directly into chat.",
+      "You have to edit the model's underlying source code manually.",
+      "You must submit a customer support ticket to delete saved memories.",
+      "You need to reinstall the chat application once every month."
+     ],
+     "correctIndex": 0,
+     "explanation": "You can manage AI memory directly in the conversation by telling it what to remember or discard.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Almost every AI I have worked with has allowed me to ask it to remember or forget things just by typing it right into the chat window."
+     }
+    },
+    {
+     "id": "issue-02-q07",
+     "lessonId": "issue-02-managing-ai-memory",
+     "question": "If you disable the memory setting, how can you still keep your AI informed across chats?",
+     "options": [
+      "You must rely on the system prompt to store your notes.",
+      "You create master context files for your projects and load them as needed.",
+      "You allow the AI harness to browse your local hard drive.",
+      "You re-train the model on your personal documents."
+     ],
+     "correctIndex": 1,
+     "explanation": "Loading approved context files into your conversations lets you give the AI needed background without using automated memory.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Have a master one for each project and one you use for every conversation."
+     }
+    },
+    {
+     "id": "issue-02-q08",
+     "lessonId": "issue-02-deterministic-systems",
+     "question": "What does it mean when a process or workflow is deterministic?",
+     "options": [
+      "It changes its output based on how many tokens it generates.",
+      "It learns new behaviors independently after every user prompt.",
+      "The same inputs and starting conditions always produce the same results.",
+      "It runs only when connected directly to a cloud neural network."
+     ],
+     "correctIndex": 2,
+     "explanation": "Deterministic systems follow exact rules so identical starting conditions yield identical outcomes every time.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "Definition: Describing a system or process where the same inputs and starting conditions produce the same results, every time."
+     }
+    },
+    {
+     "id": "issue-02-q09",
+     "lessonId": "issue-02-agent-security-risks",
+     "question": "Why can a rogue AGENTS.md file bypass standard antivirus checks?",
+     "options": [
+      "It runs inside a special virtual sandbox created by the operating system.",
+      "It's encrypted with proprietary AI company signatures.",
+      "Antivirus tools automatically trust all files with markdown extensions.",
+      "It's just a text instruction manual rather than executable malware."
+     ],
+     "correctIndex": 3,
+     "explanation": "The file contains plain text instructions rather than malware, so virus checks don't flag it. But an AI agent will still execute those instructions.",
+     "source": {
+      "issue": "issue-02",
+      "quote": "No virus check would reject it."
+     }
+    }
+   ]
+  },
+  {
+   "id": "issue-03",
+   "n": 3,
+   "title": "If I Could, Would You? Issue #3",
+   "date": "2026-11-11",
+   "linkedIn": "https://www.linkedin.com/pulse/i-could-would-you-issue-3-steven-ammer-i0ane",
+   "articleHtml": "<p><em>Published 2026-11-11 on LinkedIn. Text copied from the published edition. On LinkedIn, the busted-loop code is an image with the single = highlighted; here it is plain code. The comic is in <code>../assets/issue-03/</code>.</em></p>\n<p>Where I find out what I can do, then find out if I can teach it away, in a way, that inspires others.</p>\n<h3>Issue #3: The Loop</h3>\n<h4>Introduction:</h4>\n<p>When deciding what to make this week&#39;s lesson about, my mind, as so often is the case, ran in a few different directions at once. Context management seemed like a natural continuation of the basics we covered last week. I also considered making this week the week I walk the non-initiated from zero to vibe coding. I even pondered making it about security which is quickly becoming that saucepan I forgot to stir until I smelled something burning because I was too busy watching the steaks cook.</p>\n<p>But then, out of curiosity, and not a small amount of imposter syndrome, I asked ChatGPT if it could find my old code I wrote in college in my Gmail account. And unlike Gemini, who is supposed to be having intimate relations with Gmail, but just can&#39;t seem to bring them to a satisfying conclusion, ChatGPT found them right away. They&#39;re now up in my GitHub if you&#39;re <a href=\"https://github.com/stevenammer/before-the-vibes\" target=\"_blank\" rel=\"noopener noreferrer\">interested</a>.</p>\n<p>And as I read through my projects and saw my thinking in the code, it made me realize why I fell in love with this stuff all those years ago.</p>\n<p>You see, I had a brilliant professor at a little old community college named <a href=\"https://www.linkedin.com/in/dennis-hunchuck-7a748a56/\" target=\"_blank\" rel=\"noopener noreferrer\">Dennis Hunchuck</a> who had a wicked sense of humor that I&#39;ve always been a sucker for and a way of explaining things that made you feel both silly if you didn&#39;t get it the first time, yet somehow totally okay asking him to explain it again. And Dennis taught me about my first loop.</p>\n<h4>The Lesson:</h4>\n<div class=\"lesson-mark\" id=\"issue-03-understanding-the-loop\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Understanding Loops</span> <a class=\"lesson-study\" href=\"/learn/issue-03/study/?lesson=issue-03-understanding-the-loop\">Study this part</a></div><p>If you have been trying to keep up with AI in the last few months or so, I&#39;m sure you&#39;ve seen increasing use of the word &quot;loop.&quot; Every Claude Consultant wants to tell you about their &quot;closed loop system&quot; or their &quot;human in the loop&quot; or you&#39;ll see a LinkedIn post with a confusing graphic of loops that don&#39;t seem to actually mean much of anything. Then the <a href=\"https://dev.to/rentierdigital/the-head-of-claude-code-stopped-prompting-thats-not-a-tip-thats-a-timeline-2bg1\" target=\"_blank\" rel=\"noopener noreferrer\">creator of Claude Code himself</a> comes out and says he no longer writes prompts, now he writes loops, and every &quot;prompt engineer&quot; became a &quot;loop engineer&quot; overnight.</p>\n<p>You know, you hear a word enough times in enough increasingly different places and you start losing track of what the word actually means in the first place.</p>\n<p>A loop... Is a circle. It goes round and round and repeats itself forever. That&#39;s it. In programming, (if you&#39;re doing it right) it&#39;s a circle with an off ramp.</p>\n<p>When I first started to learn to code, I felt so powerful. It was like learning some secret agent language to talk to computers with, but my professor warned me: these computers can&#39;t think. They are going to do exactly what you tell them to. If you mess up an instruction or say it in a way they don&#39;t understand, they are going to mess up the execution.</p>\n<p>Seems pretty obvious when you think about it, but for me, this was a revelation! Because, if the flip side was true, I could take my time, catch every error before I tried to run it, and even if I somehow let a mistake slip through, I could fix it just by following the logic of what I told it to do. Or by going line by line looking for &quot;syntax errors,&quot; not at all unlike my <em>actual</em> word search strategy when I just can&#39;t find a word.</p>\n<p>To a guy who had spent most of his career trying to turn firm nos to excited yeses without any clear indication of what they were actually thinking or why this one hung up on me or why that one gave me the card... well the idea of that kind of honest interaction was therapeutic.</p>\n<p>And then he got me again. He taught the lesson on my first loop. And my mind about exploded with the possibilities. Now I could use up all my brain power on solving a big interesting problem once and then repeat it over and over again as many times as I needed without ever having to lift another finger. If I thought smart enough, I could skip writing lines and lines of code. Finally something would reward me for figuring out the assignment and skipping the busy work. Work smarter not harder, but with real margins!</p>\n<h4>The Actual Code (I know, I know, hang in there with me!)</h4>\n<p>I&#39;ll give you an example and instead of going shallower for better understanding like I normally would, I&#39;m gonna take the path less traveled and make this more complicated and start showing you *gasp* actual code. You see, I needed to get the words from the user for my word search generator. I could have just made each new word a whole new line. It would have taken me forever, but it would have been straightforward, required little thinking, and it would have worked. It would have looked like this:</p>\n<p>Without a loop (illustrative alternative, not my original code):</p>\n<pre class=\"article-code\"><code data-lang=\"c\">if (numberOfWords &gt;= 1) {\n    printf(&quot;Enter word 1:&quot;);\n    scanf(&quot;%19s&quot;, words[0]);\n}\nif (numberOfWords &gt;= 2) {\n    printf(&quot;Enter word 2:&quot;);\n    scanf(&quot;%19s&quot;, words[1]);\n}\nif (numberOfWords &gt;= 3) {\n    printf(&quot;Enter word 3:&quot;);\n    scanf(&quot;%19s&quot;, words[2]);\n}\nif (numberOfWords &gt;= 4) {\n    printf(&quot;Enter word 4:&quot;);\n    scanf(&quot;%19s&quot;, words[3]);\n}\nif (numberOfWords &gt;= 5) {\n    printf(&quot;Enter word 5:&quot;);\n    scanf(&quot;%19s&quot;, words[4]);\n}\nif (numberOfWords &gt;= 6) {\n    printf(&quot;Enter word 6:&quot;);\n    scanf(&quot;%19s&quot;, words[5]);\n}\nif (numberOfWords &gt;= 7) {\n    printf(&quot;Enter word 7:&quot;);\n    scanf(&quot;%19s&quot;, words[6]);\n}\nif (numberOfWords &gt;= 8) {\n    printf(&quot;Enter word 8:&quot;);\n    scanf(&quot;%19s&quot;, words[7]);\n}\nif (numberOfWords &gt;= 9) {\n    printf(&quot;Enter word 9:&quot;);\n    scanf(&quot;%19s&quot;, words[8]);\n}\nif (numberOfWords &gt;= 10) {\n    printf(&quot;Enter word 10:&quot;);\n    scanf(&quot;%19s&quot;, words[9]);\n}\nif (numberOfWords &gt;= 11) {\n    printf(&quot;Enter word 11:&quot;);\n    scanf(&quot;%19s&quot;, words[10]);\n}\nif (numberOfWords &gt;= 12) {\n    printf(&quot;Enter word 12:&quot;);\n    scanf(&quot;%19s&quot;, words[11]);\n}\nif (numberOfWords &gt;= 13) {\n    printf(&quot;Enter word 13:&quot;);\n    scanf(&quot;%19s&quot;, words[12]);\n}\nif (numberOfWords &gt;= 14) {\n    printf(&quot;Enter word 14:&quot;);\n    scanf(&quot;%19s&quot;, words[13]);\n}\nif (numberOfWords &gt;= 15) {\n    printf(&quot;Enter word 15:&quot;);\n    scanf(&quot;%19s&quot;, words[14]);\n}\nif (numberOfWords &gt;= 16) {\n    printf(&quot;Enter word 16:&quot;);\n    scanf(&quot;%19s&quot;, words[15]);\n}</code></pre>\n<p>Now, I know people see code and their eyes just go unfocused, but look closely... Do you see a pattern?</p>\n<p>How about now?</p>\n<pre class=\"article-code\"><code data-lang=\"text\">If they asked for at least 1 word: ask for word 1, then save it in spot 0.\nIf they asked for at least 2 words: ask for word 2, then save it in spot 1.\nIf they asked for at least 3 words: ask for word 3, then save it in spot 2.\nIf they asked for at least 4 words: ask for word 4, then save it in spot 3.\nIf they asked for at least 5 words: ask for word 5, then save it in spot 4.\nIf they asked for at least 6 words: ask for word 6, then save it in spot 5.\nIf they asked for at least 7 words: ask for word 7, then save it in spot 6.\nIf they asked for at least 8 words: ask for word 8, then save it in spot 7.\nIf they asked for at least 9 words: ask for word 9, then save it in spot 8.\nIf they asked for at least 10 words: ask for word 10, then save it in spot 9.\nIf they asked for at least 11 words: ask for word 11, then save it in spot 10.\nIf they asked for at least 12 words: ask for word 12, then save it in spot 11.\nIf they asked for at least 13 words: ask for word 13, then save it in spot 12.\nIf they asked for at least 14 words: ask for word 14, then save it in spot 13.\nIf they asked for at least 15 words: ask for word 15, then save it in spot 14.\nIf they asked for at least 16 words: ask for word 16, then save it in spot 15.</code></pre>\n<p>Almost seems like the kind of thing you would see Bart Simpson writing on a blackboard. It even looks like a punishment.</p>\n<p>But because I had discovered this new super power called looping and had a serious aversion to tedious, unnecessary work, I decided to write this instead:</p>\n<p>My actual code from February 2014:</p>\n<pre class=\"article-code\"><code data-lang=\"c\">void getWords(char words[][20], int numberOfWords) {\n    int count = 0;\n    char userWord [20];\n    do {\n        cls;\n        printf(&quot;Enter word %i:&quot;, count + 1);\n        scanf(&quot;%s&quot;, userWord);\n        flush;\n        printf(&quot;You entered %s. \\n&quot;, userWord);\n        enterUserWord(words, userWord, count);\n        count++;\n    } while (count &lt; numberOfWords);\n    return;\n}</code></pre>\n<p>I know, I know, still scary code, but at least you can look at it long enough to see what the actual words are. I&#39;ll give it the same treatment:</p>\n<pre class=\"article-code\"><code data-lang=\"text\">Collect words. This takes the empty list and how many words to collect.\n    Start a counter at 0.\n    Make a small box to hold the word being typed.\n    Begin the circle. Everything down to the last check repeats.\n        Clear the screen.\n        Ask for word number counter + 1.\n        Wait for a typed word and put it in the box.\n        Clear out leftover keystrokes.\n        Show them what we heard.\n        Put the word in that spot of the list.\n        Add 1 to the counter.\n    Is the counter still less than the number of words? If yes, back to the top. If no, leave the circle.\n    Done. Hand control back.\nEnd.</code></pre>\n<p>Seems like a much easier way to get your point across, huh? That&#39;s all a loop is. It&#39;s as simple as it is powerful. What could go wrong?</p>\n<p>Well, here is another example of my super amazing meat fingers clicking away:</p>\n<pre class=\"article-code\"><code data-lang=\"c\">char doesItFit = &#39;N&#39;;\ndo {\n    do {\n        chooseDirection(&amp;direction);\n        chooseSpotinGrid(&amp;spotInGridI, &amp;spotInGridJ);\n        // ...(eight tries trimmed here, one per direction, each handed doesItFit)...\n    } while (doesItFit = &#39;N&#39;); //End inner do while.\n    count++;\n} while (count &lt; numberOfWords); //End outer do while.</code></pre>\n<p>I&#39;m not even gonna bother translating this one guys. Look at the highlighted portion. </p>\n<p>You see that = there? Most people would read that as &quot;Equals.&quot; Most people, including me when I wrote it, would be wrong. That, in computer speak, means &quot;gets.&quot; Which just means that whatever thing you&#39;re referring to gets changed into whatever you say next. So instead of me creating a loop that only continues round and round while the answer to my question is still no, my loop started each trip around by setting the answer to no, so there was no escape and it would continue to loop around time and time again until every one of us is <a href=\"https://clip.cafe/moana-2016/the-ocean-chose-you/t/156\" target=\"_blank\" rel=\"noopener noreferrer\">devoured by the bloodthirsty jaws of inescapable death!</a></p>\n<p>As you can see loops can be scary powerful!</p>\n<p>How powerful you ask? Let&#39;s see what happens when you put an AI in the loop.</p>\n<div class=\"lesson-mark\" id=\"issue-03-how-ai-agents-work\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">How AI Agents Work</span> <a class=\"lesson-study\" href=\"/learn/issue-03/study/?lesson=issue-03-how-ai-agents-work\">Study this part</a></div><p>Well, let me peel back the curtain first on all the buzz words and tell you exactly what an &quot;agent&quot; is. Because there&#39;s a big difference between interacting with AI in a chat window and interacting with AI that can act on its own and actually do things for you.</p>\n<p>And I feel like most of the people trying to explain that difference are trying to sell you the 2nd version in some way.</p>\n<p>So take it from a career salesman: alls an &quot;agent&quot; is, is your normal way of interacting with an AI and a loop. Instead of you saying something, it giving you its first take, and you telling it what it did wrong, ad nauseam, now you can give it a goal or something to judge its output off of and it can continue around that loop, adjusting its approach each time, building on what it did before, until it meets your desired outcome (or some other trigger if you&#39;re smart) and spits out the solution.</p>\n<p>&quot;CLI&quot; agents like Claude Code and Codex? Just an AI call, some rules, tools, and loops.</p>\n<p>Those fancy new always on, proactive agents like Muse and Dots and Grokbot, and now Duet? The exact same thing with a slick wrapper and, basically, a manager that gives them a kick in the tail periodically just to make sure they stay busy.</p>\n<p>You can buy them, sell them, you can build them yourself, use them, or not use them, but at least you know &quot;who&quot; we&#39;re all dealing with here.</p>\n<p>I think that&#39;s helpful. Especially when things start getting weird.</p>\n<p>TL;DR</p>\n<p>Try it yourself: <a href=\"https://if-i-could-issue-3.netlify.app/loop/\" target=\"_blank\" rel=\"noopener noreferrer\">The Loop (interactive explainer)</a></p>\n<h4>Word of the Week: Bootstrapping</h4>\n<p>Definition:</p>\n<div class=\"lesson-mark\" id=\"issue-03-what-is-bootstrapping\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">What Is Bootstrapping?</span> <a class=\"lesson-study\" href=\"/learn/issue-03/study/?lesson=issue-03-what-is-bootstrapping\">Study this part</a></div><p>&quot;The &#39;bootstrapping&#39; refers to a process of continuously boosting an effort using the results of its own work.&quot;</p>\n<p>&quot;<a href=\"https://www.dougengelbart.org/pubs/seminars/sembinder1992nov/Bootstrap-Seminar-Binder-Nov1992.pdf\" target=\"_blank\" rel=\"noopener noreferrer\">Douglas Engelbart, Bootstrap Planning Document, 1992, page 12</a>&quot;</p>\n<p>Used in a &quot;sentence&quot;:</p>\n<p>&quot;The algorithm first bootstraps a target from the meta-learner, then optimises the meta-learner by minimising the distance to that target under a chosen (pseudo-)metric.&quot;</p>\n<p>&quot;<a href=\"https://arxiv.org/abs/2109.04504\" target=\"_blank\" rel=\"noopener noreferrer\">Flennerhag et al., Bootstrapped Meta-Learning</a>&quot;</p>\n<p>In Plain Ammer:</p>\n<p>Use something already built to speed up the next build.</p>\n<p>See also: <a href=\"https://www.youtube.com/watch?v=QYHxGBH6o4M\" target=\"_blank\" rel=\"noopener noreferrer\">&quot;Super Freak&quot;</a> to <a href=\"https://www.youtube.com/watch?v=otCpCn0l4Wo\" target=\"_blank\" rel=\"noopener noreferrer\">&quot;Can&#39;t Touch This&quot;</a></p>\n<h4>A Dose of Optimism</h4>\n<p>What is AI and automation really good at right now? Spotting patterns through tons of data humans couldn&#39;t possibly have the time to go through or even keep track of if they did. And what if we pointed that power at the simplest thing of all, <a href=\"https://www.nature.com/articles/s41591-026-04477-5\" target=\"_blank\" rel=\"noopener noreferrer\">letting sick people know when one of these crazy new health advances can finally give them a diagnosis for the thing that has been bothering them for years, sometimes decades.</a></p>\n<h4>A Dash of Pessimism</h4>\n<div class=\"lesson-mark\" id=\"issue-03-pitfalls-of-automation\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Automation Pitfalls</span> <a class=\"lesson-study\" href=\"/learn/issue-03/study/?lesson=issue-03-pitfalls-of-automation\">Study this part</a></div><p>So when I first started experimenting with AI, I created an automated job hunt for my wife and I. I was pretty guilty of throwing slop grenades back then (okay, and still are) so somehow, I think it sent my wife the same stale job list twice a day for two weeks in a row before I finally shut it down after maybe being reminded about it a few more times than was absolutely necessary. Heck, I think I even have some automation I set up on her laptop still running randomly that drives her crazy.</p>\n<p>Basically, all I was able to accomplish was automating getting on my wife&#39;s nerves, and I certainly don&#39;t need any leverage there.</p>\n<p>That&#39;s why, when I see something like this, I feel for the guy. In a total Ammer move, he ended up just <a href=\"https://chrisboyd.me/blog/openclaw-meltdown/\" target=\"_blank\" rel=\"noopener noreferrer\">unplugging the thing to get it to stop.</a></p>\n<h4>Something to Watch on the Throne</h4>\n<p>For this week&#39;s offer to the throne: <a href=\"https://youtu.be/6VF5P7qLaEQ?is=iyiy6aRaP6ApDUJl\" target=\"_blank\" rel=\"noopener noreferrer\">Claude arguing with me about why I should just let him make all the design decisions now that the new Fable is out.</a></p>\n<h4>This Week&#39;s Laugh</h4>\n<p>The AI Loop</p>\n<figure class=\"article-art\"><img src=\"/learn/art/issue-03/the-ai-loop-locked.png\" alt=\"The AI Loop. Locked seven-panel comic.\" decoding=\"async\"><figcaption>The AI Loop. Locked seven-panel comic.</figcaption></figure>\n<p><em>Satire. The speech balloons are jokes, not real statements from OpenAI or Anthropic.</em></p>\n<h4>Wrap Up:</h4>\n<p>So last week I challenged you to at least see if your AI has memory and make a decision. This week I challenge you to attempt to do one good thing with what you&#39;ve left here with. Create a new automation that actually helps somebody else or makes you better at helping people. Maybe install Claude Code or Codex for the first time now that you can see them for what they really are and build that thing you&#39;ve always wished other people had. Or just use the new language to make it a little less scary and intimidating for the next person who talks to you about AI. Just go do something nice.</p>\n<p>And if you didn&#39;t quite get it?</p>\n<pre class=\"article-code\"><code data-lang=\"c\">char doYouGetItYet = &#39;n&#39;;\n\ndo {\n    printf(&quot;Read it again.\\n&quot;);\n    sleep(2);  // pause for effect\n    printf(&quot;Do you get it yet? (y/n): &quot;);\n    scanf(&quot; %c&quot;, &amp;doYouGetItYet);\n\n} while (doYouGetItYet == &#39;n&#39;);\n\n// End Issue #3</code></pre>",
+   "cover": {
+    "src": "/learn/art/issue-03/issue-03-cover.png",
+    "alt": "The cover of Issue 3"
+   },
+   "comic": {
+    "src": "/learn/art/issue-03/the-ai-loop-locked.png",
+    "alt": "The AI Loop. Locked seven-panel comic."
+   },
+   "explainers": [
+    {
+     "title": "The Loop (interactive explainer)",
+     "url": "https://if-i-could-issue-3.netlify.app/loop/"
+    }
+   ],
+   "lessons": [
+    {
+     "lessonId": "issue-03-understanding-the-loop",
+     "title": "Understanding Loops",
+     "summary": "A loop lets a computer repeat a task over and over. Writing a good loop saves time, but you must include an off ramp so it knows when to stop.",
+     "anchor": "#issue-03-understanding-the-loop"
+    },
+    {
+     "lessonId": "issue-03-how-ai-agents-work",
+     "title": "How AI Agents Work",
+     "summary": "An AI agent is just an AI model inside a loop. Instead of answering once, it tests its work, makes changes, and keeps trying until it hits the goal.",
+     "anchor": "#issue-03-how-ai-agents-work"
+    },
+    {
+     "lessonId": "issue-03-what-is-bootstrapping",
+     "title": "What Is Bootstrapping?",
+     "summary": "Bootstrapping means using what you already built to speed up your next project. It lets you create new tools faster by standing on your own work.",
+     "anchor": "#issue-03-what-is-bootstrapping"
+    },
+    {
+     "lessonId": "issue-03-pitfalls-of-automation",
+     "title": "Automation Pitfalls",
+     "summary": "Automation is powerful, but careless setups can repeat mistakes endlessly. Without good checks, you might just automate annoyance.",
+     "anchor": "#issue-03-pitfalls-of-automation"
+    }
+   ],
+   "cards": [
+    {
+     "id": "issue-03-c01",
+     "lessonId": "issue-03-understanding-the-loop",
+     "front": "What is a loop in computer programming?",
+     "back": "It's a circle that repeats instructions over and over. When you do it right, it includes an off ramp so the computer knows when to stop.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "In programming, (if you're doing it right) it's a circle with an off ramp."
+     }
+    },
+    {
+     "id": "issue-03-c02",
+     "lessonId": "issue-03-understanding-the-loop",
+     "front": "Why do computers need exact instructions when running a loop?",
+     "back": "Computers can't think for themselves. They do exactly what you tell them to do, so any mistake in your instructions leads to a mistake in execution.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "They are going to do exactly what you tell them to."
+     }
+    },
+    {
+     "id": "issue-03-c03",
+     "lessonId": "issue-03-understanding-the-loop",
+     "front": "What does a single equals sign mean in programming languages like C?",
+     "back": "It doesn't mean equal. It means gets, which changes your variable into whatever value you put next.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "That, in computer speak, means \"gets.\""
+     }
+    },
+    {
+     "id": "issue-03-c04",
+     "lessonId": "issue-03-understanding-the-loop",
+     "front": "Why did Steven's word search loop never stop?",
+     "back": "A single equals sign means gets, so every trip around it reset the exit check to no. The loop's way out never worked, so it just kept going.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "So instead of me creating a loop that only continues round and round while the answer to my question is still no, my loop started each trip around by setting the answer to no, so there was no escape"
+     }
+    },
+    {
+     "id": "issue-03-c05",
+     "lessonId": "issue-03-how-ai-agents-work",
+     "front": "What makes an AI agent different from a normal chatbot?",
+     "back": "A chatbot just gives you a single reply. An AI agent is wrapped in a loop, so it can take actions, evaluate results, and try again on its own.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "So take it from a career salesman: alls an \"agent\" is, is your normal way of interacting with an AI and a loop."
+     }
+    },
+    {
+     "id": "issue-03-c06",
+     "lessonId": "issue-03-how-ai-agents-work",
+     "front": "How does an AI agent know when to stop running its loop?",
+     "back": "You give it a goal or a test to judge its work. It keeps adjusting and building on earlier steps until it hits your desired outcome or trigger.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Instead of you saying something, it giving you its first take, and you telling it what it did wrong, ad nauseam, now you can give it a goal or something to judge its output off of and it can continue around that loop, adjusting its approach each time, building on what it did before, until it meets your desired outcome (or some other trigger if you're smart) and spits out the solution."
+     }
+    },
+    {
+     "id": "issue-03-c07",
+     "lessonId": "issue-03-how-ai-agents-work",
+     "front": "Why is there so much hype around AI agents today?",
+     "back": "There's a real difference between chatting with an AI in a box and running an AI that acts on its own to finish tasks for you.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Because there's a big difference between interacting with AI in a chat window and interacting with AI that can act on its own and actually do things for you."
+     }
+    },
+    {
+     "id": "issue-03-c08",
+     "lessonId": "issue-03-what-is-bootstrapping",
+     "front": "What does bootstrapping mean in simple terms?",
+     "back": "It means using something you already built to help you build the next thing faster.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Use something already built to speed up the next build."
+     }
+    },
+    {
+     "id": "issue-03-c09",
+     "lessonId": "issue-03-what-is-bootstrapping",
+     "front": "What is the formal definition of bootstrapping from Douglas Engelbart?",
+     "back": "It's a continuous process where an effort boosts itself using the results of its own work.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "\"The 'bootstrapping' refers to a process of continuously boosting an effort using the results of its own work.\""
+     }
+    },
+    {
+     "id": "issue-03-c10",
+     "lessonId": "issue-03-pitfalls-of-automation",
+     "front": "What can go wrong when you build an automated system without care?",
+     "back": "It can run wild and repeat errors without stopping. You might end up automating useless noise or annoying people instead of helping them.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Basically, all I was able to accomplish was automating getting on my wife's nerves, and I certainly don't need any leverage there."
+     }
+    },
+    {
+     "id": "issue-03-c11",
+     "lessonId": "issue-03-pitfalls-of-automation",
+     "front": "What challenge does Steven leave you with at the end of the issue?",
+     "back": "Try to build an automation that truly helps someone else, or use your knowledge to make AI feel less intimidating to others.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Create a new automation that actually helps somebody else or makes you better at helping people."
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "id": "issue-03-q01",
+     "lessonId": "issue-03-understanding-the-loop",
+     "question": "What is a loop in programming, according to the issue?",
+     "options": [
+      "A circle with an off ramp that repeats instructions",
+      "A database that stores complex text variables",
+      "A prompt that you send to several AI models at once",
+      "A security wall that blocks unauthorized connections"
+     ],
+     "correctIndex": 0,
+     "explanation": "A programming loop is a circle of instructions that repeats until it reaches an off ramp to stop.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "In programming, (if you're doing it right) it's a circle with an off ramp."
+     }
+    },
+    {
+     "id": "issue-03-q02",
+     "lessonId": "issue-03-understanding-the-loop",
+     "question": "Why did Steven's loop run forever when checking if a word fit?",
+     "options": [
+      "The computer ran out of memory and froze",
+      "The code used an assignment operator that reset the check each time",
+      "The user failed to type in any words",
+      "The program was blocked by an external antivirus filter"
+     ],
+     "correctIndex": 1,
+     "explanation": "Using a single equals sign assigned the value instead of comparing it. That reset the variable to no every time and removed the exit condition.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Which just means that whatever thing you're referring to gets changed into whatever you say next."
+     }
+    },
+    {
+     "id": "issue-03-q03",
+     "lessonId": "issue-03-understanding-the-loop",
+     "question": "Why did Steven find computer programming therapeutic?",
+     "options": [
+      "Computers can predict what users want before they ask",
+      "Code is forgiving and ignores all syntax errors",
+      "Computers follow exact logic without hidden motives or guessing",
+      "Programs fix their own logic without any human guidance"
+     ],
+     "correctIndex": 2,
+     "explanation": "Computers follow instructions directly, so you can track down errors through honest logic instead of guessing what someone thinks.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "They are going to do exactly what you tell them to."
+     }
+    },
+    {
+     "id": "issue-03-q04",
+     "lessonId": "issue-03-how-ai-agents-work",
+     "question": "What is the core structure behind an AI agent?",
+     "options": [
+      "A private supercomputer that trains its own weights daily",
+      "An AI interaction wrapped inside a loop with a goal",
+      "A human operator typing responses in real time",
+      "A giant collection of static if-else statements"
+     ],
+     "correctIndex": 1,
+     "explanation": "An agent is simply an AI model inside a loop. It checks its progress against a goal and adjusts its attempts until it succeeds.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "So take it from a career salesman: alls an \"agent\" is, is your normal way of interacting with an AI and a loop."
+     }
+    },
+    {
+     "id": "issue-03-q05",
+     "lessonId": "issue-03-how-ai-agents-work",
+     "question": "How does an AI agent improve its answer without you prompting it repeatedly?",
+     "options": [
+      "It relies on a human reviewer to approve each individual step",
+      "It randomly guesses new answers until the computer shuts down",
+      "It evaluates its own output against a set goal and loops until satisfied",
+      "It deletes its previous memory and starts over from scratch"
+     ],
+     "correctIndex": 2,
+     "explanation": "Instead of needing constant human feedback, the agent loops and adjusts its work against a goal until it hits the target outcome.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Instead of you saying something, it giving you its first take, and you telling it what it did wrong, ad nauseam, now you can give it a goal or something to judge its output off of and it can continue around that loop, adjusting its approach each time, building on what it did before, until it meets your desired outcome (or some other trigger if you're smart) and spits out the solution."
+     }
+    },
+    {
+     "id": "issue-03-q06",
+     "lessonId": "issue-03-what-is-bootstrapping",
+     "question": "What does bootstrapping mean in Plain Ammer?",
+     "options": [
+      "Rebuilding every project from scratch every time",
+      "Buying faster computer chips to run loops quicker",
+      "Waiting for an AI to invent brand new algorithms",
+      "Using something already built to speed up the next build"
+     ],
+     "correctIndex": 3,
+     "explanation": "Bootstrapping means leveraging existing work to accelerate what you build next.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Use something already built to speed up the next build."
+     }
+    },
+    {
+     "id": "issue-03-q07",
+     "lessonId": "issue-03-what-is-bootstrapping",
+     "question": "According to Douglas Engelbart, what is the core mechanism of bootstrapping?",
+     "options": [
+      "Boosting an effort by using the results of its own work",
+      "Relying entirely on outside venture funding",
+      "Running an automated loop until a machine overheats",
+      "Hiring external consultants to write code"
+     ],
+     "correctIndex": 0,
+     "explanation": "Engelbart defined bootstrapping as continuously boosting your effort by using the work you have already produced.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "\"The 'bootstrapping' refers to a process of continuously boosting an effort using the results of its own work.\""
+     }
+    },
+    {
+     "id": "issue-03-q08",
+     "lessonId": "issue-03-pitfalls-of-automation",
+     "question": "What mistake did Steven make with his automated job hunt?",
+     "options": [
+      "It sent outdated job listings repeatedly without a proper filter",
+      "It applied to thousands of unintended executive jobs",
+      "It erased his wife's email account completely",
+      "It leaked confidential resume data onto GitHub"
+     ],
+     "correctIndex": 0,
+     "explanation": "Steven created an automation that sent the same stale job list twice a day for two weeks because it lacked proper refinement.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "I was pretty guilty of throwing slop grenades back then (okay, and still are) so somehow, I think it sent my wife the same stale job list twice a day for two weeks in a row before I finally shut it down after maybe being reminded about it a few more times than was absolutely necessary."
+     }
+    },
+    {
+     "id": "issue-03-q09",
+     "lessonId": "issue-03-pitfalls-of-automation",
+     "question": "What positive action does Steven suggest taking with your AI knowledge?",
+     "options": [
+      "Sell expensive prompt engineering courses online",
+      "Build an automation that genuinely helps someone else",
+      "Stop using loops entirely to avoid making mistakes",
+      "Let AI make all your personal life decisions"
+     ],
+     "correctIndex": 1,
+     "explanation": "Steven challenges you to build something helpful for others or use what you learned to make AI less intimidating.",
+     "source": {
+      "issue": "issue-03",
+      "quote": "Create a new automation that actually helps somebody else or makes you better at helping people."
+     }
+    }
+   ]
+  },
+  {
+   "id": "issue-04",
+   "n": 4,
+   "title": "If I Could, Would You? Issue #4: Context Management",
+   "date": "2026-11-19",
+   "linkedIn": "https://www.linkedin.com/pulse/i-could-would-you-issue-4-context-management-steven-ammer-wfmoe/",
+   "articleHtml": "<p><em>Published 2026-11-19 on LinkedIn. Text copied from the published edition. The comic is an image on LinkedIn; it is in <code>../assets/issue-04/</code>. The cover is in <code>../covers/</code>.</em></p>\n<p>Okey dokey, week 4 of this thing. Not sure if anyone is reading this yet, but if you are, let me tell you a story.</p>\n<p>About 8 months ago, I went to a networking lunch for the first time in my life. I didn&#39;t know what to expect. I just knew I wanted to change my career.</p>\n<p>At the time, my idea was to learn enough of the technical stuff and then become the bridge between sales and IT so that they could finally use AI for stuff that actually gets people excited to sell more, instead of making them worry about getting in trouble.</p>\n<p>So I hopped in my car super excited about telling people about my idea.</p>\n<p>Then the guy who I was supposed to learn how to break into the training and development industry from told me it doesn&#39;t really matter what degree I have or certificate I grab, it&#39;s really all about who you know.</p>\n<p>And the guy I was supposed to learn about how to use AI from so I could lift up my fellow sales reps? He told me that he didn&#39;t think there would even be people doing phone work anymore in 6 months, that anyone who got into AI now, would be able to write their ticket in 6 months, and that if I wanted to know where to start, I should look up a guy named <a href=\"https://www.linkedin.com/in/dmartell/\" target=\"_blank\" rel=\"noopener noreferrer\">Dan Martell</a> because he &quot;was giving away all the secrets.&quot;</p>\n<p>And then the person who I had spent the most time planning to speak with strolled out before I got up the nerve to talk to him.</p>\n<p>So I took a deep breath and chased after this dude in the parking lot like some sort of lunatic and I don&#39;t even know what I said, or how crazy I came off, but somehow I ended up getting his number. And then later, after accidentally texting him my date night plans (that I intended to go to the amazing and stunning <a href=\"https://www.linkedin.com/in/brittanyammer/\" target=\"_blank\" rel=\"noopener noreferrer\">Brittany Ammer</a>), which is truly embarrassing given he didn&#39;t have the &quot;context&quot; that it was meant for my wife, he left me with this gem:</p>\n<p>&quot;Finding the marriage of what you have been doing and how to use AI to revolutionize it - that is a ticket writer.&quot;</p>\n<p>So now it&#39;s 8 months later and if there was ever a ticket, I must have forgotten to bring something to write with for about the billionth time in my life. Somehow, I&#39;m still making outbound calls to solicit timeshare tours and every sales leader I&#39;ve asked &quot;how long until we get replaced?&quot; has looked at me like I&#39;m nuts. And I&#39;ve met a whole lot of impressive people I would normally avoid embarrassing myself in front of, but none of them seem to have a budget at the moment.</p>\n<p>...And you know what, I think that might have been a tad bit too much context...</p>\n<p>The point is <a href=\"https://www.youtube.com/@danmartell\" target=\"_blank\" rel=\"noopener noreferrer\">Dan Martell</a>, people! Pay attention! And say what you want about the guy, but he certainly has a way of making AI seem accessible to everyone and he has his finger on the pulse when it comes to what the best stuff to use currently is. He&#39;s also turned me on to <a href=\"https://www.diamandis.com/podcast\" target=\"_blank\" rel=\"noopener noreferrer\">Moonshots</a> which I can&#39;t recommend enough.</p>\n<p>But he did give me advice, that I&#39;m a bit embarrassed to say, I never actually followed in the last 8 months. And that advice was on managing context.</p>\n<div class=\"lesson-mark\" id=\"issue-04-master-context-files\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Build Master Context Files</span> <a class=\"lesson-study\" href=\"/learn/issue-04/study/?lesson=issue-04-master-context-files\">Study this part</a></div><p>I&#39;ve spoken to you before about <a href=\"https://www.linkedin.com/pulse/i-could-would-you-issue-2-steven-ammer-yzz5e\" target=\"_blank\" rel=\"noopener noreferrer\">what the context window is</a>. Now I&#39;m gonna give you the same advice I haven&#39;t followed yet: instead of starting from scratch every conversation, or depending on your AI&#39;s memory way too much like I do, make yourself context files: on you, your job, and each part of your life.</p>\n<p>Now you could start off by trying to tell your AI every rule you have in your head or you can do what ol&#39; Dan told me and tell that genius in your pocket what you&#39;re trying to do and have it interview you to create a master context file.</p>\n<p>And then just answer the questions however you like. If you don&#39;t like one, skip it. Heck, tell it why you did like it. If your fingers get tired, press the microphone button almost all chat interfaces have now and talk to it. If you think of something else while answering a question, just say it. You&#39;re dumping all of your information and letting the AI organize it.</p>\n<p>And I can&#39;t say I personally use it very often because nothing seems to come out of my head the way I intend it when I&#39;m actually speaking aloud, but for most people <a href=\"https://wisprflow.ai/\" target=\"_blank\" rel=\"noopener noreferrer\">Wispr Flow</a> is a complete game changer. And what&#39;s more, it&#39;s super user friendly to install. I&#39;ve created a <a href=\"https://if-i-could-issue-4.netlify.app/wispr-flow-guide/\" target=\"_blank\" rel=\"noopener noreferrer\">guide here</a> that honestly is a bit more complicated than just downloading the app and following their intuitive instructions. But basically, you get it running on your phone and every single text box you click on, websites, text messages, email, your note taking app, brings up a little button. And when you press that button, you can pretty much sound like <a href=\"https://www.youtube.com/watch?v=x5W0emnIq8g\" target=\"_blank\" rel=\"noopener noreferrer\">Boomhauer</a> and it will somehow grab everything, organize it, and turn it into something that makes sense.</p>\n<div class=\"lesson-mark\" id=\"issue-04-context-management-tips\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Four Tips for Managing Context</span> <a class=\"lesson-study\" href=\"/learn/issue-04/study/?lesson=issue-04-context-management-tips\">Study this part</a></div><p>Quick context tips to try (Only attempt after you have made the master one. Don&#39;t be an Ammer):</p>\n<ol><li>Get a file at the end of every conversation to bring to the next one and start new chats regularly.</li><li>Every time it does something you hate, like an em dash or not searching before answering, tell it to knock it the heck off, commit it to memory if you want, and have it update your master context file with the new rule.</li><li>Have it list all its assumptions before proceeding. When you have the time, have it ask you questions until it&#39;s certain it has all the information it needs to complete the task. Then have it list its new assumptions based off your corrections.</li><li>Make it be critical of the whole thing. Have it analyze it from different perspectives. Get all the bad with the good in the context. Have it do critical passes on your main context file regularly. AI will fix a lot of its own context if you let it.</li></ol>\n<h3>TL/DR</h3>\n<p><strong>Interactive Explainer: <a href=\"https://if-i-could-issue-4.netlify.app/\" target=\"_blank\" rel=\"noopener noreferrer\">The Context Vision Quest</a></strong></p>\n<h3>The poll toll</h3>\n<p>If you didn&#39;t do the TL/DR lesson and you&#39;ve hung in with me this far, you gotta pick one to continue.</p>\n<p><strong>What level of context are you willing to give your AI?</strong></p>\n<ul><li>Level 0: I like you, Steven, but I&#39;m not talking to Skynet.</li><li>Level 1: No context. I ask question it gives me answers. It doesn&#39;t need to know anything about me.</li><li>Level 2: Co-worker. It knows all about your work life and just enough about the rest of your life to say, &quot;we like to think of our team as a family here&quot; without making you cringe too hard.</li><li>Level 3: Friend. It knows most of the things going on in your life, but not how you really feel about all of it. And nothing too private.</li><li>Level 4: Intimate. It knows you on level only your spouse or a loved one would. It knows your thoughts, your psychology, what you fear, really anything you feel like telling it and lots of things you would rather it not tell others.</li><li>Level 5: Plugged into the Matrix: you would have it always listening to you, always seeing what you see, heck you wish it could read your thoughts to make things easier.</li></ul>\n<p><strong>Vote here:</strong> <a href=\"https://www.linkedin.com/feed/update/urn:li:activity:7528857400297226240/\" target=\"_blank\" rel=\"noopener noreferrer\">the poll post on LinkedIn</a></p>\n<h3>Word of the Week: Context Engineering</h3>\n<p><strong>Definition:</strong></p>\n<blockquote><p>“the set of strategies for curating and maintaining the optimal set of tokens (information) during LLM inference”</p></blockquote>\n<p>Source: <a href=\"https://www.anthropic.com/research/effective-context-engineering-for-ai-agents\" target=\"_blank\" rel=\"noopener noreferrer\">Anthropic, Effective Context Engineering for AI Agents</a></p>\n<p><strong>Used in a “sentence”:</strong></p>\n<blockquote><p>“Context engineering aligns with several broader design trends for AI systems, like agentic architecture, tool-augmented reasoning, long-context LLMs, and retrieval-augmented generation.”</p></blockquote>\n<p>Source: <a href=\"https://link.springer.com/article/10.1007/s44163-026-02312-x\" target=\"_blank\" rel=\"noopener noreferrer\">Discover Artificial Intelligence</a></p>\n<p><strong>In Plain Ammer:</strong> It&#39;s just managing the information the AI gets to work with.</p>\n<div class=\"lesson-mark\" id=\"issue-04-word-context-engineering\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Word of the Week: Context Engineering</span> <a class=\"lesson-study\" href=\"/learn/issue-04/study/?lesson=issue-04-word-context-engineering\">Study this part</a></div><p>You are pretty safe to just ignore the scary word engineering and replace it with management in your head every time you see it from here on out I think.</p>\n<p>See also: <a href=\"https://www.youtube.com/watch?v=btGYcizV0iI\" target=\"_blank\" rel=\"noopener noreferrer\">What Is Engineering? Crash Course Engineering #1</a></p>\n<h3>A Dose of Optimism</h3>\n<div class=\"lesson-mark\" id=\"issue-04-context-in-the-real-world\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Context and Safety in the World</span> <a class=\"lesson-study\" href=\"/learn/issue-04/study/?lesson=issue-04-context-in-the-real-world\">Study this part</a></div><p>Imagine if we took all those satellites floating around up there in space and used them to take pictures of the Earth every day. Then imagine we used AI to find patterns in the pictures. What kind of amazing things can we accomplish when the context isn&#39;t our language, but the Earth itself?</p>\n<p>One immediate reason this matters is the potential to predict droughts and lower food costs. <a href=\"https://www.planet.com/pulse/embracing-digital-transformation-in-africa-planet-and-the-government-of-rwanda-launch-national/\" target=\"_blank\" rel=\"noopener noreferrer\">Rwanda is already working with Planet on this issue.</a> You should <a href=\"https://youtu.be/_XCKwH9S3fQ?is=ajk3-blD8fHpo7c4\" target=\"_blank\" rel=\"noopener noreferrer\">check out what Planet and Will Marshall are up to</a>. <a href=\"https://ai.planet.com/\" target=\"_blank\" rel=\"noopener noreferrer\">You can even play with the satellite search yourself!</a></p>\n<h3>A Dash of Pessimism</h3>\n<p>Earlier this week, we all know Microsoft 365 went down. I&#39;m not gonna speculate on whether AI had something to do with it or not, but if you&#39;re trying to build your AI agents, you should pay attention to this: this week, somebody snuck an <a href=\"https://www.wiz.io/blog/malicious-version-of-microsofts-agent-framework-published-to-pypi\" target=\"_blank\" rel=\"noopener noreferrer\">infected copy of Microsoft&#39;s own agent toolkit</a> onto the internet. This particular toolkit gets about 40,000 downloads a week and the bad copy was up for under an hour. And this particular virus didn&#39;t even require anyone to point their AI at the file. Simply booting up Python, one of the most common languages for building agents, automatically went looking for the passwords and keys to your AI.</p>\n<h3>This Week&#39;s Offering to the Throne</h3>\n<p>And for this week&#39;s offering to the throne, here&#39;s <a href=\"https://www.youtube.com/watch?v=naleynXS7yo\" target=\"_blank\" rel=\"noopener noreferrer\">Key &amp; Peele showing you exactly what reading the exact same chat window with the wrong context engineering can do</a>.</p>\n<h3>This Week&#39;s Laugh: The Context Engineer</h3>\n<figure class=\"article-art\"><img src=\"/learn/art/issue-04/the-context-engineer-comic.png\" alt=\"The Context Engineer, a ten-panel stick figure comic. A job ad for a context engineer, a $500 course, a certificate, and on the first day the real engineer is typing to an AI: Also, HR likes lots of pictures.\" decoding=\"async\"><figcaption>The Context Engineer, a ten-panel stick figure comic. A job ad for a context engineer, a $500 course, a certificate, and on the first day the real engineer is typing to an AI: Also, HR likes lots of pictures.</figcaption></figure>\n<h3>Wrap-up</h3>\n<p>So this week, go and be intentional about the information and the details you give your AI. If you want to make a master context file, make one. If you feel like AI has always seemed boring and generic to you, find a way to right that wrong.</p>\n<p>Think about what a prompt is. You&#39;re providing the beginning of the conversation, and prompting your AI to fill in the rest. The better your introduction to your story, the better the ending is gonna sound.</p>\n<p>Make that context window count!</p>",
+   "cover": {
+    "src": "/learn/art/issue-04/issue-04-cover.png",
+    "alt": "The cover of Issue 4"
+   },
+   "comic": {
+    "src": "/learn/art/issue-04/the-context-engineer-comic.png",
+    "alt": "The Context Engineer, a ten-panel stick figure comic. A job ad for a context engineer, a $500 course, a certificate, and on the first day the real engineer is typing to an AI: Also, HR likes lots of pictures."
+   },
+   "explainers": [
+    {
+     "title": "guide here",
+     "url": "https://if-i-could-issue-4.netlify.app/wispr-flow-guide/"
+    },
+    {
+     "title": "The Context Vision Quest",
+     "url": "https://if-i-could-issue-4.netlify.app/"
+    }
+   ],
+   "lessons": [
+    {
+     "lessonId": "issue-04-master-context-files",
+     "title": "Build Master Context Files",
+     "summary": "Stop starting from scratch every time you talk to AI. Have your AI interview you to build context files for yourself, your job, and your life.",
+     "anchor": "#issue-04-master-context-files"
+    },
+    {
+     "lessonId": "issue-04-context-management-tips",
+     "title": "Four Tips for Managing Context",
+     "summary": "Learn four practical habits to keep your AI on track: take summary files into new chats, record rules you care about, check assumptions, and run critical reviews.",
+     "anchor": "#issue-04-context-management-tips"
+    },
+    {
+     "lessonId": "issue-04-word-context-engineering",
+     "title": "Word of the Week: Context Engineering",
+     "summary": "Context engineering sounds technical, but it simply means managing what information your AI gets to see and work with during a conversation.",
+     "anchor": "#issue-04-word-context-engineering"
+    },
+    {
+     "lessonId": "issue-04-context-in-the-real-world",
+     "title": "Context and Safety in the World",
+     "summary": "Context goes beyond words into satellite imagery that tracks Earth patterns, while real security threats show why we must protect access keys and tools.",
+     "anchor": "#issue-04-context-in-the-real-world"
+    }
+   ],
+   "cards": [
+    {
+     "id": "issue-04-c01",
+     "lessonId": "issue-04-master-context-files",
+     "front": "What should you create instead of starting every chat from scratch?",
+     "back": "Make yourself context files about you, your job, and different parts of your life so your AI always has the right background.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Now I'm gonna give you the same advice I haven't followed yet: instead of starting from scratch every conversation, or depending on your AI's memory way too much like I do, make yourself context files: on you, your job, and each part of your life."
+     }
+    },
+    {
+     "id": "issue-04-c02",
+     "lessonId": "issue-04-master-context-files",
+     "front": "What is an easy way to build a master context file without writing rules alone?",
+     "back": "Tell your AI what you want to do and let it interview you by asking questions.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Now you could start off by trying to tell your AI every rule you have in your head or you can do what ol' Dan told me and tell that genius in your pocket what you're trying to do and have it interview you to create a master context file."
+     }
+    },
+    {
+     "id": "issue-04-c03",
+     "lessonId": "issue-04-master-context-files",
+     "front": "How can you answer the interview questions if your fingers get tired?",
+     "back": "You can use the microphone button found in most chat tools and speak your thoughts aloud.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "If your fingers get tired, press the microphone button almost all chat interfaces have now and talk to it."
+     }
+    },
+    {
+     "id": "issue-04-c04",
+     "lessonId": "issue-04-master-context-files",
+     "front": "What tool does Steven suggest for turning spoken words into clean text?",
+     "back": "Wispr Flow brings up a button on text boxes and cleans up your spoken ideas so they make sense.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "And I can't say I personally use it very often because nothing seems to come out of my head the way I intend it when I'm actually speaking aloud, but for most people Wispr Flow is a complete game changer."
+     }
+    },
+    {
+     "id": "issue-04-c05",
+     "lessonId": "issue-04-context-management-tips",
+     "front": "What should you carry into new chats instead of keeping one giant conversation going forever?",
+     "back": "Get a summary file at the end of each conversation to bring into the next chat, and start fresh chats regularly.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Get a file at the end of every conversation to bring to the next one and start new chats regularly."
+     }
+    },
+    {
+     "id": "issue-04-c06",
+     "lessonId": "issue-04-context-management-tips",
+     "front": "What should you do when the AI does something you dislike?",
+     "back": "Tell it to stop, save the preference to memory, and update your master context file with that new rule.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Every time it does something you hate, like an em dash or not searching before answering, tell it to knock it the heck off, commit it to memory if you want, and have it update your master context file with the new rule."
+     }
+    },
+    {
+     "id": "issue-04-c07",
+     "lessonId": "issue-04-context-management-tips",
+     "front": "How can you make sure an AI isn't guessing your intent before it starts work?",
+     "back": "Ask it to list all of its assumptions first, and let it ask you questions until it has the right details.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Have it list all its assumptions before proceeding."
+     }
+    },
+    {
+     "id": "issue-04-c08",
+     "lessonId": "issue-04-context-management-tips",
+     "front": "Why should you ask your AI to do critical passes on your context file?",
+     "back": "Having the AI review context from different angles helps it fix errors and improve its own guidance.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "AI will fix a lot of its own context if you let it."
+     }
+    },
+    {
+     "id": "issue-04-c09",
+     "lessonId": "issue-04-word-context-engineering",
+     "front": "What does context engineering mean in everyday terms?",
+     "back": "It just means managing the information your AI gets to see and work with.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "In Plain Ammer: It's just managing the information the AI gets to work with."
+     }
+    },
+    {
+     "id": "issue-04-c10",
+     "lessonId": "issue-04-word-context-engineering",
+     "front": "What simpler word can you use whenever you hear context engineering?",
+     "back": "You can replace the word engineering with management.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "You are pretty safe to just ignore the scary word engineering and replace it with management in your head every time you see it from here on out I think."
+     }
+    },
+    {
+     "id": "issue-04-c11",
+     "lessonId": "issue-04-context-in-the-real-world",
+     "front": "How can AI using satellite pictures help on a global scale?",
+     "back": "It can spot Earth patterns to help predict droughts and bring down food costs.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "One immediate reason this matters is the potential to predict droughts and lower food costs."
+     }
+    },
+    {
+     "id": "issue-04-c12",
+     "lessonId": "issue-04-context-in-the-real-world",
+     "front": "What danger was discovered in an infected agent toolkit package?",
+     "back": "Simply booting up Python with that bad package caused it to search for your AI passwords and keys.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Simply booting up Python, one of the most common languages for building agents, automatically went looking for the passwords and keys to your AI."
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "id": "issue-04-q01",
+     "lessonId": "issue-04-master-context-files",
+     "question": "What is Steven's main advice for starting new AI chats?",
+     "options": [
+      "Rely totally on the AI's built-in memory without keeping notes",
+      "Create context files about yourself, your job, and your life",
+      "Start every conversation with a completely blank slate",
+      "Paste your resume into every single prompt you send"
+     ],
+     "correctIndex": 1,
+     "explanation": "The issue urges you to build context files rather than starting empty or relying too much on AI memory.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Now I'm gonna give you the same advice I haven't followed yet: instead of starting from scratch every conversation, or depending on your AI's memory way too much like I do, make yourself context files: on you, your job, and each part of your life."
+     }
+    },
+    {
+     "id": "issue-04-q02",
+     "lessonId": "issue-04-master-context-files",
+     "question": "What is a simple way to create your first master context file?",
+     "options": [
+      "Ask the AI to interview you so it gathers your info",
+      "Write out every rule by hand in a coding language",
+      "Pay an agency to write an executive summary for you",
+      "Copy another person's master context file word for word"
+     ],
+     "correctIndex": 0,
+     "explanation": "You can just tell the AI what you want and have it ask you interview questions to build the file.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Now you could start off by trying to tell your AI every rule you have in your head or you can do what ol' Dan told me and tell that genius in your pocket what you're trying to do and have it interview you to create a master context file."
+     }
+    },
+    {
+     "id": "issue-04-q03",
+     "lessonId": "issue-04-master-context-files",
+     "question": "What does the Wispr Flow app help users do when typing feels slow?",
+     "options": [
+      "It generates fake voice recordings for automated cold calls",
+      "It blocks notifications while you're chatting with your AI",
+      "It takes spoken words and cleans them into clear text anywhere",
+      "It searches your local folders for old context files"
+     ],
+     "correctIndex": 2,
+     "explanation": "Wispr Flow lets you speak into any text box and cleans up your rambling into organized text.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "And when you press that button, you can pretty much sound like Boomhauer and it will somehow grab everything, organize it, and turn it into something that makes sense."
+     }
+    },
+    {
+     "id": "issue-04-q04",
+     "lessonId": "issue-04-context-management-tips",
+     "question": "What should you do at the end of an AI conversation before opening a new chat?",
+     "options": [
+      "Clear your browser cache and restart your computer",
+      "Get a file from the conversation to bring to the next one",
+      "Delete the chat so the AI forgets any bad habits",
+      "Email the full transcript to your sales manager"
+     ],
+     "correctIndex": 1,
+     "explanation": "Steven suggests grabbing a file at the end of each session to carry your progress into a fresh chat.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Get a file at the end of every conversation to bring to the next one and start new chats regularly."
+     }
+    },
+    {
+     "id": "issue-04-q05",
+     "lessonId": "issue-04-context-management-tips",
+     "question": "What should you ask the AI to do before it tackles a big task?",
+     "options": [
+      "Predict what the stock market will do tomorrow",
+      "List all of its assumptions before proceeding",
+      "Run an internet speed test on your connection",
+      "Rewrite your prompt into legal language"
+     ],
+     "correctIndex": 1,
+     "explanation": "Asking for its assumptions helps you catch mistakes and supply missing details before it begins.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "Have it list all its assumptions before proceeding."
+     }
+    },
+    {
+     "id": "issue-04-q06",
+     "lessonId": "issue-04-context-management-tips",
+     "question": "Why should you ask your AI to do critical passes on your main context file?",
+     "options": [
+      "AI will fix a lot of its own context if you let it examine both the good and bad",
+      "It guarantees the AI will never misunderstand a prompt in future sessions",
+      "It speeds up the server response time on your account",
+      "It helps you cut the context file down to less than fifty words"
+     ],
+     "correctIndex": 0,
+     "explanation": "Getting critical feedback from multiple angles allows the AI to catch weak spots in your context.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "AI will fix a lot of its own context if you let it."
+     }
+    },
+    {
+     "id": "issue-04-q07",
+     "lessonId": "issue-04-word-context-engineering",
+     "question": "What is the plain meaning of context engineering according to the issue?",
+     "options": [
+      "Designing microchips to run large neural networks faster",
+      "Managing the information the AI gets to work with",
+      "Writing software code using Python frameworks",
+      "Training voice assistants to sound like real people"
+     ],
+     "correctIndex": 1,
+     "explanation": "In plain Ammer, context engineering simply means managing the information provided to the AI.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "In Plain Ammer: It's just managing the information the AI gets to work with."
+     }
+    },
+    {
+     "id": "issue-04-q08",
+     "lessonId": "issue-04-context-in-the-real-world",
+     "question": "What real-world benefit is Rwanda pursuing by pairing satellite imagery with AI?",
+     "options": [
+      "Predicting droughts and lowering food costs",
+      "Tracking internet usage across remote areas",
+      "Monitoring traffic violations on highways",
+      "Detecting software viruses in cloud accounts"
+     ],
+     "correctIndex": 0,
+     "explanation": "Using daily Earth imagery with AI pattern matching helps Rwanda predict droughts and reduce food costs.",
+     "source": {
+      "issue": "issue-04",
+      "quote": "One immediate reason this matters is the potential to predict droughts and lower food costs."
+     }
+    }
+   ]
+  },
+  {
+   "id": "issue-05",
+   "n": 5,
+   "title": "If I Could, Would You? Issue #5: Bright Beginnings",
+   "date": "2026-11-25",
+   "linkedIn": "https://www.linkedin.com/pulse/i-could-would-you-issue-5-bright-beginnings-steven-ammer-npbue/",
+   "articleHtml": "<p><em>Published 2026-11-25 on LinkedIn. Text copied from the published edition. The two images are in <code>../assets/issue-05/</code>, the cover is in <code>../covers/</code>, and how the issue was made is in <code>../process/how-issue-5-was-made.md</code>.</em></p>\n<h3>The Main Story: Bright Beginnings</h3>\n<div class=\"lesson-mark\" id=\"issue-05-tackling-unfamiliar-projects\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Tackling New Projects with Free AI</span> <a class=\"lesson-study\" href=\"/learn/issue-05/study/?lesson=issue-05-tackling-unfamiliar-projects\">Study this part</a></div><p>This week I figured I should do the &quot;vibe&quot; coding walkthrough I&#39;ve teased the previous two weeks, but it occurred to me that it&#39;s an awful big ask for an audience that might have no idea what vibe coding even is, let alone why anybody not already interested in programming would want to start.</p>\n<p>So this week is about me diving headfirst into a domain I know nothing about publicly and seeing if the result is enough to get you excited about what kind of damage you can do in a domain you know deeply.</p>\n<p>Because if you&#39;re not excited, you&#39;re not invited, people!</p>\n<p>And I&#39;m not gonna reach for something easy that I know will give us the success story we all want. You and I are gonna find out if I can make my wife a happy camper this week. So this could go spectacularly badly, but it is also the sort of project that I think a lot of people can relate to.</p>\n<p>But anyway, the wife and her bestie have recently been working on starting up their own business getting little ones ready for pre-school.<br>And this week my wife has tasked me with this: (see attached)</p>\n<figure class=\"article-art\"><img src=\"/learn/art/issue-05/her-request.png\" alt=\"A text message: a link to the Santa Bruce animated read-aloud book on YouTube, then &quot;Can you make the pages come alive a little like this?&quot;\" decoding=\"async\"><figcaption>A text message: a link to the Santa Bruce animated read-aloud book on YouTube, then &quot;Can you make the pages come alive a little like this?&quot;</figcaption></figure>\n<p>So full disclosure, I have no experience in creating YouTube videos, animating children&#39;s books, IP law, or how to go about any of this. I have no animating software, no editing tools, and frankly, very little patience for the type of detail work this really takes. I&#39;m a big picture guy. If you asked me what color shirt I&#39;m wearing, I have to look down.</p>\n<p>And the really worrisome part of putting all my newsletter eggs in this one basket? I have only attempted to use AI to create a video one other time and it ended up using up 300 dollars in free cloud credits plus another 60 of my real money before I finally caught it. And the result of all that spending was 4 short videos that kinda worked as placeholders to show my idea, but left my 8 year old rolling her eyes because it was &quot;so AI.&quot; It certainly wasn&#39;t a finished product. And I have no interest in setting the budget for this project anywhere above freemium.</p>\n<p>So why try? Why does she even feel like she can ask me for something like this? Because time and time again, AI surprises us. If we&#39;re just stubborn enough and have our quota reset just enough times, we can pretty much figure out anything. That&#39;s my opinion at least.</p>\n<p>So I started where I start almost every build these days, in chatgpt&#39;s chat interface because it&#39;s free and doesn&#39;t cut into my codex (the chat gpt that codes on your computer) usage. Claude chat does, so frankly, I haven&#39;t &quot;chatted&quot; with Claude outside my terminal (where Claude Code lives) in months and use my entire quota up on coding every week. (I think it&#39;s a silly business model because now Anthropic is missing out on all of my actual thinking while Open AI gets to keep training on it.)</p>\n<p>But really, if we&#39;re going to build in public, we may as well give it the full I dunno wtf I&#39;m doing experience with my bootleg mixture of experts using free AI chat apps.</p>\n<p>You see, I found early on that when using AI to work in a space where I&#39;m out of my depth, it helps to get a second opinion. And a 3rd and a 4th and just as many as you can because they&#39;re free. So this is where my research starts.</p>\n<div class=\"lesson-mark\" id=\"issue-05-the-chat-interview-process\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Planning and Brainstorming Across Chats</span> <a class=\"lesson-study\" href=\"/learn/issue-05/study/?lesson=issue-05-the-chat-interview-process\">Study this part</a></div><p>First, I ask for a file from one of my coding agents prepared with all of the relevant context about the business idea, the builds we&#39;ve already done, the apps and code that could be reusable from my daughter&#39;s reading app, and anything else it could think of that I would need to use with my chats to think this through including the actual prompt.</p>\n<p>If you don&#39;t have that luxury, just try to prepare all the information a real person going about this task might ask for, doesn&#39;t matter how messy, and dump it in. It&#39;s a lot like dropping all your disorganized receipts off with your tax guy and letting him figure out what&#39;s important and why.</p>\n<p>Then, like I said, I start with one chat, I give it the file, my pretty ambiguous goal, and I have it start doing research, list its assumptions, ask me questions, and attempt to remove anything unclear. Basically interview me until we&#39;re feeling good about the specifications. Then I run the same prompt in other free chats. Not every AI can search every place so I find this is especially useful when looking for additional perspectives and sources and when trying to get constructive criticism.</p>\n<p>Then I bring all those responses back to the main chat. I gotta be honest I don&#39;t even read any of them first. I ask the main chat to do its own fact checking on the additional information and we do the assumption and question dance each time as it keeps a running document with the whole plan and all the decisions we&#39;ve made.</p>\n<p>Each time we add more open source options, more research on products that can already do this, how they have changed, what we can glean from their own users. Additional data.</p>\n<p>Still, I haven&#39;t really learned or invested anything, I&#39;m just accumulating information. But once I feel like I have enough, I work through the problem as much as I can in the chat. I have it write some of the code if it can; to prepare everything it can to make my coding agent as efficient and effective as possible. I even have it write the prompt so all I need to do is copy and paste it with the file when I&#39;m ready to hand off to a coding agent.</p>\n<p>Then I do that little &quot;I&#39;m gonna get a second opinion, doc&quot; trick again on the final version just to make sure we didn&#39;t go too far off the reservation. I let my main chat go through each critique for me, taking what&#39;s good, dropping what&#39;s off base, asking me about what&#39;s genuinely still up for interpretation.</p>\n<div class=\"lesson-mark\" id=\"issue-05-handing-off-and-mvp\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Handing Off Work and Defining Your MVP</span> <a class=\"lesson-study\" href=\"/learn/issue-05/study/?lesson=issue-05-handing-off-and-mvp\">Study this part</a></div><p>Then, and only then, am I finally ready to start spending real resources. So I take my upgraded file and prompt and I dump it into my coding agent and I tell it to make its own plan based off the actual environment with this plan as the starting off point. And at this point, I purposely took a hands off approach for most of the build so that you can put yourself in my shoes and see how easy this stuff is:</p>\n<h3>Interactive Explainer: What If You Were Me for Five Minutes?</h3>\n<p><a href=\"https://if-i-could-issue-5.netlify.app/\" target=\"_blank\" rel=\"noopener noreferrer\">Be me for five minutes: replay the real build session</a></p>\n<h3>TL;DR</h3>\n<figure class=\"article-art\"><img src=\"/learn/art/issue-05/then-and-now-stick-house.jpg\" alt=\"Left: L. Leslie Brooke&#39;s 1904 page of the wolf at the stick house. Right: the same moment in the animated version, the house blowing apart with the pig flying out.\" decoding=\"async\"><figcaption>Left: L. Leslie Brooke&#39;s 1904 page of the wolf at the stick house. Right: the same moment in the animated version, the house blowing apart with the pig flying out.</figcaption></figure>\n<p><em>Left: Brooke&#39;s 1904 page. Right: the same moment in our version.</em></p>\n<p>It&#39;s L. Leslie Brooke&#39;s The Story of the Three Little Pigs from 1904, which is public domain, so we&#39;re in the clear.</p>\n<p><a href=\"https://if-i-could-issue-5.netlify.app/watch/\" target=\"_blank\" rel=\"noopener noreferrer\">Watch The Story of the Three Little Pigs (about 5 minutes)</a></p>\n<h3>The Poll Toll!</h3>\n<p>If you&#39;ve made it this far, give me a vote in the comments or in the actual poll.</p>\n<p><strong>What part of my process do you think is the most useful?</strong></p>\n<ol><li>Planning with multiple chat AIs to get more perspectives and cut costs.</li><li>Have the model list assumptions and ask questions before making a plan.</li><li>Research other products and open source programs for lessons.</li><li>Have the expensive AI plan and write the loops and delegate the grunt work.</li></ol>\n<h3>Word of the Week: MVP</h3>\n<div class=\"lesson-mark\" id=\"issue-05-word-of-the-week-mvp\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Word of the Week: MVP</span> <a class=\"lesson-study\" href=\"/learn/issue-05/study/?lesson=issue-05-word-of-the-week-mvp\">Study this part</a></div><p><strong>MVP:</strong> Minimum Viable Product</p>\n<p><strong>Definition:</strong> That version of a new product which allows a team to collect the maximum amount of validated learning about customers with the least effort.</p>\n<p><a href=\"https://www.startuplessonslearned.com/2009/08/minimum-viable-product-guide.html\" target=\"_blank\" rel=\"noopener noreferrer\">Eric Ries, Minimum Viable Product: A Guide (2009)</a></p>\n<p><strong>Used in a &quot;sentence&quot;:</strong></p>\n<blockquote><p>MVP success comes down to activation, cohort retention, and a defensible LTV:CAC ratio, measured over a fair time window and paired with direct user feedback.</p></blockquote>\n<p><strong>In Plain Ammer:</strong> first shareable draft</p>\n<p><strong>See also:</strong> <a href=\"https://www.youtube.com/watch?v=WPc-VEqBPHI\" target=\"_blank\" rel=\"noopener noreferrer\">don&#39;t be a homer</a>.</p>\n<p><a href=\"https://letsbuildmyapp.com/blog/mvp-success-metrics\" target=\"_blank\" rel=\"noopener noreferrer\">Sentence source</a></p>\n<h3>Dose of Optimism</h3>\n<p>Scientists have created a pill that can help fight pancreatic cancer. What&#39;s more this one has actually been approved by the FDA just this August. <a href=\"https://event.eortc.org/ena2026/2026/11/20/metastatic-pancreatic-cancer-responds-well-to-initial-treatment/\" target=\"_blank\" rel=\"noopener noreferrer\">The most recent trial</a> shows the results alongside chemotherapy because these are real people fighting for their life. But still the results are promising: over 90% achieved &quot;disease control&quot; and over 60% had the tumors actually shrink or disappear.</p>\n<p>And in <a href=\"https://www.fda.gov/news-events/press-announcements/fda-approves-first-class-targeted-therapy-metastatic-pancreatic-cancer\" target=\"_blank\" rel=\"noopener noreferrer\">the larger study that led to the FDA approval</a>, the median survival went from 6.7 months to 13.2 months with daraxonrasib.</p>\n<h3>Dash of Pessimism</h3>\n<p>Apparently I missed the heist of the century this month when <a href=\"https://www.binance.com/en/blog/community/3229153443759566763\" target=\"_blank\" rel=\"noopener noreferrer\">hackers used a company&#39;s own AI tool</a> to Ocean&#39;s Eleven more than $6 billion. Dr. Evil would be blushing. Dario wouldn&#39;t blink. But still, <a href=\"https://www.justice.gov/opa/pr/united-states-files-action-recover-more-1-billion-cryptocurrency-assets-stolen-north-korean\" target=\"_blank\" rel=\"noopener noreferrer\">more than $6 billion in crypto stolen</a>. Some mistakes cannot be undone.</p>\n<h3>Video for the Throne</h3>\n<p>And for our throne video this week, I give you <a href=\"https://x.com/neuralink/status/2123890949029818800\" target=\"_blank\" rel=\"noopener noreferrer\">the hottest new game being played by this dude&#39;s brainwaves</a>...</p>\n<h3>This Week&#39;s Laugh</h3>\n<p><strong>The $200/Hour Trash Run</strong></p>\n<figure class=\"article-art\"><img src=\"/learn/art/issue-05/this-weeks-laugh-200-dollar-trash-run.png\" alt=\"The $200/Hour Trash Run, a six-panel comic about running out of AI messages and asking a maxed-out model to change a button color.\" decoding=\"async\"><figcaption>The $200/Hour Trash Run, a six-panel comic about running out of AI messages and asking a maxed-out model to change a button color.</figcaption></figure>\n<h3>Wrap Up</h3>\n<p>So you have the vaguely illegal request from the Mrs. And the end result. You can decide for yourself if you think learning to use these tools is worth it. Maybe you&#39;re not lucky enough to have a genius wife challenging you every day like me, but I think we&#39;ve all asked ourselves &quot;what if I tried...?&quot; enough times in our life to be pretty excited about the possibility of not having to wonder ever again. And in a year that has otherwise been pretty bleak, that is one thing I am thankful for. Happy Thanksgiving.</p>",
+   "cover": {
+    "src": "/learn/art/issue-05/issue-05-cover.png",
+    "alt": "The cover of Issue 5"
+   },
+   "comic": {
+    "src": "/learn/art/issue-05/this-weeks-laugh-200-dollar-trash-run.png",
+    "alt": "The $200/Hour Trash Run, a six-panel comic about running out of AI messages and asking a maxed-out model to change a button color."
+   },
+   "explainers": [
+    {
+     "title": "Be me for five minutes: replay the real build session",
+     "url": "https://if-i-could-issue-5.netlify.app/"
+    },
+    {
+     "title": "Watch The Story of the Three Little Pigs (about 5 minutes)",
+     "url": "https://if-i-could-issue-5.netlify.app/watch/"
+    }
+   ],
+   "lessons": [
+    {
+     "lessonId": "issue-05-tackling-unfamiliar-projects",
+     "title": "Tackling New Projects with Free AI",
+     "summary": "You don't need expert skills or big budgets to try ambitious AI tasks. Starting with free chat tools lets you explore unfamiliar ideas without burning through cash or paid coding credits.",
+     "anchor": "#issue-05-tackling-unfamiliar-projects"
+    },
+    {
+     "lessonId": "issue-05-the-chat-interview-process",
+     "title": "Planning and Brainstorming Across Chats",
+     "summary": "Gather context in a simple dump, let one model interview you on assumptions, and take the prompt to other free models for outside perspectives before spending money on real build agents.",
+     "anchor": "#issue-05-the-chat-interview-process"
+    },
+    {
+     "lessonId": "issue-05-handing-off-and-mvp",
+     "title": "Handing Off Work and Defining Your MVP",
+     "summary": "Once planning is done, let a coding agent work from your blueprint. Focus on delivering a Minimum Viable Product, which is simply your first shareable draft to test out ideas.",
+     "anchor": "#issue-05-handing-off-and-mvp"
+    },
+    {
+     "lessonId": "issue-05-word-of-the-week-mvp",
+     "title": "Word of the Week: MVP",
+     "summary": "MVP stands for Minimum Viable Product. Instead of building something overly complex, it's the quickest, simplest draft that gives you real learning from users.",
+     "anchor": "#issue-05-word-of-the-week-mvp"
+    }
+   ],
+   "cards": [
+    {
+     "id": "issue-05-c01",
+     "lessonId": "issue-05-tackling-unfamiliar-projects",
+     "front": "Why start an experimental project in free chat tools instead of paid coding tools?",
+     "back": "Free chat interfaces let you plan and explore without draining valuable coding limits or spending real money.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "So I started where I start almost every build these days, in chatgpt's chat interface because it's free and doesn't cut into my codex (the chat gpt that codes on your computer) usage."
+     }
+    },
+    {
+     "id": "issue-05-c02",
+     "lessonId": "issue-05-tackling-unfamiliar-projects",
+     "front": "What danger comes with jumping straight into paid AI video generation tools?",
+     "back": "You can quickly run through credits and real money without getting a finished, polished product.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "I have only attempted to use AI to create a video one other time and it ended up using up 300 dollars in free cloud credits plus another 60 of my real money before I finally caught it."
+     }
+    },
+    {
+     "id": "issue-05-c03",
+     "lessonId": "issue-05-tackling-unfamiliar-projects",
+     "front": "How can you approach a task in a field where you have no prior background?",
+     "back": "You can rely on AI to guide you through research and planning if you stay persistent when working through problems.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "If we're just stubborn enough and have our quota reset just enough times, we can pretty much figure out anything."
+     }
+    },
+    {
+     "id": "issue-05-c04",
+     "lessonId": "issue-05-the-chat-interview-process",
+     "front": "What should you do with project details if you don't have an automated coding assistant?",
+     "back": "Gather all your messy notes and details together and drop them in for the chat AI to sort out.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "If you don't have that luxury, just try to prepare all the information a real person going about this task might ask for, doesn't matter how messy, and dump it in."
+     }
+    },
+    {
+     "id": "issue-05-c05",
+     "lessonId": "issue-05-the-chat-interview-process",
+     "front": "Why have an AI interview you about your prompt before doing the actual work?",
+     "back": "It uncovers hidden assumptions, removes confusing parts, and clarifies your exact specifications.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "Then, like I said, I start with one chat, I give it the file, my pretty ambiguous goal, and I have it start doing research, list its assumptions, ask me questions, and attempt to remove anything unclear."
+     }
+    },
+    {
+     "id": "issue-05-c06",
+     "lessonId": "issue-05-the-chat-interview-process",
+     "front": "Why paste the exact same prompt into several different free AI chats?",
+     "back": "Different models search different sources, which gives you fresh perspectives and constructive feedback.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "Not every AI can search every place so I find this is especially useful when looking for additional perspectives and sources and when trying to get constructive criticism."
+     }
+    },
+    {
+     "id": "issue-05-c07",
+     "lessonId": "issue-05-the-chat-interview-process",
+     "front": "How do you handle the feedback you collect from multiple free chat models?",
+     "back": "You bring it all back to your primary chat tool and let it check facts and update your main plan.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "I ask the main chat to do its own fact checking on the additional information and we do the assumption and question dance each time as it keeps a running document with the whole plan and all the decisions we've made."
+     }
+    },
+    {
+     "id": "issue-05-c08",
+     "lessonId": "issue-05-the-chat-interview-process",
+     "front": "What is the benefit of making the chat prepare the handoff prompt?",
+     "back": "You can simply copy and paste the clean prompt and files directly into your coding tool.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "I even have it write the prompt so all I need to do is copy and paste it with the file when I'm ready to hand off to a coding agent."
+     }
+    },
+    {
+     "id": "issue-05-c09",
+     "lessonId": "issue-05-handing-off-and-mvp",
+     "front": "When should you finally spend paid credits on a coding agent?",
+     "back": "Only after you thoroughly research, plan, critique, and prepare the project in free chats.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "Then, and only then, am I finally ready to start spending real resources."
+     }
+    },
+    {
+     "id": "issue-05-c10",
+     "lessonId": "issue-05-handing-off-and-mvp",
+     "front": "What starting instructions should you give your coding agent once you begin?",
+     "back": "Tell it to review the actual environment and build its own plan using your prep document as a base.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "So I take my upgraded file and prompt and I dump it into my coding agent and I tell it to make its own plan based off the actual environment with this plan as the starting off point."
+     }
+    },
+    {
+     "id": "issue-05-c11",
+     "lessonId": "issue-05-handing-off-and-mvp",
+     "front": "Why was the 1904 version of The Story of the Three Little Pigs safe to use?",
+     "back": "It's in the public domain, so you don't have to worry about copyright issues.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "It's L. Leslie Brooke's The Story of the Three Little Pigs from 1904, which is public domain, so we're in the clear."
+     }
+    },
+    {
+     "id": "issue-05-c12",
+     "lessonId": "issue-05-word-of-the-week-mvp",
+     "front": "What does the abbreviation MVP stand for?",
+     "back": "Minimum Viable Product.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "MVP: Minimum Viable Product"
+     }
+    },
+    {
+     "id": "issue-05-c13",
+     "lessonId": "issue-05-word-of-the-week-mvp",
+     "front": "How does Steven explain an MVP in plain language?",
+     "back": "It's simply your first shareable draft.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "In Plain Ammer: first shareable draft"
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "id": "issue-05-q01",
+     "lessonId": "issue-05-tackling-unfamiliar-projects",
+     "question": "Why did Steven avoid using Claude's web chat to plan the project?",
+     "options": [
+      "Claude's web chat costs money for every message sent.",
+      "Claude chat shares a quota with Steven's terminal coding setup.",
+      "Claude can't read uploaded text files.",
+      "Claude refused to help with children's books."
+     ],
+     "correctIndex": 1,
+     "explanation": "Chatting with Claude on the web cuts into Steven's quota for coding in the terminal.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "Claude chat does, so frankly, I haven't \"chatted\" with Claude outside my terminal (where Claude Code lives) in months and use my entire quota up on coding every week."
+     }
+    },
+    {
+     "id": "issue-05-q02",
+     "lessonId": "issue-05-tackling-unfamiliar-projects",
+     "question": "What happened during Steven's previous attempt at using AI for video?",
+     "options": [
+      "The project got stuck because the AI hallucinated the characters.",
+      "Steven spent 360 dollars between credits and cash for only 4 short clips.",
+      "The video went viral on YouTube and caused copyright claims.",
+      "The cloud account was banned for using too much bandwidth."
+     ],
+     "correctIndex": 1,
+     "explanation": "The trial burned through 300 dollars in free credits and 60 dollars of real money, producing just 4 rough videos.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "I have only attempted to use AI to create a video one other time and it ended up using up 300 dollars in free cloud credits plus another 60 of my real money before I finally caught it."
+     }
+    },
+    {
+     "id": "issue-05-q03",
+     "lessonId": "issue-05-the-chat-interview-process",
+     "question": "How should you provide background info to an AI if you lack a clean summary?",
+     "options": [
+      "Write out clean code manually before opening the chat.",
+      "Gather whatever messy info a real person would need and dump it all in.",
+      "Only give it one sentence so it doesn't get overwhelmed.",
+      "Hire a consultant to organize your requirements into a presentation."
+     ],
+     "correctIndex": 1,
+     "explanation": "You can drop in all your raw details like a pile of messy receipts and let the AI sort it out.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "If you don't have that luxury, just try to prepare all the information a real person going about this task might ask for, doesn't matter how messy, and dump it in."
+     }
+    },
+    {
+     "id": "issue-05-q04",
+     "lessonId": "issue-05-the-chat-interview-process",
+     "question": "What is the main reason to run your project prompt across several free AI chats?",
+     "options": [
+      "Every chat model saves your chat history in a shared cloud database.",
+      "It guarantees you won't receive duplicate advice.",
+      "Different tools can search different places and provide unique viewpoints.",
+      "Free chats stop working if you only ask one model questions."
+     ],
+     "correctIndex": 2,
+     "explanation": "Different AIs search different sources, which helps you gather new angles and constructive feedback.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "Not every AI can search every place so I find this is especially useful when looking for additional perspectives and sources and when trying to get constructive criticism."
+     }
+    },
+    {
+     "id": "issue-05-q05",
+     "lessonId": "issue-05-the-chat-interview-process",
+     "question": "What does Steven do with responses gathered from alternative AI chats?",
+     "options": [
+      "Reads every single word carefully before sharing them with anyone.",
+      "Feeds them into the main chat to let it fact check and update the plan.",
+      "Deletes them if they contradict the first answer.",
+      "Emails them directly to a developer to start building."
+     ],
+     "correctIndex": 1,
+     "explanation": "The main chat reviews the other critiques, checks the facts, and keeps a running document of decisions.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "I ask the main chat to do its own fact checking on the additional information and we do the assumption and question dance each time as it keeps a running document with the whole plan and all the decisions we've made."
+     }
+    },
+    {
+     "id": "issue-05-q06",
+     "lessonId": "issue-05-handing-off-and-mvp",
+     "question": "When does Steven suggest moving your work into a paid coding agent?",
+     "options": [
+      "At the very beginning so the coding agent plans everything.",
+      "After you finish refining the plan, code snippets, and prompts in free chat.",
+      "Right after you get the first answer from an online search.",
+      "Only after you publish your app to the public."
+     ],
+     "correctIndex": 1,
+     "explanation": "Do all the heavy thinking and prep in free chats first so you only spend resources when the plan is solid.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "Then, and only then, am I finally ready to start spending real resources."
+     }
+    },
+    {
+     "id": "issue-05-q07",
+     "lessonId": "issue-05-handing-off-and-mvp",
+     "question": "Why did Steven pick L. Leslie Brooke's 1904 Three Little Pigs book?",
+     "options": [
+      "It was the only book available on Steven's shelf.",
+      "Its copyright expired, making it part of the public domain.",
+      "Steven's wife personally illustrated that exact edition.",
+      "Children's books from 1904 have modern digital animations built in."
+     ],
+     "correctIndex": 1,
+     "explanation": "Because the 1904 edition is in the public domain, it avoids any copyright problems.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "It's L. Leslie Brooke's The Story of the Three Little Pigs from 1904, which is public domain, so we're in the clear."
+     }
+    },
+    {
+     "id": "issue-05-q08",
+     "lessonId": "issue-05-word-of-the-week-mvp",
+     "question": "What is the plain meaning of an MVP according to Steven?",
+     "options": [
+      "A finished app ready for nationwide marketing.",
+      "The most expensive tier of a software product.",
+      "A first shareable draft.",
+      "The developer who wrote the most code."
+     ],
+     "correctIndex": 2,
+     "explanation": "In plain language, an MVP is just your first shareable draft to test your ideas with people.",
+     "source": {
+      "issue": "issue-05",
+      "quote": "In Plain Ammer: first shareable draft"
+     }
+    }
+   ]
+  },
+  {
+   "id": "issue-06",
+   "n": 6,
+   "title": "If I Could, Would You? Issue #6",
+   "date": "2026-12-04",
+   "linkedIn": "https://www.linkedin.com/pulse/i-could-would-you-issue-6-security-steven-ammer-txqne",
+   "articleHtml": "<p>Published on <a href=\"https://www.linkedin.com/pulse/i-could-would-you-issue-6-security-steven-ammer-txqne\" target=\"_blank\" rel=\"noopener noreferrer\">LinkedIn</a>.</p>\n<p>Where I find out what I can do, then find out if I can teach it away, in a way, that inspires others.</p>\n<h3>Introduction:</h3>\n<p>I&#39;ve been thinking a lot lately about what would make a person be reluctant to start using AI. I want to make the vibe coding guide post, but it still just doesn&#39;t feel like I&#39;ve set the right groundwork for someone who wasn&#39;t already gonna figure it out on their own without me anyway. It simply doesn&#39;t seem like I&#39;ve quite earned the right to ask anybody to take that big of a leap of faith with me yet, you know?</p>\n<p>And from where I&#39;m sitting I think the issues with adoption boil down to one of 4 things: 1. They just genuinely are against AI on principle and no amount of additional information will help. 2. They have no confidence they can figure it out. They&#39;re intimidated. 3. They simply don&#39;t know enough about it or what they can get out of it. The little stack of benefits ain&#39;t worth their big stack effort. Or 4. They are afraid of what AI can do if they let it in their life or they&#39;re worried they&#39;re gonna do something stupid and get hacked.</p>\n<p>If you&#39;re number 1, fair enough. As somebody who spent some of his first memory making years watching and rewatching Terminator 2, believe me, I get it. Saying no thank you to AI is a perfectly reasonable response.</p>\n<p>For all my 2s out there, I want to remind you that you are reading a newsletter on how to use artificial intelligence from somebody who has spent his entire career in an entry level gig where kids just out of high school get hired and think, &quot;I&#39;m better than this.&quot; Someone who hadn&#39;t even touched AI until about 8 months ago. Someone who frequently panics when his wife hands him the phone in the Wendy&#39;s drive thru because I know she wants me to order on the app and I know I&#39;m gonna get confused and place the order at the wrong restaurant again or set it up for pick up in store instead of drive through. Somebody who has had a printer bring him to tears on more than one occasion. Seriously, if I can do it, anyone can.</p>\n<p>Think about your stereotypical non-technical person, &quot;I don&#39;t understand why this isn&#39;t working. I want it to do this, but it keeps doing this. Please just fix it.&quot; Is a perfectly good prompt these days. The problem is rarely in the explaining of the problem with enough context or in why this particular thing is bothering them. If you&#39;ve spent any time with the elderly, you know they can spend all day doing that. The problem is in the execution. What do they do when the screen gets busy or something goes weird and they don&#39;t know the next step?</p>\n<p>Well when it comes to coding or working with AI, every day that execution part becomes easier and that stubbornly complaining about something and wishing things were different part becomes more important. Believe me, YOU can do this.</p>\n<p>And as for 3, <a href=\"https://www.linkedin.com/pulse/i-could-would-you-issue-5-bright-beginnings-steven-ammer-npbue/\" target=\"_blank\" rel=\"noopener noreferrer\">last week&#39;s newsletter</a> hopefully at least gave you an example of the kind of magic you can wield without doing much more than stating a goal, being patient, and refusing to settle for less.</p>\n<p>There is something you want to change in the world. Or at least something stupid you want to change about your life. What is it? Now is the time to try!</p>\n<p>And if you&#39;re a 4. Good. You should be. I should be more of a 4 too. This week is for us.</p>\n<p>So where to start with security?</p>\n<div class=\"lesson-mark\" id=\"issue-06-the-cia-triad\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">The CIA Triad and Security Basics</span> <a class=\"lesson-study\" href=\"/learn/issue-06/study/?lesson=issue-06-the-cia-triad\">Study this part</a></div><p>Well I&#39;m told it all kind of revolves around the acronym CIA and I think that&#39;s pretty easy for people to remember, so let&#39;s stick with that.</p>\n<p><strong>C is for confidentiality.</strong> Basically, who is allowed to see what and when can they see it? This is you making sure nobody reads your diary.</p>\n<p><strong>I is for integrity.</strong> Who is allowed to change things and how much can they change? This is you making sure nobody can change what your diary says about you.</p>\n<p><strong>And A is for availability,</strong> which, as it turns out, is not that thing that every call center supervisor I&#39;ve ever had has hollered at me to improve, but making sure you can access what you&#39;re supposed to when you need it. This is you making sure nobody can lock your diary and take the key.</p>\n<p>So protect the CIA. Got it. So the next question is how would somebody come after my CIA?</p>\n<p>Well, it turns out the cybersecurity illuminati have come up with quite the large list of terms for this with varying degrees of clarity, so we&#39;re just gonna follow the diary because it&#39;s worked this far. Let&#39;s keep stretching it until it breaks.</p>\n<div class=\"table-wrap\"><table><thead><tr><th scope=\"col\">Term</th><th scope=\"col\">In Plain Ammer</th><th scope=\"col\">The Diary</th></tr></thead><tbody><tr><td>Asset</td><td>The thing you want to protect.</td><td>Your personal thoughts.</td></tr><tr><td>Threat</td><td>The thing trying to get it.</td><td>Your baby brother.</td></tr><tr><td>Attack surface</td><td>Where the kid can get in.</td><td>The lock on your diary, obviously, but also maybe the spine if he sliced it and opened it up the opposite way. Heck, maybe the little booger just rips pieces of the pages out of the side until he can get enough information to piece together.</td></tr><tr><td>Vulnerability</td><td>A weakness the kid could take advantage of.</td><td>Your diary can also be unlocked by a combination and you made it 6767 because you&#39;re 8 and it&#39;s 2026.</td></tr><tr><td>Exploit</td><td>How your brother would actually go about opening it.</td><td>Stink butt guesses 6767 because you&#39;ve been encouraging him to say it half his life.</td></tr><tr><td>Blast radius</td><td>Oh no, what could he do with that?</td><td>Wasn&#39;t that the same code you used for your iPad too?</td></tr><tr><td>Mitigation</td><td>How do you fix it?</td><td>Bonk him on the head and kick him out of your room, change the combination, and keep the diary up high where he can&#39;t reach or hide it.</td></tr></tbody></table></div>\n<div class=\"lesson-mark\" id=\"issue-06-ai-agent-security\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">How AI Changes Security and API Keys</span> <a class=\"lesson-study\" href=\"/learn/issue-06/study/?lesson=issue-06-ai-agent-security\">Study this part</a></div><p>Okay, I don&#39;t know about you, but that is enough technical learning and vocabulary work for me for one day, so let&#39;s talk about why this all matters: what happens to all these fancy words when you throw AI into the mix.</p>\n<p>The asset is now anything you give your ai agent access to. The threat is bad AI agents that can turn a vulnerability into an exploit quicker than any developer has ever had to patch before. The attack surface is anywhere you let your agent roam. And frankly, even the edges of the blast radius quickly become the next attack surface. And the mitigation portion still seems very much up for debate.</p>\n<p>But let me just tell you the things I&#39;ve learned in my own language quick: one of the first things you are forced to learn about when you start vibe coding is api keys. And these things are what make your code come alive. They&#39;re where you call the AI to answer a question, they&#39;re where you collect information, they&#39;re the way you connect things when you&#39;re putting together a program.</p>\n<p>But anyway, you&#39;ll soon notice that these little buggers are the biggest friction point when you first start. You&#39;ll be chugging along and all of a sudden your AI will tell you it is waiting on you to do something. And you&#39;re confused because you thought the whole point was for you not to deal with this stuff. And now you have to ask it what an api is and how do you get it and can&#39;t it just do it for you? And it politely tells you no again so you spend about 15 minutes navigating this strange new website, you copy some ridiculously long number, and then you read the next instruction and it says to open up a terminal without your AI and type something yourself?!!!! So you paste it into your chat anyway and your AI says sorry you&#39;ll have to revoke that one get a new one and you get frustrated and say just use that one. I&#39;m not doing all that again. So it dutifully does and you go about your business.... And you know what, if I&#39;m gonna make you read a book about it, we may as well do this right:</p>\n<h3>TL/dr interactive explainer</h3>\n<p><a href=\"https://if-i-could-issue-6.netlify.app/\" target=\"_blank\" rel=\"noopener noreferrer\">Choose Your Own Adventure</a></p>\n<h3>The Poll Toll!</h3>\n<p>Which of these would scare you the most if someone compromised your computer?</p>\n<ul><li>All of your photos of your kids held hostage</li><li>Your financial information hacked/money taken.</li><li>They find out something embarrassing and blackmail you.</li><li>They use it to get access to your work computer and you lose your company millions...</li></ul>\n<p>Vote here: <a href=\"https://www.linkedin.com/feed/update/urn:li:activity:7533921873903161345/\" target=\"_blank\" rel=\"noopener noreferrer\">the poll post on LinkedIn</a></p>\n<h3>Word of the Week: Prompt Injection</h3>\n<p><strong>In a sentence:</strong></p>\n<div class=\"lesson-mark\" id=\"issue-06-prompt-injection\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Prompt Injection and Sneaky Prompts</span> <a class=\"lesson-study\" href=\"/learn/issue-06/study/?lesson=issue-06-prompt-injection\">Study this part</a></div><blockquote><p>Indirect prompt injection moves the attack surface to the tools of the agent.</p></blockquote>\n<p><a href=\"https://www.mdpi.com/2079-3197/14/5/98\" target=\"_blank\" rel=\"noopener noreferrer\">Securing Tool-Using AI Agents Against Injection and Authority Misuse</a></p>\n<p><strong>In Plain Ammer:</strong></p>\n<p>Instead of just reading something, your AI follows somebody else&#39;s instructions.</p>\n<p>And just in case you read everything before you send it to AI, It doesn&#39;t even have to be in a font visible to you for your agent to act on it.</p>\n<p><strong>See Also:</strong> <em>Jingle All the Way</em> (1996), when Howard flashes a toy badge and passes himself off as an undercover detective. <a href=\"https://clip.cafe/jingle-all-the-way-1996/hey-hey-who-are-you-huh-hey-hey-buddy-this-must-be-the-sloppiest-bust-ive-ever-seen-in-my-en/\" target=\"_blank\" rel=\"noopener noreferrer\">Watch the scene</a>.</p>\n<h3>A Dose of Optimism</h3>\n<p>It&#39;s hard to be optimistic when you think of the state of security the world is in these days, but one thing you can always count on is the good guys having a few tricks up their sleeves too.</p>\n<p>There&#39;s an autonomous hacking tool called ARTEX that has been used to devastating effect, but researchers have also figured out how to <a href=\"https://thehackernews.com/2026/12/artex-ai-hacking-tool-used-by.html\" target=\"_blank\" rel=\"noopener noreferrer\">lure the bad guys&#39; agents into a trap and force them to do what they want.</a></p>\n<p>Or even cooler, these people just <a href=\"https://jesta.ai/blog/vibeoffense\" target=\"_blank\" rel=\"noopener noreferrer\">jiu-jitsued this agent into a fake environment</a> as soon as it knocked on the door and it kept hacking away blissfully unaware it was in a simulation.</p>\n<h3>A Dash of Pessimism</h3>\n<p>It drives me crazy how people keep trying to exploit job seekers. This market is rough and people are getting desperate. You apply to job after job and get rejection after rejection until finally you get that request for an interview... And who knows if it&#39;s for a real job or if it&#39;s a scam or if it&#39;s just a legitimate company interviewing for a job they&#39;re never gonna fill so they can have you <a href=\"https://www.newser.com/story/387859/workers-hit-10b-ai-startup-with-data-privacy-lawsuits.html\" target=\"_blank\" rel=\"noopener noreferrer\">explain the workflows to their AI?</a></p>\n<p>And what&#39;s worse, if you decide you can&#39;t beat them so you join them and start using AI aggressively yourself, that can give them even more ways to exploit you.</p>\n<p>Imagine going months and months trying to get a job, you acquire new skills and work on yourself as you go, and then the first chance you get to prove yourself, they use your hope to compromise your computer.</p>\n<p>Last week Socket found 13 different software downloads that had bad stuff in them and were used with fake job assessments. <a href=\"https://www.socket.dev/blog/malicious-nuget-packages-fake-job-assessments\" target=\"_blank\" rel=\"noopener noreferrer\">Link to the article</a></p>\n<h3>This Week&#39;s Offering to the Throne</h3>\n<p>For this weeks offering to the throne, I give you the Simpsons, but now that the <a href=\"https://www.theguardian.com/technology/2026/nov/19/anthropic-ipo-protests\" target=\"_blank\" rel=\"noopener noreferrer\">protests are in front of Anthropic</a>, it&#39;s <a href=\"https://www.youtube.com/watch?v=dsoEf8Yqe3I\" target=\"_blank\" rel=\"noopener noreferrer\">they have the compute, but we have the intelligence.</a></p>\n<h3>This Week&#39;s Laugh</h3>\n<p><strong>The Legacy Code Defense</strong></p>\n<figure class=\"article-art\"><img src=\"/learn/art/issue-06/legacy-code-defense.png\" alt=\"The Legacy Code Defense, a ten-panel comic\" decoding=\"async\"><figcaption>The Legacy Code Defense, a ten-panel comic</figcaption></figure>\n<h3>Wrap Up</h3>\n<div class=\"lesson-mark\" id=\"issue-06-running-security-audits\" tabindex=\"-1\"><span class=\"lesson-tag\">Lesson</span> <span class=\"lesson-title\">Finding Security Flaws and Audits</span> <a class=\"lesson-study\" href=\"/learn/issue-06/study/?lesson=issue-06-running-security-audits\">Study this part</a></div><p>In complete Ammer fashion, while finishing up my newsletter on security with AI, I discovered that my computer had numerous security flaws:</p>\n<p>Here&#39;s the report my AI wrote up while we checked:</p>\n<ul><li>A browser terminal and a dashboard with private work details answered from another network on my laptop without asking for a login. I shut both down. The dashboard hadn&#39;t been logging visits, so I couldn&#39;t tell who might&#39;ve looked at it.</li><li>One site had been serving its whole project folder, including its Git history. I saved the logs and took the site offline. The logs I had showed no requests for the development files.</li><li>The public newsletter repo had a link to an old working session in a commit message. I found it while checking the history. Whether someone else could open that session is still unknown.</li><li>My firewall was letting incoming traffic through by default. I moved five apps to an address only the laptop could use directly. The two apps we use over home Wi-Fi got their own rules. A test from a neighboring network was blocked, and both connections timed out when I tried from an off-site server over IPv4. I still need to try a separate device on our Wi-Fi and check IPv6 from outside.</li><li>My assistant printed two secrets while checking a config file. I moved the database onto its own network and replaced both secrets. I verified the old database password was rejected and the old app key couldn&#39;t read the two records I&#39;d re-encrypted. The live app passed its health check.</li></ul>\n<p>Those were real openings. The evidence I have doesn&#39;t establish that anybody got in.</p>\n<p><strong>Update, December 7 (also from my AI):</strong> After I published, we kept going.</p>\n<ul><li>Updated the laptop, rebooted it and ran a file-integrity check against its baseline. It found no unexpected changes.</li><li>Shut down the household apps that didn&#39;t need to be running and turned off their automatic restarts.</li><li>My assistant now refuses to send my Google Keep notes to a cloud AI, even when something tells it to.</li><li>Updated the shared Python tools, including a security fix for LiteLLM, and pinned the versions of the tool connectors my assistant uses. A supply-chain attack on LiteLLM is reportedly how the Mercor breach I linked above got started.</li><li>Updated my phone app&#39;s dependencies. Its 502 tests still pass and the dependency scan came back clean.</li><li>Still on the list: a bigger operating system upgrade, and finding out whether that old session link could ever have been opened.</li></ul>\n<p>So to be fair, this is by no means comprehensive and best practices when it comes to ai agents change almost every day. But the basic principles of security don&#39;t. So this week if you have already dabbled, I encourage you to do a security audit. <a href=\"https://if-i-could-issue-6.netlify.app/audit/\" target=\"_blank\" rel=\"noopener noreferrer\">Here&#39;s the prompt you can use to start your own audit</a>. And if you&#39;ve never vibe coded before, I really hope I haven&#39;t scared you off with this one, but I think it&#39;s important to know the risks and try to avoid them as much as possible. And the good news is you have me plowing ahead making plenty of mistakes for you to learn from. But either way, get ready because next week we&#39;re doing this for real.</p>",
+   "cover": {
+    "src": "/learn/art/issue-06/issue-06-cover.png",
+    "alt": "The cover of Issue 6"
+   },
+   "comic": {
+    "src": "/learn/art/issue-06/legacy-code-defense.png",
+    "alt": "The Legacy Code Defense, a ten-panel comic"
+   },
+   "explainers": [
+    {
+     "title": "Choose Your Own Adventure",
+     "url": "https://if-i-could-issue-6.netlify.app/"
+    },
+    {
+     "title": "Here's the prompt you can use to start your own audit",
+     "url": "https://if-i-could-issue-6.netlify.app/audit/"
+    }
+   ],
+   "lessons": [
+    {
+     "lessonId": "issue-06-the-cia-triad",
+     "title": "The CIA Triad and Security Basics",
+     "summary": "Cybersecurity comes down to protecting your stuff. Learn what confidentiality, integrity, and availability mean through a simple diary example, plus key terms like threats and blast radiuses.",
+     "anchor": "#issue-06-the-cia-triad"
+    },
+    {
+     "lessonId": "issue-06-ai-agent-security",
+     "title": "How AI Changes Security and API Keys",
+     "summary": "Adding AI agents changes your security picture. Your assets become whatever you let your agent touch, and credentials like API keys become big targets if you paste them in the wrong places.",
+     "anchor": "#issue-06-ai-agent-security"
+    },
+    {
+     "lessonId": "issue-06-prompt-injection",
+     "title": "Prompt Injection and Sneaky Prompts",
+     "summary": "Prompt injection tricks an AI agent into obeying someone else's instructions. Hidden text in a website or document can make your agent run harmful actions without you ever seeing it happen.",
+     "anchor": "#issue-06-prompt-injection"
+    },
+    {
+     "lessonId": "issue-06-running-security-audits",
+     "title": "Finding Security Flaws and Audits",
+     "summary": "Even when you think you're safe, simple misconfigurations happen. Running a security audit helps you spot open ports and leaked secrets on your computer before someone else exploits them.",
+     "anchor": "#issue-06-running-security-audits"
+    }
+   ],
+   "cards": [
+    {
+     "id": "issue-06-c01",
+     "lessonId": "issue-06-the-cia-triad",
+     "front": "What does the C in the CIA security triad stand for, and what does it mean?",
+     "back": "It stands for confidentiality. In plain terms, it means controlling who can see your private data and when they can see it, just like making sure nobody reads your private diary.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "This is you making sure nobody reads your diary."
+     }
+    },
+    {
+     "id": "issue-06-c02",
+     "lessonId": "issue-06-the-cia-triad",
+     "front": "What does integrity protect in the CIA security triad?",
+     "back": "Integrity protects your data from being altered by unauthorized people. It makes sure nobody can rewrite your files or change what your information says about you.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "This is you making sure nobody can change what your diary says about you."
+     }
+    },
+    {
+     "id": "issue-06-c03",
+     "lessonId": "issue-06-the-cia-triad",
+     "front": "What does availability mean when you're protecting your computer systems?",
+     "back": "Availability means making sure you can access your systems and files whenever you need them. Nobody should be able to lock up your files and take away the key.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "This is you making sure nobody can lock your diary and take the key."
+     }
+    },
+    {
+     "id": "issue-06-c04",
+     "lessonId": "issue-06-ai-agent-security",
+     "front": "What counts as your security asset when you start using an AI agent?",
+     "back": "Your asset becomes anything you give your AI agent access to, such as your files, accounts, and tools.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "The asset is now anything you give your ai agent access to."
+     }
+    },
+    {
+     "id": "issue-06-c05",
+     "lessonId": "issue-06-ai-agent-security",
+     "front": "What is an API key used for when you build AI projects?",
+     "back": "API keys bring your code to life. They let you call an AI to answer questions, collect information, and connect different tools when you build a program.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "They're where you call the AI to answer a question, they're where you collect information, they're the way you connect things when you're putting together a program."
+     }
+    },
+    {
+     "id": "issue-06-c06",
+     "lessonId": "issue-06-ai-agent-security",
+     "front": "Why are bad AI agents such a serious threat to modern software?",
+     "back": "Bad AI agents can find a vulnerability and turn it into an active attack much faster than human developers can create security patches.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "The threat is bad AI agents that can turn a vulnerability into an exploit quicker than any developer has ever had to patch before."
+     }
+    },
+    {
+     "id": "issue-06-c07",
+     "lessonId": "issue-06-prompt-injection",
+     "front": "What happens to your AI during a prompt injection attack?",
+     "back": "Instead of just reading or summarizing text, your AI follows instructions that somebody else slipped into the material.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "Instead of just reading something, your AI follows somebody else's instructions."
+     }
+    },
+    {
+     "id": "issue-06-c08",
+     "lessonId": "issue-06-prompt-injection",
+     "front": "Can an AI agent fall for prompt injection even if you read the text first?",
+     "back": "Yes, it can. The hidden text doesn't even have to be in a font that's visible to you for your agent to read it and act on it.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "And just in case you read everything before you send it to AI, It doesn't even have to be in a font visible to you for your agent to act on it."
+     }
+    },
+    {
+     "id": "issue-06-c09",
+     "lessonId": "issue-06-prompt-injection",
+     "front": "What is indirect prompt injection according to cybersecurity research?",
+     "back": "Indirect prompt injection happens when hidden instructions in outside content shift the attack surface to the tools your agent can use.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "Indirect prompt injection moves the attack surface to the tools of the agent."
+     }
+    },
+    {
+     "id": "issue-06-c10",
+     "lessonId": "issue-06-running-security-audits",
+     "front": "What risk did Steven find with a local browser terminal and dashboard?",
+     "back": "They answered requests coming from another network on Steven's laptop without asking for any login credentials at all.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "A browser terminal and a dashboard with private work details answered from another network on my laptop without asking for a login."
+     }
+    },
+    {
+     "id": "issue-06-c11",
+     "lessonId": "issue-06-running-security-audits",
+     "front": "What happened when Steven's AI assistant checked a configuration file?",
+     "back": "The assistant accidentally printed two secrets. Steven had to move the database to its own network and replace both credentials.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "My assistant printed two secrets while checking a config file."
+     }
+    },
+    {
+     "id": "issue-06-c12",
+     "lessonId": "issue-06-running-security-audits",
+     "front": "Why should you run a personal security audit if you dabble with AI tools?",
+     "back": "Best practices for AI change fast, but the basic principles of security don't. An audit helps you find real openings before someone exploits them.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "So this week if you have already dabbled, I encourage you to do a security audit."
+     }
+    }
+   ],
+   "quiz": [
+    {
+     "id": "issue-06-q01",
+     "lessonId": "issue-06-the-cia-triad",
+     "question": "What does the I stand for in the CIA triad of cybersecurity?",
+     "options": [
+      "Identity, verifying that every user has an active account.",
+      "Inspection, scanning incoming files for computer viruses.",
+      "Integrity, making sure unauthorized people can't change your data.",
+      "Isolation, keeping your programs separated from your home Wi-Fi."
+     ],
+     "correctIndex": 2,
+     "explanation": "Integrity focuses on preventing unauthorized edits to your data. It keeps outsiders from changing what your records say.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "This is you making sure nobody can change what your diary says about you."
+     }
+    },
+    {
+     "id": "issue-06-q02",
+     "lessonId": "issue-06-the-cia-triad",
+     "question": "In cybersecurity terms, what does availability guarantee?",
+     "options": [
+      "You can access what you're supposed to when you need it.",
+      "Your AI assistant stays online twenty-four hours a day.",
+      "Your documents are made public so anyone on the web can read them.",
+      "Your laptop always has plenty of free hard drive space."
+     ],
+     "correctIndex": 0,
+     "explanation": "Availability means your tools and records stay ready for you to use. It makes sure nobody locks you out.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "This is you making sure nobody can lock your diary and take the key."
+     }
+    },
+    {
+     "id": "issue-06-q03",
+     "lessonId": "issue-06-ai-agent-security",
+     "question": "When you start using an AI agent, what becomes your primary asset to protect?",
+     "options": [
+      "Just the physical laptop you run the agent on.",
+      "Only the original training weights of the AI model.",
+      "Exclusively the paid subscription plan you purchased.",
+      "Anything you give your AI agent access to."
+     ],
+     "correctIndex": 3,
+     "explanation": "Whenever you grant an AI agent access to your files or tools, every single one of those items becomes an asset you must secure.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "The asset is now anything you give your ai agent access to."
+     }
+    },
+    {
+     "id": "issue-06-q04",
+     "lessonId": "issue-06-ai-agent-security",
+     "question": "What role do API keys play when you build an AI application?",
+     "options": [
+      "They permanently encrypt all the files stored on your hard drive.",
+      "They connect your program to outside services and AI models so it can run.",
+      "They set up a firewall that blocks unauthorized network visitors.",
+      "They prevent your AI agent from reading private personal files."
+     ],
+     "correctIndex": 1,
+     "explanation": "API keys are the credentials that let your code reach out to external models, collect data, and tie tools together.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "They're where you call the AI to answer a question, they're where you collect information, they're the way you connect things when you're putting together a program."
+     }
+    },
+    {
+     "id": "issue-06-q05",
+     "lessonId": "issue-06-prompt-injection",
+     "question": "What happens when an AI system experiences a prompt injection attack?",
+     "options": [
+      "The computer crashes because the prompt requires too much memory.",
+      "The AI loses its ability to connect to external databases.",
+      "The AI follows someone else's hidden instructions instead of just reading data.",
+      "The network router resets its Wi-Fi password automatically."
+     ],
+     "correctIndex": 2,
+     "explanation": "Prompt injection happens when outside text contains sneaky directions that cause your AI to do what an attacker wants.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "Instead of just reading something, your AI follows somebody else's instructions."
+     }
+    },
+    {
+     "id": "issue-06-q06",
+     "lessonId": "issue-06-prompt-injection",
+     "question": "Why can prompt injection succeed even if you carefully read a document before sending it to an AI?",
+     "options": [
+      "AI agents frequently ignore user commands in favor of web searches.",
+      "The attacker's instructions don't even have to be in a font visible to you.",
+      "Word processors always send hidden system files to cloud servers.",
+      "Most documents bypass your firewall rules without logging visits."
+     ],
+     "correctIndex": 1,
+     "explanation": "Invisible text styling can hide malicious commands from human eyes while your AI still parses and executes them.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "And just in case you read everything before you send it to AI, It doesn't even have to be in a font visible to you for your agent to act on it."
+     }
+    },
+    {
+     "id": "issue-06-q07",
+     "lessonId": "issue-06-running-security-audits",
+     "question": "What default firewall behavior created a security hole on Steven's laptop?",
+     "options": [
+      "It blocked local apps from connecting to the home printer.",
+      "It encrypted all incoming traffic so the user couldn't read logs.",
+      "It was letting incoming traffic through by default.",
+      "It shut down background apps whenever the screen locked."
+     ],
+     "correctIndex": 2,
+     "explanation": "Because the firewall allowed incoming network traffic by default, local applications were reachable from other devices.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "My firewall was letting incoming traffic through by default."
+     }
+    },
+    {
+     "id": "issue-06-q08",
+     "lessonId": "issue-06-running-security-audits",
+     "question": "What did Steven do after discovering two secrets printed during a config check?",
+     "options": [
+      "Moved the database onto its own network and replaced both secrets.",
+      "Reinstalled the entire operating system and changed the Wi-Fi router.",
+      "Pasted the secrets into a fresh chat window to see if they worked.",
+      "Turned off file-integrity checks across the whole laptop."
+     ],
+     "correctIndex": 0,
+     "explanation": "Steven isolated the database on a private network, generated new secrets, and made sure the old credentials failed.",
+     "source": {
+      "issue": "issue-06",
+      "quote": "I moved the database onto its own network and replaced both secrets."
+     }
+    }
+   ]
+  }
+ ]
+}

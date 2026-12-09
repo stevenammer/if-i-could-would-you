@@ -1,0 +1,209 @@
+{
+  "lessons": [
+    {
+      "slug": "master-context-files",
+      "title": "Build Master Context Files",
+      "summary": "Stop starting from scratch every time you talk to AI. Have your AI interview you to build context files for yourself, your job, and your life.",
+      "anchorQuote": "Now I'm gonna give you the same advice I haven't followed yet: instead of starting from scratch every conversation, or depending on your AI's memory way too much like I do, make yourself context files: on you, your job, and each part of your life."
+    },
+    {
+      "slug": "context-management-tips",
+      "title": "Four Tips for Managing Context",
+      "summary": "Learn four practical habits to keep your AI on track: take summary files into new chats, record rules you care about, check assumptions, and run critical reviews.",
+      "anchorQuote": "Quick context tips to try (Only attempt after you have made the master one."
+    },
+    {
+      "slug": "word-context-engineering",
+      "title": "Word of the Week: Context Engineering",
+      "summary": "Context engineering sounds technical, but it simply means managing what information your AI gets to see and work with during a conversation.",
+      "anchorQuote": "You are pretty safe to just ignore the scary word engineering and replace it with management in your head every time you see it from here on out I think."
+    },
+    {
+      "slug": "context-in-the-real-world",
+      "title": "Context and Safety in the World",
+      "summary": "Context goes beyond words into satellite imagery that tracks Earth patterns, while real security threats show why we must protect access keys and tools.",
+      "anchorQuote": "Imagine if we took all those satellites floating around up there in space and used them to take pictures of the Earth every day."
+    }
+  ],
+  "cards": [
+    {
+      "lesson": "master-context-files",
+      "front": "What should you create instead of starting every chat from scratch?",
+      "back": "Make yourself context files about you, your job, and different parts of your life so your AI always has the right background.",
+      "quote": "Now I'm gonna give you the same advice I haven't followed yet: instead of starting from scratch every conversation, or depending on your AI's memory way too much like I do, make yourself context files: on you, your job, and each part of your life."
+    },
+    {
+      "lesson": "master-context-files",
+      "front": "What is an easy way to build a master context file without writing rules alone?",
+      "back": "Tell your AI what you want to do and let it interview you by asking questions.",
+      "quote": "Now you could start off by trying to tell your AI every rule you have in your head or you can do what ol' Dan told me and tell that genius in your pocket what you're trying to do and have it interview you to create a master context file."
+    },
+    {
+      "lesson": "master-context-files",
+      "front": "How can you answer the interview questions if your fingers get tired?",
+      "back": "You can use the microphone button found in most chat tools and speak your thoughts aloud.",
+      "quote": "If your fingers get tired, press the microphone button almost all chat interfaces have now and talk to it."
+    },
+    {
+      "lesson": "master-context-files",
+      "front": "What tool does the author suggest for turning spoken words into clean text?",
+      "back": "Wispr Flow brings up a button on text boxes and cleans up your spoken ideas so they make sense.",
+      "quote": "And I can't say I personally use it very often because nothing seems to come out of my head the way I intend it when I'm actually speaking aloud, but for most people Wispr Flow is a complete game changer."
+    },
+    {
+      "lesson": "context-management-tips",
+      "front": "What should you carry into new chats instead of keeping one giant conversation going forever?",
+      "back": "Get a summary file at the end of each conversation to bring into the next chat, and start fresh chats regularly.",
+      "quote": "Get a file at the end of every conversation to bring to the next one and start new chats regularly."
+    },
+    {
+      "lesson": "context-management-tips",
+      "front": "What should you do when the AI does something you dislike?",
+      "back": "Tell it to stop, save the preference to memory, and update your master context file with that new rule.",
+      "quote": "Every time it does something you hate, like an em dash or not searching before answering, tell it to knock it the heck off, commit it to memory if you want, and have it update your master context file with the new rule."
+    },
+    {
+      "lesson": "context-management-tips",
+      "front": "How can you make sure an AI is not guessing your intent before it starts work?",
+      "back": "Ask it to list all of its assumptions first, and let it ask you questions until it has the right details.",
+      "quote": "Have it list all its assumptions before proceeding."
+    },
+    {
+      "lesson": "context-management-tips",
+      "front": "Why should you ask your AI to do critical passes on your context file?",
+      "back": "Having the AI review context from different angles helps it fix errors and improve its own guidance.",
+      "quote": "AI will fix a lot of its own context if you let it."
+    },
+    {
+      "lesson": "word-context-engineering",
+      "front": "What does context engineering mean in everyday terms?",
+      "back": "It just means managing the information your AI gets to see and work with.",
+      "quote": "In Plain Ammer: It's just managing the information the AI gets to work with."
+    },
+    {
+      "lesson": "word-context-engineering",
+      "front": "What simpler word can you use whenever you hear context engineering?",
+      "back": "You can replace the word engineering with management.",
+      "quote": "You are pretty safe to just ignore the scary word engineering and replace it with management in your head every time you see it from here on out I think."
+    },
+    {
+      "lesson": "context-in-the-real-world",
+      "front": "How can AI using satellite pictures help on a global scale?",
+      "back": "It can spot Earth patterns to help predict droughts and bring down food costs.",
+      "quote": "One immediate reason this matters is the potential to predict droughts and lower food costs."
+    },
+    {
+      "lesson": "context-in-the-real-world",
+      "front": "What danger was discovered in an infected agent toolkit package?",
+      "back": "Simply booting up Python with that bad package caused it to search for your AI passwords and keys.",
+      "quote": "Simply booting up Python, one of the most common languages for building agents, automatically went looking for the passwords and keys to your AI."
+    }
+  ],
+  "quiz": [
+    {
+      "lesson": "master-context-files",
+      "question": "What is the author's main advice for starting new AI chats?",
+      "options": [
+        "Rely totally on the AI's built-in memory without keeping notes",
+        "Create context files about yourself, your job, and your life",
+        "Start every conversation with a completely blank slate",
+        "Paste your resume into every single prompt you send"
+      ],
+      "correctIndex": 1,
+      "explanation": "The issue urges you to build context files rather than starting empty or relying too much on AI memory.",
+      "quote": "Now I'm gonna give you the same advice I haven't followed yet: instead of starting from scratch every conversation, or depending on your AI's memory way too much like I do, make yourself context files: on you, your job, and each part of your life."
+    },
+    {
+      "lesson": "master-context-files",
+      "question": "What is a simple way to create your first master context file?",
+      "options": [
+        "Ask the AI to interview you so it gathers your info",
+        "Write out every rule by hand in a coding language",
+        "Pay an agency to write an executive summary for you",
+        "Copy another person's master context file word for word"
+      ],
+      "correctIndex": 0,
+      "explanation": "You can just tell the AI what you want and have it ask you interview questions to build the file.",
+      "quote": "Now you could start off by trying to tell your AI every rule you have in your head or you can do what ol' Dan told me and tell that genius in your pocket what you're trying to do and have it interview you to create a master context file."
+    },
+    {
+      "lesson": "master-context-files",
+      "question": "What does the Wispr Flow app help users do when typing feels slow?",
+      "options": [
+        "It generates fake voice recordings for automated cold calls",
+        "It blocks notifications while you are chatting with your AI",
+        "It takes spoken words and cleans them into clear text anywhere",
+        "It searches your local folders for old context files"
+      ],
+      "correctIndex": 2,
+      "explanation": "Wispr Flow lets you speak into any text box and cleans up your rambling into organized text.",
+      "quote": "And when you press that button, you can pretty much sound like Boomhauer and it will somehow grab everything, organize it, and turn it into something that makes sense."
+    },
+    {
+      "lesson": "context-management-tips",
+      "question": "What should you do at the end of an AI conversation before opening a new chat?",
+      "options": [
+        "Clear your browser cache and restart your computer",
+        "Get a file from the conversation to bring to the next one",
+        "Delete the chat so the AI forgets any bad habits",
+        "Email the full transcript to your sales manager"
+      ],
+      "correctIndex": 1,
+      "explanation": "The author suggests grabbing a file at the end of each session to carry your progress into a fresh chat.",
+      "quote": "Get a file at the end of every conversation to bring to the next one and start new chats regularly."
+    },
+    {
+      "lesson": "context-management-tips",
+      "question": "What should you ask the AI to do before it tackles a big task?",
+      "options": [
+        "Predict what the stock market will do tomorrow",
+        "List all of its assumptions before proceeding",
+        "Run an internet speed test on your connection",
+        "Rewrite your prompt into legal language"
+      ],
+      "correctIndex": 1,
+      "explanation": "Asking for its assumptions helps you catch mistakes and supply missing details before it begins.",
+      "quote": "Have it list all its assumptions before proceeding."
+    },
+    {
+      "lesson": "context-management-tips",
+      "question": "Why should you ask your AI to do critical passes on your main context file?",
+      "options": [
+        "AI will fix a lot of its own context if you let it examine both the good and bad",
+        "It guarantees the AI will never misunderstand a prompt in future sessions",
+        "It speeds up the server response time on your account",
+        "It helps you cut the context file down to less than fifty words"
+      ],
+      "correctIndex": 0,
+      "explanation": "Getting critical feedback from multiple angles allows the AI to catch weak spots in your context.",
+      "quote": "AI will fix a lot of its own context if you let it."
+    },
+    {
+      "lesson": "word-context-engineering",
+      "question": "What is the plain meaning of context engineering according to the issue?",
+      "options": [
+        "Designing microchips to run large neural networks faster",
+        "Managing the information the AI gets to work with",
+        "Writing software code using Python frameworks",
+        "Training voice assistants to sound like real people"
+      ],
+      "correctIndex": 1,
+      "explanation": "In plain Ammer, context engineering simply means managing the information provided to the AI.",
+      "quote": "In Plain Ammer: It's just managing the information the AI gets to work with."
+    },
+    {
+      "lesson": "context-in-the-real-world",
+      "question": "What real-world benefit is Rwanda pursuing by pairing satellite imagery with AI?",
+      "options": [
+        "Predicting droughts and lowering food costs",
+        "Tracking internet usage across remote areas",
+        "Monitoring traffic violations on highways",
+        "Detecting software viruses in cloud accounts"
+      ],
+      "correctIndex": 0,
+      "explanation": "Using daily Earth imagery with AI pattern matching helps Rwanda predict droughts and reduce food costs.",
+      "quote": "One immediate reason this matters is the potential to predict droughts and lower food costs."
+    }
+  ],
+  "_label": "Model draft (gemini-3.8-flash, free tier). Checked by scripts/learn-build.mjs; anything not verbatim is dropped."
+}

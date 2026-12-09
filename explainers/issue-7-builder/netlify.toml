@@ -1,0 +1,34 @@
+# Builder site (Netlify site 1). Base directory: explainers/issue-7-builder.
+# Env per deploy context: GIFT_ORIGIN, BUILDER_ORIGIN, WORKER_SECRET, ADMIN_TOKEN, I7_SECRET, TURNSTILE_SECRET,
+# TURNSTILE_SITE_KEY, VERTEX_API_KEY, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION. Deploy previews after the
+# first production deploy: PROVIDER=fake and synthetic data only (preview DB branches copy production).
+[build]
+  command = "node build.mjs"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # CONTRACT v5: file extraction runs in a worker thread (lib/extract-worker.mjs), which esbuild can't see through
+  # new Worker(url), so the worker and the parsers it imports ship as files.
+  included_files = ["lib/**/*.mjs", "node_modules/fflate/**", "node_modules/unpdf/**", "node_modules/parse5/**", "node_modules/entities/**"]
+  external_node_modules = ["unpdf", "fflate", "parse5"]
+
+# The build worker (netlify/functions/build-background.mjs) is a background function: the -background name suffix AND
+# config.background in its source (round 10). Its 15-minute limit covers the 180 s build timeout plus retries.
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Strict-Transport-Security = "max-age=31536000"
+    # Content-Security-Policy (with frame-src GIFT_ORIGIN) comes from dist/_headers, written by build.mjs.
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "private, no-store"
+    X-Robots-Tag = "noindex"

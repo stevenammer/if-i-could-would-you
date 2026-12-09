@@ -1,0 +1,10 @@
+[
+  { "id": "s31", "title": "Birthday Reveal for Maya", "for_whom": "Maya, my sister", "moment": "her birthday", "look": "warm gold and cream",
+    "words_to_include": ["Happy birthday, Maya!"], "out_of_scope": ["sound"],
+    "behaviors": [{ "id": "b1", "when": "they tap the gift box", "then": "the message shows" }, { "id": "b2", "when": "they tap seal it", "then": "the message hides" }] },
+  { "id": "s33", "title": "Catch the Star", "for_whom": "anyone", "moment": "a coffee break", "look": "night sky",
+    "words_to_include": ["Catch the Star"], "out_of_scope": ["saving scores"],
+    "behaviors": [{ "id": "b1", "when": "they tap the star", "then": "the score goes up" }] },
+  { "id": "s35", "title": "Reasons Jar for Ben", "for_whom": "Ben", "moment": "just because", "look": "cozy",
+    "words_to_include": ["Reasons I like you"], "out_of_scope": [] }
+]

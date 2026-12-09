@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="forum">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>My builds</title>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/learn/learn.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+  <header class="top">
+    <p class="masthead"><a href="/learn/">IF I COULD, WOULD YOU?</a></p>
+    <nav class="site-nav" aria-label="Site">
+      <a href="/learn/">Read</a>
+      <a href="/learn/study/">Study</a>
+      <a href="/?start=see">Create</a>
+      <a href="/builds/" aria-current="page">My builds</a>
+    </nav>
+  </header>
+  <main id="main" class="learn" data-builds>
+    <h1 tabindex="-1">My builds</h1>
+    <p>Everything you've made in this browser, newest first. Only you can see this list.</p>
+    <p class="row"><a class="button primary" href="/?start=see&amp;new=1" id="new-build">Start a new build</a></p>
+    <p id="builds-status" role="status">Loading your builds.</p>
+    <p id="builds-error" class="error" role="alert" hidden></p>
+    <ul id="builds" class="build-list" aria-label="Your builds"></ul>
+  </main>
+  <footer class="foot"><p>Your builds live in this browser. Open this page in the same browser to find them.</p></footer>
+  <script type="module" src="/builds/builds.mjs"></script>
+</body>
+</html>

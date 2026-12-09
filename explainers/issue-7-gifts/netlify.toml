@@ -1,0 +1,19 @@
+# Gift site (Netlify site 2, a separate origin; netlify.app is on the Public Suffix List). Base: explainers/issue-7-gifts.
+# It shares code with the builder (esbuild bundles ../issue-7-builder/lib) and reads the builder's database:
+# set NETLIFY_DB_URL to the builder site's database URL. Env: GIFT_ORIGIN, BUILDER_ORIGIN, I7_SECRET (same value as the
+# builder, so preview capabilities verify), NETLIFY_DB_URL.
+[build]
+  command = "npm --prefix ../issue-7-builder ci --omit=dev"
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    X-Robots-Tag = "noindex"
+    Strict-Transport-Security = "max-age=31536000"

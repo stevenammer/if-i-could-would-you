@@ -1,0 +1,215 @@
+{
+  "lessons": [
+    {
+      "slug": "tackling-unfamiliar-projects",
+      "title": "Tackling New Projects with Free AI",
+      "summary": "You don't need expert skills or big budgets to try ambitious AI tasks. Starting with free chat tools lets you explore unfamiliar ideas without burning through cash or paid coding credits.",
+      "anchorQuote": "This week I figured I should do the \"vibe\" coding walkthrough I've teased the previous two weeks, but it occurred to me that it's an awful big ask for an audience that might have no idea what vibe coding even is, let alone why anybody not already interested in programming would want to start."
+    },
+    {
+      "slug": "the-chat-interview-process",
+      "title": "Planning and Brainstorming Across Chats",
+      "summary": "Gather context in a simple dump, let one model interview you on assumptions, and take the prompt to other free models for outside perspectives before spending money on real build agents.",
+      "anchorQuote": "First, I ask for a file from one of my coding agents prepared with all of the relevant context about the business idea, the builds we've already done, the apps and code that could be reusable from my daughter's reading app, and anything else it could think of that I would need to use with my chats to think this through including the actual prompt."
+    },
+    {
+      "slug": "handing-off-and-mvp",
+      "title": "Handing Off Work and Defining Your MVP",
+      "summary": "Once planning is done, let a coding agent work from your blueprint. Focus on delivering a Minimum Viable Product, which is simply your first shareable draft to test out ideas.",
+      "anchorQuote": "Then, and only then, am I finally ready to start spending real resources."
+    },
+    {
+      "slug": "word-of-the-week-mvp",
+      "title": "Word of the Week: MVP",
+      "summary": "MVP stands for Minimum Viable Product. Instead of building something overly complex, it is the quickest, simplest draft that gives you real learning from users.",
+      "anchorQuote": "MVP: Minimum Viable Product"
+    }
+  ],
+  "cards": [
+    {
+      "lesson": "tackling-unfamiliar-projects",
+      "front": "Why start an experimental project in free chat tools instead of paid coding tools?",
+      "back": "Free chat interfaces let you plan and explore without draining valuable coding limits or spending real money.",
+      "quote": "So I started where I start almost every build these days, in chatgpt's chat interface because it's free and doesn't cut into my codex (the chat gpt that codes on your computer) usage."
+    },
+    {
+      "lesson": "tackling-unfamiliar-projects",
+      "front": "What danger comes with jumping straight into paid AI video generation tools?",
+      "back": "You can quickly run through credits and real money without getting a finished, polished product.",
+      "quote": "I have only attempted to use AI to create a video one other time and it ended up using up 300 dollars in free cloud credits plus another 60 of my real money before I finally caught it."
+    },
+    {
+      "lesson": "tackling-unfamiliar-projects",
+      "front": "How can you approach a task in a field where you have no prior background?",
+      "back": "You can rely on AI to guide you through research and planning if you stay persistent when working through problems.",
+      "quote": "If we're just stubborn enough and have our quota reset just enough times, we can pretty much figure out anything."
+    },
+    {
+      "lesson": "the-chat-interview-process",
+      "front": "What should you do with project details if you don't have an automated coding assistant?",
+      "back": "Gather all your messy notes and details together and drop them in for the chat AI to sort out.",
+      "quote": "If you don't have that luxury, just try to prepare all the information a real person going about this task might ask for, doesn't matter how messy, and dump it in."
+    },
+    {
+      "lesson": "the-chat-interview-process",
+      "front": "Why have an AI interview you about your prompt before doing the actual work?",
+      "back": "It uncovers hidden assumptions, removes confusing parts, and clarifies your exact specifications.",
+      "quote": "Then, like I said, I start with one chat, I give it the file, my pretty ambiguous goal, and I have it start doing research, list its assumptions, ask me questions, and attempt to remove anything unclear."
+    },
+    {
+      "lesson": "the-chat-interview-process",
+      "front": "Why paste the exact same prompt into several different free AI chats?",
+      "back": "Different models search different sources, which gives you fresh perspectives and constructive feedback.",
+      "quote": "Not every AI can search every place so I find this is especially useful when looking for additional perspectives and sources and when trying to get constructive criticism."
+    },
+    {
+      "lesson": "the-chat-interview-process",
+      "front": "How do you handle the feedback you collect from multiple free chat models?",
+      "back": "You bring it all back to your primary chat tool and let it check facts and update your main plan.",
+      "quote": "I ask the main chat to do its own fact checking on the additional information and we do the assumption and question dance each time as it keeps a running document with the whole plan and all the decisions we've made."
+    },
+    {
+      "lesson": "the-chat-interview-process",
+      "front": "What is the benefit of making the chat prepare the handoff prompt?",
+      "back": "You can simply copy and paste the clean prompt and files directly into your coding tool.",
+      "quote": "I even have it write the prompt so all I need to do is copy and paste it with the file when I'm ready to hand off to a coding agent."
+    },
+    {
+      "lesson": "handing-off-and-mvp",
+      "front": "When should you finally spend paid credits on a coding agent?",
+      "back": "Only after you thoroughly research, plan, critique, and prepare the project in free chats.",
+      "quote": "Then, and only then, am I finally ready to start spending real resources."
+    },
+    {
+      "lesson": "handing-off-and-mvp",
+      "front": "What starting instructions should you give your coding agent once you begin?",
+      "back": "Tell it to review the actual environment and build its own plan using your prep document as a base.",
+      "quote": "So I take my upgraded file and prompt and I dump it into my coding agent and I tell it to make its own plan based off the actual environment with this plan as the starting off point."
+    },
+    {
+      "lesson": "handing-off-and-mvp",
+      "front": "Why was the 1904 version of The Story of the Three Little Pigs safe to use?",
+      "back": "It is in the public domain, so you don't have to worry about copyright issues.",
+      "quote": "It's L. Leslie Brooke's The Story of the Three Little Pigs from 1904, which is public domain, so we're in the clear."
+    },
+    {
+      "lesson": "word-of-the-week-mvp",
+      "front": "What does the abbreviation MVP stand for?",
+      "back": "Minimum Viable Product.",
+      "quote": "MVP: Minimum Viable Product"
+    },
+    {
+      "lesson": "word-of-the-week-mvp",
+      "front": "How does the author explain an MVP in plain language?",
+      "back": "It is simply your first shareable draft.",
+      "quote": "In Plain Ammer: first shareable draft"
+    }
+  ],
+  "quiz": [
+    {
+      "lesson": "tackling-unfamiliar-projects",
+      "question": "Why did the author avoid using Claude's web chat to plan the project?",
+      "options": [
+        "Claude's web chat costs money for every message sent.",
+        "Claude chat shares a quota with the author's terminal coding setup.",
+        "Claude cannot read uploaded text files.",
+        "Claude refused to help with children's books."
+      ],
+      "correctIndex": 1,
+      "explanation": "Chatting with Claude on the web cuts into the author's quota for coding in the terminal.",
+      "quote": "Claude chat does, so frankly, I haven't \"chatted\" with Claude outside my terminal (where Claude Code lives) in months and use my entire quota up on coding every week."
+    },
+    {
+      "lesson": "tackling-unfamiliar-projects",
+      "question": "What happened during the author's previous attempt at using AI for video?",
+      "options": [
+        "The project got stuck because the AI hallucinated the characters.",
+        "The author spent 360 dollars between credits and cash for only 4 short clips.",
+        "The video went viral on YouTube and caused copyright claims.",
+        "The cloud account was banned for using too much bandwidth."
+      ],
+      "correctIndex": 1,
+      "explanation": "The trial burned through 300 dollars in free credits and 60 dollars of real money, producing just 4 rough videos.",
+      "quote": "I have only attempted to use AI to create a video one other time and it ended up using up 300 dollars in free cloud credits plus another 60 of my real money before I finally caught it."
+    },
+    {
+      "lesson": "the-chat-interview-process",
+      "question": "How should you provide background info to an AI if you lack a clean summary?",
+      "options": [
+        "Write out clean code manually before opening the chat.",
+        "Gather whatever messy info a real person would need and dump it all in.",
+        "Only give it one sentence so it does not get overwhelmed.",
+        "Hire a consultant to organize your requirements into a presentation."
+      ],
+      "correctIndex": 1,
+      "explanation": "You can drop in all your raw details like a pile of messy receipts and let the AI sort it out.",
+      "quote": "If you don't have that luxury, just try to prepare all the information a real person going about this task might ask for, doesn't matter how messy, and dump it in."
+    },
+    {
+      "lesson": "the-chat-interview-process",
+      "question": "What is the main reason to run your project prompt across several free AI chats?",
+      "options": [
+        "Every chat model saves your chat history in a shared cloud database.",
+        "It guarantees you will not receive duplicate advice.",
+        "Different tools can search different places and provide unique viewpoints.",
+        "Free chats stop working if you only ask one model questions."
+      ],
+      "correctIndex": 2,
+      "explanation": "Different AIs search different sources, which helps you gather new angles and constructive feedback.",
+      "quote": "Not every AI can search every place so I find this is especially useful when looking for additional perspectives and sources and when trying to get constructive criticism."
+    },
+    {
+      "lesson": "the-chat-interview-process",
+      "question": "What does the author do with responses gathered from alternative AI chats?",
+      "options": [
+        "Reads every single word carefully before sharing them with anyone.",
+        "Feeds them into the main chat to let it fact check and update the plan.",
+        "Deletes them if they contradict the first answer.",
+        "Emails them directly to a developer to start building."
+      ],
+      "correctIndex": 1,
+      "explanation": "The main chat reviews the other critiques, checks the facts, and keeps a running document of decisions.",
+      "quote": "I ask the main chat to do its own fact checking on the additional information and we do the assumption and question dance each time as it keeps a running document with the whole plan and all the decisions we've made."
+    },
+    {
+      "lesson": "handing-off-and-mvp",
+      "question": "When does the author suggest moving your work into a paid coding agent?",
+      "options": [
+        "At the very beginning so the coding agent plans everything.",
+        "After you finish refining the plan, code snippets, and prompts in free chat.",
+        "Right after you get the first answer from an online search.",
+        "Only after you publish your app to the public."
+      ],
+      "correctIndex": 1,
+      "explanation": "Do all the heavy thinking and prep in free chats first so you only spend resources when the plan is solid.",
+      "quote": "Then, and only then, am I finally ready to start spending real resources."
+    },
+    {
+      "lesson": "handing-off-and-mvp",
+      "question": "Why did the author pick L. Leslie Brooke's 1904 Three Little Pigs book?",
+      "options": [
+        "It was the only book available on the author's shelf.",
+        "Its copyright expired, making it part of the public domain.",
+        "The author's wife personally illustrated that exact edition.",
+        "Children's books from 1904 have modern digital animations built in."
+      ],
+      "correctIndex": 1,
+      "explanation": "Because the 1904 edition is in the public domain, it avoids any copyright problems.",
+      "quote": "It's L. Leslie Brooke's The Story of the Three Little Pigs from 1904, which is public domain, so we're in the clear."
+    },
+    {
+      "lesson": "word-of-the-week-mvp",
+      "question": "What is the plain meaning of an MVP according to the author?",
+      "options": [
+        "A finished app ready for nationwide marketing.",
+        "The most expensive tier of a software product.",
+        "A first shareable draft.",
+        "The developer who wrote the most code."
+      ],
+      "correctIndex": 2,
+      "explanation": "In plain language, an MVP is just your first shareable draft to test your ideas with people.",
+      "quote": "In Plain Ammer: first shareable draft"
+    }
+  ],
+  "_label": "Model draft (gemini-3.8-flash, free tier). Checked by scripts/learn-build.mjs; anything not verbatim is dropped."
+}

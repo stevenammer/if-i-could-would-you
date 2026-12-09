@@ -1,0 +1,209 @@
+{
+  "lessons": [
+    {
+      "slug": "the-cia-triad",
+      "title": "The CIA Triad and Security Basics",
+      "summary": "Cybersecurity comes down to protecting your stuff. Learn what confidentiality, integrity, and availability mean through a simple diary example, plus key terms like threats and blast radiuses.",
+      "anchorQuote": "Well I'm told it all kind of revolves around the acronym CIA and I think that's pretty easy for people to remember, so let's stick with that."
+    },
+    {
+      "slug": "ai-agent-security",
+      "title": "How AI Changes Security and API Keys",
+      "summary": "Adding AI agents changes your security picture. Your assets become whatever you let your agent touch, and credentials like API keys become big targets if you paste them in the wrong places.",
+      "anchorQuote": "Okay, I don't know about you, but that is enough technical learning and vocabulary work for me for one day, so let's talk about why this all matters: what happens to all these fancy words when you throw AI into the mix."
+    },
+    {
+      "slug": "prompt-injection",
+      "title": "Prompt Injection and Sneaky Prompts",
+      "summary": "Prompt injection tricks an AI agent into obeying someone else's instructions. Hidden text in a website or document can make your agent run harmful actions without you ever seeing it happen.",
+      "anchorQuote": "Indirect prompt injection moves the attack surface to the tools of the agent."
+    },
+    {
+      "slug": "running-security-audits",
+      "title": "Finding Security Flaws and Audits",
+      "summary": "Even when you think you're safe, simple misconfigurations happen. Running a security audit helps you spot open ports and leaked secrets on your computer before someone else exploits them.",
+      "anchorQuote": "In complete Ammer fashion, while finishing up my newsletter on security with AI, I discovered that my computer had numerous security flaws:"
+    }
+  ],
+  "cards": [
+    {
+      "lesson": "the-cia-triad",
+      "front": "What does the C in the CIA security triad stand for, and what does it mean?",
+      "back": "It stands for confidentiality. In plain terms, it means controlling who can see your private data and when they can see it, just like making sure nobody reads your private diary.",
+      "quote": "This is you making sure nobody reads your diary."
+    },
+    {
+      "lesson": "the-cia-triad",
+      "front": "What does integrity protect in the CIA security triad?",
+      "back": "Integrity protects your data from being altered by unauthorized people. It makes sure nobody can rewrite your files or change what your information says about you.",
+      "quote": "This is you making sure nobody can change what your diary says about you."
+    },
+    {
+      "lesson": "the-cia-triad",
+      "front": "What does availability mean when you are protecting your computer systems?",
+      "back": "Availability means making sure you can access your systems and files whenever you need them. Nobody should be able to lock up your files and take away the key.",
+      "quote": "This is you making sure nobody can lock your diary and take the key."
+    },
+    {
+      "lesson": "ai-agent-security",
+      "front": "What counts as your security asset when you start using an AI agent?",
+      "back": "Your asset becomes anything you give your AI agent access to, such as your files, accounts, and tools.",
+      "quote": "The asset is now anything you give your ai agent access to."
+    },
+    {
+      "lesson": "ai-agent-security",
+      "front": "What is an API key used for when you build AI projects?",
+      "back": "API keys bring your code to life. They let you call an AI to answer questions, collect information, and connect different tools when you build a program.",
+      "quote": "They're where you call the AI to answer a question, they're where you collect information, they're the way you connect things when you're putting together a program."
+    },
+    {
+      "lesson": "ai-agent-security",
+      "front": "Why are bad AI agents such a serious threat to modern software?",
+      "back": "Bad AI agents can find a vulnerability and turn it into an active attack much faster than human developers can create security patches.",
+      "quote": "The threat is bad AI agents that can turn a vulnerability into an exploit quicker than any developer has ever had to patch before."
+    },
+    {
+      "lesson": "prompt-injection",
+      "front": "What happens to your AI during a prompt injection attack?",
+      "back": "Instead of just reading or summarizing text, your AI follows instructions that somebody else slipped into the material.",
+      "quote": "Instead of just reading something, your AI follows somebody else's instructions."
+    },
+    {
+      "lesson": "prompt-injection",
+      "front": "Can an AI agent fall for prompt injection even if you read the text first?",
+      "back": "Yes, it can. The hidden text doesn't even have to be in a font that's visible to you for your agent to read it and act on it.",
+      "quote": "And just in case you read everything before you send it to AI, It doesn't even have to be in a font visible to you for your agent to act on it."
+    },
+    {
+      "lesson": "prompt-injection",
+      "front": "What is indirect prompt injection according to cybersecurity research?",
+      "back": "Indirect prompt injection happens when hidden instructions in outside content shift the attack surface to the tools your agent can use.",
+      "quote": "Indirect prompt injection moves the attack surface to the tools of the agent."
+    },
+    {
+      "lesson": "running-security-audits",
+      "front": "What risk did the author find with a local browser terminal and dashboard?",
+      "back": "They answered requests coming from another network on the author's laptop without asking for any login credentials at all.",
+      "quote": "A browser terminal and a dashboard with private work details answered from another network on my laptop without asking for a login."
+    },
+    {
+      "lesson": "running-security-audits",
+      "front": "What happened when the author's AI assistant checked a configuration file?",
+      "back": "The assistant accidentally printed two secrets. The author had to move the database to its own network and replace both credentials.",
+      "quote": "My assistant printed two secrets while checking a config file."
+    },
+    {
+      "lesson": "running-security-audits",
+      "front": "Why should you run a personal security audit if you dabble with AI tools?",
+      "back": "Best practices for AI change fast, but the basic principles of security don't. An audit helps you find real openings before someone exploits them.",
+      "quote": "So this week if you have already dabbled, I encourage you to do a security audit."
+    }
+  ],
+  "quiz": [
+    {
+      "lesson": "the-cia-triad",
+      "question": "What does the I stand for in the CIA triad of cybersecurity?",
+      "options": [
+        "Identity, verifying that every user has an active account.",
+        "Inspection, scanning incoming files for computer viruses.",
+        "Integrity, making sure unauthorized people cannot change your data.",
+        "Isolation, keeping your programs separated from your home Wi-Fi."
+      ],
+      "correctIndex": 2,
+      "explanation": "Integrity focuses on preventing unauthorized edits to your data. It keeps outsiders from changing what your records say.",
+      "quote": "This is you making sure nobody can change what your diary says about you."
+    },
+    {
+      "lesson": "the-cia-triad",
+      "question": "In cybersecurity terms, what does availability guarantee?",
+      "options": [
+        "You can access what you're supposed to when you need it.",
+        "Your AI assistant stays online twenty-four hours a day.",
+        "Your documents are made public so anyone on the web can read them.",
+        "Your laptop always has plenty of free hard drive space."
+      ],
+      "correctIndex": 0,
+      "explanation": "Availability means your tools and records stay ready for you to use. It makes sure nobody locks you out.",
+      "quote": "This is you making sure nobody can lock your diary and take the key."
+    },
+    {
+      "lesson": "ai-agent-security",
+      "question": "When you start using an AI agent, what becomes your primary asset to protect?",
+      "options": [
+        "Just the physical laptop you run the agent on.",
+        "Only the original training weights of the AI model.",
+        "Exclusively the paid subscription plan you purchased.",
+        "Anything you give your AI agent access to."
+      ],
+      "correctIndex": 3,
+      "explanation": "Whenever you grant an AI agent access to your files or tools, every single one of those items becomes an asset you must secure.",
+      "quote": "The asset is now anything you give your ai agent access to."
+    },
+    {
+      "lesson": "ai-agent-security",
+      "question": "What role do API keys play when you build an AI application?",
+      "options": [
+        "They permanently encrypt all the files stored on your hard drive.",
+        "They connect your program to outside services and AI models so it can run.",
+        "They set up a firewall that blocks unauthorized network visitors.",
+        "They prevent your AI agent from reading private personal files."
+      ],
+      "correctIndex": 1,
+      "explanation": "API keys are the credentials that let your code reach out to external models, collect data, and tie tools together.",
+      "quote": "They're where you call the AI to answer a question, they're where you collect information, they're the way you connect things when you're putting together a program."
+    },
+    {
+      "lesson": "prompt-injection",
+      "question": "What happens when an AI system experiences a prompt injection attack?",
+      "options": [
+        "The computer crashes because the prompt requires too much memory.",
+        "The AI loses its ability to connect to external databases.",
+        "The AI follows someone else's hidden instructions instead of just reading data.",
+        "The network router resets its Wi-Fi password automatically."
+      ],
+      "correctIndex": 2,
+      "explanation": "Prompt injection happens when outside text contains sneaky directions that cause your AI to do what an attacker wants.",
+      "quote": "Instead of just reading something, your AI follows somebody else's instructions."
+    },
+    {
+      "lesson": "prompt-injection",
+      "question": "Why can prompt injection succeed even if you carefully read a document before sending it to an AI?",
+      "options": [
+        "AI agents frequently ignore user commands in favor of web searches.",
+        "The attacker's instructions don't even have to be in a font visible to you.",
+        "Word processors always send hidden system files to cloud servers.",
+        "Most documents bypass your firewall rules without logging visits."
+      ],
+      "correctIndex": 1,
+      "explanation": "Invisible text styling can hide malicious commands from human eyes while your AI still parses and executes them.",
+      "quote": "And just in case you read everything before you send it to AI, It doesn't even have to be in a font visible to you for your agent to act on it."
+    },
+    {
+      "lesson": "running-security-audits",
+      "question": "What default firewall behavior created a security hole on the author's laptop?",
+      "options": [
+        "It blocked local apps from connecting to the home printer.",
+        "It encrypted all incoming traffic so the user couldn't read logs.",
+        "It was letting incoming traffic through by default.",
+        "It shut down background apps whenever the screen locked."
+      ],
+      "correctIndex": 2,
+      "explanation": "Because the firewall allowed incoming network traffic by default, local applications were reachable from other devices.",
+      "quote": "My firewall was letting incoming traffic through by default."
+    },
+    {
+      "lesson": "running-security-audits",
+      "question": "What did the author do after discovering two secrets printed during a config check?",
+      "options": [
+        "Moved the database onto its own network and replaced both secrets.",
+        "Reinstalled the entire operating system and changed the Wi-Fi router.",
+        "Pasted the secrets into a fresh chat window to see if they worked.",
+        "Turned off file-integrity checks across the whole laptop."
+      ],
+      "correctIndex": 0,
+      "explanation": "The author isolated the database on a private network, generated new secrets, and made sure the old credentials failed.",
+      "quote": "I moved the database onto its own network and replaced both secrets."
+    }
+  ],
+  "_label": "Model draft (gemini-3.8-flash, free tier). Checked by scripts/learn-build.mjs; anything not verbatim is dropped."
+}

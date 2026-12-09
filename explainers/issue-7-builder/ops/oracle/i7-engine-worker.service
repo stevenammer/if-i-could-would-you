@@ -1,0 +1,40 @@
+# The Issue 7 engine worker (CONTRACT_HOSTING section 2). The only service on this box besides its tripwire watcher.
+[Unit]
+Description=Issue 7 engine worker (Best builds)
+After=network-online.target docker.service i7-tripwire.service
+Wants=network-online.target i7-tripwire.service
+Requires=docker.service
+
+[Service]
+User=i7worker
+Group=i7worker
+SupplementaryGroups=docker
+EnvironmentFile=/etc/i7-worker/host.env
+EnvironmentFile=/etc/i7-worker/images.env
+EnvironmentFile=/etc/i7-worker/worker.env
+WorkingDirectory=/opt/i7-worker/app
+# "+": runs as root, since worker.env is root 0600.
+ExecStartPre=+/opt/i7-worker/bin/check-env
+ExecStart=/opt/i7-worker/node/bin/node bin/engine-worker.mjs
+Restart=always
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=30
+RuntimeDirectory=i7-worker
+RuntimeDirectoryMode=0750
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/i7-worker /run/docker.sock
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

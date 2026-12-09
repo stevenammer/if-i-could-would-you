@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="forum"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Something not right?</title><link rel="stylesheet" href="app.css"></head>
+<body><main class="page">
+<h1>Something not right?</h1>
+<p>Please tell me.</p>
+<p>I want this workshop to help people make things, not give them another way to hurt somebody.</p>
+<p>If you've found a gift that looks like a scam, contains somebody's private information, uses your work without permission, or otherwise shouldn't be here, you can report it without opening it.</p>
+<h2>Report a gift</h2>
+<form id="report-form" novalidate>
+  <label for="link">Gift link</label>
+  <input id="link" placeholder="Paste the link here" autocomplete="off">
+  <fieldset><legend>What's wrong with it?</legend>
+    <label><input type="radio" name="category" value="scam"> It's a scam or impersonation.</label>
+    <label><input type="radio" name="category" value="privacy"> It contains private information.</label>
+    <label><input type="radio" name="category" value="harassment"> It's threatening or harassing somebody.</label>
+    <label><input type="radio" name="category" value="dangerous"> It contains dangerous or inappropriate material.</label>
+    <label><input type="radio" name="category" value="copyright"> It's using copyrighted material without permission.</label>
+    <label><input type="radio" name="category" value="other"> Something else.</label>
+  </fieldset>
+  <label for="note">Anything else I should know? (optional)</label>
+  <textarea id="note" rows="3" maxlength="1000"></textarea>
+  <p class="hint">Please don't include passwords, financial information or other sensitive details in your report.</p>
+  <p id="report-error" class="error" role="alert" hidden></p>
+  <button type="submit" class="primary">Submit report</button>
+  <p id="report-done" class="notice" role="status" hidden>Thanks for helping me keep this thing safe.</p>
+</form>
+<h2>What happens next?</h2>
+<p>I'll review the report and may temporarily disable the gift while I figure out what's going on.</p>
+<p>I'm one person running a small educational project, so I can't promise an immediate response. But I'll take reports seriously.</p>
+<p>I can remove access to gifts hosted here. I can't remove copies somebody has already downloaded or distributed somewhere else.</p>
+<h2>Turn off your own share link</h2>
+<form id="disable-form" novalidate>
+  <label for="d-link">Your gift link</label><input id="d-link" autocomplete="off">
+  <label for="d-code">Your manage code</label><input id="d-code" autocomplete="off" maxlength="16">
+  <p id="disable-msg" role="status"></p>
+  <button type="submit">Turn off this link</button>
+</form>
+<p><a href="./">Back to the workshop</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+</main><script type="module" src="report.mjs"></script></body></html>

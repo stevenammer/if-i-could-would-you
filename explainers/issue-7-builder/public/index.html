@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en" data-skin="forum">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Make somebody a present</title>
+  <script src="early.js"></script>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the workshop</a>
+  <header class="top">
+    <p class="masthead">IF I COULD, WOULD YOU? · Issue 7</p>
+    <a href="/learn/" id="skip-to-site" class="skip-site">Skip to the site</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="/learn/">Read</a>
+      <a href="/learn/study/">Study</a>
+      <a href="/?start=see" aria-current="page">Create</a>
+      <a href="/builds/">My builds</a>
+      <button type="button" class="link" data-coach-replay>Show the tips again</button>
+    </nav>
+    <div class="top-actions">
+      <button type="button" data-skin-toggle aria-pressed="false" aria-describedby="skin-help">Terminal view</button>
+      <span id="skin-help" class="sr-only">Same workshop, different look. This is a simplified version of what working with a coding agent looks like.</span>
+    </div>
+  </header>
+  <p id="live" class="sr-only" aria-live="polite"></p>
+
+  <main id="main">
+    <aside class="term" aria-hidden="true" hidden>
+      <p class="term-label">Simplified coding-agent view.</p>
+      <pre id="term-log"></pre>
+    </aside>
+
+    <!-- EXPORT: every screen from See on (CONTRACT v5 section 3b). Free, no AI call. -->
+    <div id="export-bar" class="export-bar" hidden>
+      <button type="button" data-export>Export everything so far (free)</button>
+      <label for="export-format">As</label>
+      <select id="export-format">
+        <option value="zip">a zip of files</option>
+        <option value="md">one Markdown file</option>
+      </select>
+      <label><input type="checkbox" id="export-imports"> Include what I brought</label>
+      <p id="export-error" class="error" role="alert" hidden></p>
+    </div>
+
+    <!-- START -->
+    <section data-step="start" aria-labelledby="start-title">
+      <h1 id="start-title" tabindex="-1">Let's make somebody a present.</h1>
+      <p>No coding experience? Perfect. That's kind of the point.</p>
+      <p>You don't have to change your mind about AI to try this. Practice doesn't use AI at all.</p>
+      <p id="inapp" class="notice" hidden><span>You're inside the LinkedIn app. Tap the menu and choose Open in browser, or your gift can get lost when you close this.</span> <button type="button" class="copy-link">Copy link</button></p>
+
+      <figure class="sample">
+        <iframe id="sample-frame" data-gift sandbox="allow-scripts" title="A sample gift you can play with" referrerpolicy="no-referrer"></iframe>
+        <figcaption>A sample gift. Go ahead, tap it.</figcaption>
+      </figure>
+
+      <div id="resume" class="notice" hidden>
+        <p>You've got a project going in this browser.</p>
+        <button type="button" id="resume-button" class="primary">Continue where you left off</button>
+      </div>
+
+      <div class="doors">
+        <a class="door button" href="practice/">Practice (no AI at all)</a>
+        <button type="button" id="door-build" class="door primary" aria-expanded="false" aria-controls="disclosures">Build a real one</button>
+      </div>
+      <p><a href="guide.html">Build it yourself (the guide, no AI needed)</a></p>
+      <p class="start-links"><a href="/play/sample">Play the free gift</a></p>
+
+      <div id="resting" class="notice" hidden>
+        <p>The builder's taking a break, but that doesn't mean you have to. You can still practice or take the instructions to your own AI.</p>
+      </div>
+
+      <div id="disclosures" data-consent hidden>
+        <h2>A couple of things before we start.</h2>
+        <ul>
+          <li>Google and Amazon don't train their AI on what you type here. It might be processed outside the US. Keep private stuff private.</li>
+          <li>Use a nickname or make up the details. The gift can still feel personal.</li>
+          <li>Free. No card, no account, you won't be charged. I've set aside a little AI budget for us, but when it's gone, it's gone. Live building is scheduled to end by December 29.</li>
+          <li>AI gets things wrong. That's part of what we're here to learn.</li>
+          <li>Your session lives in this browser, so finish on the same device or download your work.</li>
+          <li>It takes about 15 minutes, longer when the AI is slow.</li>
+        </ul>
+        <fieldset id="age">
+          <legend>Are you 18 or older?</legend>
+          <label><input type="radio" name="adult" value="yes"> Yes</label>
+          <label><input type="radio" name="adult" value="no"> No</label>
+        </fieldset>
+        <label class="check"><input type="checkbox" id="agree"> I've read the <a href="privacy.html">privacy notice</a> and agree to the <a href="terms.html">terms</a>.</label>
+        <div id="turnstile-session" class="turnstile"></div>
+        <p id="start-error" class="error" role="alert" hidden></p>
+        <button type="button" id="start-button" class="primary">Let's make something</button>
+        <p class="links"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="report.html">Report a problem</a></p>
+      </div>
+
+      <div id="under18" class="notice" hidden>
+        <p>Live AI building here is for adults. You can still see how the whole thing works, from the first idea to the finished gift.</p>
+        <p><a class="button" href="practice/">Practice (no AI at all)</a> <a class="button" href="guide.html">Build it yourself</a></p>
+      </div>
+      <div id="other-browser" class="notice" hidden>
+        <p>This looks like a different browser. Open the link where you started.</p>
+      </div>
+    </section>
+
+    <!-- SEE -->
+    <section data-step="see" aria-labelledby="see-title" hidden>
+      <h2 id="see-title" tabindex="-1">See it. Tell me what you'd like to make.</h2>
+      <p class="hint">First names only. Use a nickname or make up the details. The gift can still feel personal.</p>
+      <div class="imports-slot">
+      <div data-imports class="imports" aria-labelledby="imports-title">
+        <h3 id="imports-title" data-coach="see-context">Already worked on this somewhere? Bring it in.</h3>
+        <p class="hint">Chats with ChatGPT or Claude, research, a plan, your notes. Up to 10 things and 100 KB of text in all. The more you bring, the fewer questions you get, and the more of your budget is left for building.</p>
+        <details id="import-paste-box">
+          <summary>Paste it</summary>
+          <label for="import-source">Where it came from</label>
+          <input id="import-source" maxlength="40" autocomplete="off" placeholder="ChatGPT, Claude, my notes">
+          <label for="import-kind">What it is</label>
+          <select id="import-kind">
+            <option value="chat">A chat</option>
+            <option value="research">Research</option>
+            <option value="spec">A plan or spec</option>
+            <option value="notes" selected>Notes</option>
+          </select>
+          <label for="import-text">The text</label>
+          <textarea id="import-text" rows="5" aria-describedby="import-text-privacy"></textarea>
+          <p id="import-text-privacy" class="privacy-warn" role="status"></p>
+          <button type="button" id="import-add">Bring it in</button>
+        </details>
+        <div id="import-drop" class="drop">
+          <label for="import-file">Or pick a file, any kind (up to 6 MB)</label>
+          <input id="import-file" type="file">
+          <p class="hint">Or drop it here. Documents, PDFs, chat exports and pictures all work.</p>
+        </div>
+        <fieldset id="import-pick" hidden>
+          <legend>Which conversations should come in?</legend>
+          <div id="import-pick-list"></div>
+          <button type="button" id="import-pick-go">Bring these in</button>
+        </fieldset>
+        <p id="import-status" class="hint" role="status"></p>
+        <p id="import-error" class="error" role="alert" hidden></p>
+        <ul id="import-list" class="import-list" aria-label="What you brought"></ul>
+        <p id="import-total" class="hint"></p>
+        <button type="button" id="import-assess" hidden>Check what you brought</button>
+        <p id="import-assess-hint" class="hint" hidden>One AI read of everything above. It uses a little of the AI help budget for See.</p>
+        <div id="import-result" class="draft" hidden>
+          <p class="draft-label">The AI's read of what you brought. Check it.</p>
+          <p id="import-summary"></p>
+        </div>
+      </div>
+      </div>
+      <div class="question" data-q="0">
+        <label for="q0">Who's it for?</label>
+        <input id="q0" data-coach="see-idea" maxlength="300" autocomplete="off" aria-describedby="q0-hint q0-privacy">
+        <p id="q0-hint" class="hint">A first name or a nickname is plenty. Like "my sister Maya".</p>
+        <p id="q0-privacy" class="privacy-warn" role="status"></p>
+      </div>
+      <div class="question" data-q="1" hidden>
+        <label for="q1">What's the moment?</label>
+        <input id="q1" maxlength="300" autocomplete="off" aria-describedby="q1-hint q1-privacy">
+        <p id="q1-hint" class="hint">A birthday, a thank-you, just because.</p>
+        <p id="q1-privacy" class="privacy-warn" role="status"></p>
+      </div>
+      <div class="question" data-q="2" hidden>
+        <label for="q2">What would put a smile on their face?</label>
+        <textarea id="q2" maxlength="900" rows="3" aria-describedby="q2-hint q2-privacy"></textarea>
+        <p id="q2-hint" class="hint">A little game, a personalized trivia quiz, a digital birthday card, whatever you can dream up.</p>
+        <p id="q2-privacy" class="privacy-warn" role="status"></p>
+      </div>
+      <p id="see-error" class="error" role="alert" hidden></p>
+      <div class="row">
+        <button type="button" id="see-back" hidden>Back</button>
+        <button type="button" id="see-next" class="primary">Next</button>
+      </div>
+
+      <details id="quest-box">
+        <summary>Take the long way: the whole Vision Quest</summary>
+        <p class="hint">One question at a time. Answering is free. The AI only helps if you ask, and only a little.</p>
+        <p class="hint" data-see-budget data-money></p>
+        <div id="quest-prefilled" hidden>
+          <p class="hint">Already answered from what you brought. Change any of them.</p>
+          <ul id="quest-prefilled-list"></ul>
+        </div>
+        <div id="quest-ask">
+          <p id="quest-count" class="hint"></p>
+          <p id="quest-why" class="hint" hidden></p>
+          <fieldset id="quest-options" hidden><legend id="quest-options-legend"></legend></fieldset>
+          <div id="quest-text">
+            <label for="quest-answer" id="quest-q"></label>
+            <textarea id="quest-answer" rows="2" maxlength="2000" aria-describedby="quest-privacy"></textarea>
+          </div>
+          <label for="quest-note">A note, if you want one</label>
+          <input id="quest-note" maxlength="2000" autocomplete="off">
+          <p id="quest-privacy" class="privacy-warn" role="status"></p>
+          <button type="button" id="quest-next">Answer</button>
+        </div>
+        <p id="quest-playback" class="playback" hidden></p>
+        <p id="quest-stop" class="notice" hidden></p>
+        <p id="quest-error" class="error" role="alert" hidden></p>
+        <div id="quest-done" hidden>
+          <p id="quest-rec"></p>
+          <button type="button" id="quest-assist">Ask the AI to say it back in plain words</button>
+          <p id="quest-assist-left" class="hint"></p>
+          <div id="quest-draft" class="draft" hidden>
+            <p class="draft-label"></p>
+            <p id="quest-summary"></p>
+            <ul id="quest-questions"></ul>
+          </div>
+          <div class="row">
+            <button type="button" id="see-download">Download my See file</button>
+            <button type="button" id="quest-on" class="primary">On to the plan</button>
+          </div>
+        </div>
+      </details>
+
+      <details class="search-box" data-stage="see">
+        <summary>Look for what's already out there</summary>
+        <p class="hint">Up to three searches here. Each one uses a little of the AI help budget.</p>
+        <label for="see-search-q">Search for</label>
+        <input id="see-search-q" class="search-q" maxlength="200" autocomplete="off">
+        <button type="button" class="search-go">Search</button>
+        <p class="hint search-used"></p>
+        <p class="error search-error" role="alert" hidden></p>
+        <p class="hint search-label" hidden>Found by search. Nobody has checked it.</p>
+        <ol class="search-results"></ol>
+      </details>
+    </section>
+
+    <!-- SPEC -->
+    <section data-step="spec" aria-labelledby="spec-title" hidden>
+      <h2 id="spec-title" tabindex="-1">Spec it. Turn your idea into a plan.</h2>
+      <p id="spec-restored" class="hint" role="status" hidden>You're back where you left off.</p>
+      <div id="spec-draft" class="spec-draft" hidden>
+        <h3>Your plan so far</h3>
+        <p id="spec-draft-title"></p>
+        <ul id="spec-draft-list"></ul>
+      </div>
+      <div class="imports-slot"></div>
+      <h3>Start from a sample plan</h3>
+      <p class="hint">Tap one and you get a filled-in draft plan to change. No AI needed for this part.</p>
+      <div id="starters" class="starters"></div>
+
+      <details id="coach-box">
+        <summary>Let the coach ask me questions</summary>
+        <p class="coach-label">AI coach</p>
+        <p class="hint">It's not building anything yet. It's just trying to understand what you want.</p>
+        <ol id="coach-log" class="coach-log"></ol>
+        <label for="coach-input">Tell the coach</label>
+        <textarea id="coach-input" rows="2" maxlength="2000" aria-describedby="coach-turns coach-privacy"></textarea>
+        <p id="coach-privacy" class="privacy-warn" role="status"></p>
+        <p id="coach-turns" class="hint"></p>
+        <p id="coach-error" class="error" role="alert" hidden></p>
+        <button type="button" id="coach-send">Send to the coach</button>
+        <p id="coach-slow" class="slow" role="status" hidden></p>
+        <div id="coach-cap" hidden>
+          <p>That's six questions. Review the draft plan, make it simpler, or stop here.</p>
+          <button type="button" id="cap-review">Review the draft</button>
+          <button type="button" id="cap-simplify">Make it simpler</button>
+          <button type="button" id="cap-stop">Stop here</button>
+        </div>
+      </details>
+
+      <p class="hint" data-spec-budget data-money></p>
+
+      <details class="search-box" data-stage="spec">
+        <summary>Look for what's already out there</summary>
+        <p class="hint">Up to three searches here. Each one uses a little of the AI help budget.</p>
+        <label for="spec-search-q">Search for</label>
+        <input id="spec-search-q" class="search-q" maxlength="200" autocomplete="off">
+        <button type="button" class="search-go">Search</button>
+        <p class="hint search-used"></p>
+        <p class="error search-error" role="alert" hidden></p>
+        <p class="hint search-label" hidden>Found by search. Nobody has checked it.</p>
+        <ol class="search-results"></ol>
+      </details>
+
+      <details id="outside-box">
+        <summary>Get a second opinion from another chat</summary>
+        <p class="hint">Take your plan to any chat you like, for free. Paste back what it says. Up to three rounds.</p>
+        <div class="row">
+          <button type="button" id="spec-md">Download my plan (spec.md)</button>
+          <button type="button" id="spec-prompt">Show the prompt for another chat</button>
+        </div>
+        <label for="spec-prompt-text" hidden id="spec-prompt-label">The prompt (copy it into the other chat)</label>
+        <textarea id="spec-prompt-text" rows="6" readonly hidden></textarea>
+        <label for="feedback-source">Which chat said it</label>
+        <input id="feedback-source" maxlength="40" autocomplete="off" placeholder="ChatGPT">
+        <label for="feedback-text">What it said (up to 8000 characters)</label>
+        <textarea id="feedback-text" rows="4" maxlength="8000" aria-describedby="feedback-privacy"></textarea>
+        <p id="feedback-privacy" class="privacy-warn" role="status"></p>
+        <button type="button" id="feedback-save">Save this feedback</button>
+        <p id="feedback-error" class="error" role="alert" hidden></p>
+        <ol id="feedback-list" class="feedback"></ol>
+        <button type="button" id="revise-button" hidden>Revise my plan with this feedback</button>
+        <p id="revise-left" class="hint"></p>
+        <div id="revise-proposal" class="draft" hidden>
+          <p class="draft-label"></p>
+          <h4>What it would change</h4>
+          <ul id="revise-changes"></ul>
+          <dl id="revise-spec" class="spec-view"></dl>
+          <div class="row">
+            <button type="button" id="revise-use" class="primary">Use this plan</button>
+            <button type="button" id="revise-keep">Keep mine</button>
+          </div>
+        </div>
+      </details>
+
+      <form id="spec-form" novalidate>
+        <h3>The plan</h3>
+        <label for="spec-title-input">Title</label><input id="spec-title-input" name="title" maxlength="120">
+        <label for="spec-for">Who it's for</label><input id="spec-for" name="for_whom" maxlength="200">
+        <label for="spec-moment">The moment</label><input id="spec-moment" name="moment" maxlength="200">
+        <label for="spec-look">How it should look</label><input id="spec-look" name="look" maxlength="300">
+        <fieldset>
+          <legend>What it does (each one gets checked)</legend>
+          <ol id="behaviors" class="behaviors"></ol>
+          <button type="button" id="add-behavior">Add another thing it does</button>
+        </fieldset>
+        <label for="spec-words">Words to include (one per line)</label><textarea id="spec-words" rows="3"></textarea>
+        <label for="spec-out">Leave out (one per line)</label><textarea id="spec-out" rows="2"></textarea>
+        <p class="rules">Rules this build follows: one page, works offline, can't connect to other websites, saves nothing, no logins, no uploads.</p>
+        <p id="spec-privacy" class="privacy-warn" role="status"></p>
+        <p id="spec-error" class="error" role="alert" hidden></p>
+      </form>
+
+      <div id="correction" data-coach="spec-review">
+        <h3>Here's what the AI thinks you want. Did it get anything wrong?</h3>
+        <label for="correction-input">What did I get wrong? (optional)</label>
+        <textarea id="correction-input" rows="2" maxlength="1000"></textarea>
+        <div class="row">
+          <button type="button" id="spec-nothing" class="primary">Nothing, looks right</button>
+          <button type="button" id="spec-fix-words">Fix it with the coach</button>
+        </div>
+      </div>
+      <p><button type="button" class="link start-over">Start over (free)</button></p>
+    </section>
+
+    <!-- APPROVE -->
+    <section data-step="approve" aria-labelledby="approve-title" hidden>
+      <h2 id="approve-title" tabindex="-1">Send it. Give the AI permission.</h2>
+      <p>You're giving the AI permission to build this one gift using this plan.</p>
+      <div class="perm">
+        <h3>What the AI gets</h3><p>Your plan, below, and the building rules. Nothing else from you.</p>
+        <h3>What it can change</h3><p>Only this one gift page.</p>
+        <h3>What it can't touch</h3><p>Your device, your files, other websites, and your other projects.</p>
+        <p class="hint">Real coding agents can ask for much more, like whole folders. Read those requests every time.</p>
+      </div>
+      <h3>Your plan</h3>
+      <dl id="approve-spec" class="spec-view"></dl>
+      <fieldset class="tier">
+        <legend>Fast or Best?</legend>
+        <label><input type="radio" name="tier" value="fast" checked> Fast. Quicker and lighter.</label>
+        <label><input type="radio" name="tier" value="best"> Best. A coding agent builds a few files, runs its own checks and fixes them. Slower, and it uses more of the free budget.</label>
+      </fieldset>
+      <div class="meter" data-money role="group" aria-labelledby="meter-title">
+        <p id="meter-title"><strong>Free. No card, no account, you won't be charged.</strong></p>
+        <p>This isn't a bill. It's how much of the free AI budget you've used.</p>
+        <p id="meter-line"></p>
+      </div>
+      <div class="terminal-only">
+        <label for="approve-yn">Build this gift with this plan? (y/n)</label>
+        <input id="approve-yn" autocomplete="off" aria-describedby="approve-yn-help" maxlength="5">
+        <p id="approve-yn-help" class="hint">Type y or yes and press Enter to approve. Type n to go back.</p>
+      </div>
+      <div id="turnstile-build" class="turnstile"></div>
+      <p id="approve-error" class="error" role="alert" hidden></p>
+      <div class="row">
+        <button type="button" id="approve-budget" class="primary" data-go="send">Next: pick Fast or Best and set a budget for this build</button>
+        <button type="button" id="approve-back">Change the plan</button>
+      </div>
+      <p><button type="button" class="link start-over">Start over (free)</button></p>
+    </section>
+
+    <!-- SEND (waiting) -->
+    <section data-step="send" aria-labelledby="send-title" hidden>
+      <h2 id="send-title" tabindex="-1">Building your gift</h2>
+      <p id="send-status" role="status"></p>
+      <ol id="send-events" class="events" aria-label="What the builder did" hidden></ol>
+      <p id="send-slow" class="slow" hidden></p>
+      <p id="send-offline" class="error" hidden>Lost the connection. Your build keeps going. I'll check again when you're back online.</p>
+      <div id="send-failed" hidden>
+        <p id="send-message" class="error"></p>
+        <div class="row">
+          <button type="button" id="send-retry" class="primary">Try again</button>
+          <button type="button" id="send-simplify">Simplify my words</button>
+          <button type="button" id="send-check">Check again</button>
+        </div>
+      </div>
+
+      <div id="spend">
+        <h3>Your budget, one try at a time</h3>
+        <p id="spend-line"></p>
+        <p data-prep hidden></p>
+        <form data-spend novalidate>
+          <fieldset>
+            <legend>Fast or Best?</legend>
+            <label><input type="radio" name="tier" value="fast" checked> Fast</label>
+            <label><input type="radio" name="tier" value="best"> Best</label>
+          </fieldset>
+          <label for="spend-budget">The most this try can use, in dollars</label>
+          <input id="spend-budget" data-coach="send-budget" name="budget" type="number" step="0.01" inputmode="decimal" aria-describedby="spend-hint">
+          <p id="spend-hint" class="hint" data-money></p>
+          <p id="spend-error" class="error" role="alert" hidden></p>
+          <button type="submit" id="spend-send" class="primary">Send it</button>
+        </form>
+        <h3>Your tries</h3>
+        <ol data-turns class="turns"></ol>
+        <button type="button" id="spend-try" hidden>Try the newest version</button>
+      </div>
+      <p><button type="button" class="link start-over">Start over (free)</button></p>
+    </section>
+
+    <!-- TRY -->
+    <section data-step="try" aria-labelledby="try-title" hidden>
+      <h2 id="try-title" tabindex="-1">Try it. Looking right and working right aren't the same thing.</h2>
+      <p id="try-pending" class="notice" hidden></p>
+      <p class="plan-title">Your plan: <strong id="try-plan-title"></strong></p>
+      <div class="gift-stage" id="gift-stage">
+        <iframe id="preview-frame" sandbox="allow-scripts" title="Your gift preview" referrerpolicy="no-referrer"></iframe>
+        <div class="row">
+          <button type="button" id="fullscreen">Full screen</button>
+          <button type="button" id="exit-fullscreen" hidden>Close full screen</button>
+        </div>
+      </div>
+      <p id="gift-note" class="notice" role="status" hidden></p>
+      <ol id="checks" class="checks" data-coach="try-check"></ol>
+      <details id="try-plan">
+        <summary>The plan you approved</summary>
+        <dl id="try-spec" class="spec-view"></dl>
+      </details>
+      <h3>Before you give it</h3>
+      <ul class="stopping">
+        <li>Does it do what I asked?</li>
+        <li>Did I actually test it?</li>
+        <li>Is it safe enough for who gets it?</li>
+        <li>Is it good enough to give?</li>
+        <li>Could someone use this without seeing the screen or using a mouse?</li>
+      </ul>
+      <div class="row">
+        <button type="button" id="try-good" class="primary">It works. Let's give it.</button>
+        <button type="button" id="try-recheck" hidden>Check again</button>
+        <button type="button" id="try-spend">Build it again with my own budget</button>
+      </div>
+      <p id="recheck-slow" class="slow" role="status" hidden></p>
+
+      <details id="fix-box">
+        <summary>Something's off? Ask for a fix</summary>
+        <p class="hint">Tell the AI what you did, what you expected, and what actually happened.</p>
+        <label for="fix-tapped">What I did</label><input id="fix-tapped" maxlength="1000">
+        <label for="fix-expected">What I expected</label><input id="fix-expected" maxlength="1000">
+        <label for="fix-got">What actually happened</label><input id="fix-got" maxlength="1000">
+        <p id="fix-privacy" class="privacy-warn" role="status"></p>
+        <p class="hint" id="fix-cost"></p>
+        <p id="fix-error" class="error" role="alert" hidden></p>
+        <div id="turnstile-fix" class="turnstile"></div>
+        <button type="button" id="fix-button">Ask for a fix</button>
+        <div id="fresh" hidden>
+          <p>Two fixes in a row didn't land. A fresh start rebuilds it from your plan. It's free.</p>
+          <button type="button" id="fresh-button">Fresh start (free)</button>
+        </div>
+      </details>
+
+      <h3>Versions</h3>
+      <p class="hint">Every version is kept while your project is here. You can go back to any of them.</p>
+      <ol id="versions" class="versions"></ol>
+      <p><button type="button" class="link start-over">Start over (free)</button></p>
+    </section>
+
+    <!-- GIVE -->
+    <section data-step="give" aria-labelledby="give-title" hidden>
+      <h2 id="give-title" tabindex="-1">Ready to give it away?</h2>
+      <p class="plan-title">Your plan: <strong id="give-plan-title"></strong></p>
+      <div id="share-before">
+        <p>Anybody with this link will be able to open your gift for up to 30 days.</p>
+        <p>It's not password protected, and the person you send it to can forward it to somebody else.</p>
+        <p>Give your gift one last look. Make sure there's nothing in there you wouldn't want somebody else to see.</p>
+        <p id="share-error" class="error" role="alert" hidden></p>
+        <div class="row">
+          <button type="button" id="share-button" data-coach="give-share" class="primary">Make my share link</button>
+          <button type="button" id="share-back">Let me check it again</button>
+        </div>
+      </div>
+      <div id="share-after" hidden>
+        <p>Anyone with this link can open your gift until it expires. Only share it with people you trust.</p>
+        <p class="share-url"><output id="share-url"></output> <button type="button" id="copy-share">Copy link</button></p>
+        <p>It expires <output id="share-expires"></output>.</p>
+        <p>Your manage code: <strong><output id="manage-code"></output></strong>. Keep it somewhere safe. Anyone with this code can turn your link off.</p>
+        <button type="button" id="disable-share">Turn off this link</button>
+        <p class="hint">Turning it off doesn't take back copies somebody already downloaded.</p>
+        <p id="share-off" class="notice" hidden>This link is off now.</p>
+      </div>
+      <p>You made that. Now imagine what else you could make.</p>
+
+      <details class="more">
+        <summary>More options (desktop)</summary>
+        <p>Want to keep your gift forever? Download a copy.</p>
+        <p>Just remember that downloaded gifts run outside the workshop's protective environment when you open them in your own browser.</p>
+        <p>Only open or send files you trust, and give yours a good test before sharing it.</p>
+        <button type="button" id="download-button">Download</button>
+        <p id="download-error" class="error" role="alert" hidden></p>
+      </details>
+
+      <h3>Take it with you</h3>
+      <p>Want to do this without my workshop next time? Take the instructions with you.</p>
+      <button type="button" class="export-button">Build it yourself (download the instructions)</button>
+
+      <h3>Keep a copy Steven can send back</h3>
+      <p>If you choose this, I keep an encrypted offline copy and give you a recovery code. If you don't, your project is deleted on schedule.</p>
+      <button type="button" id="keep-button">Keep a copy Steven can send back</button>
+      <p id="keep-code" class="notice" hidden></p>
+
+      <h3>Delete this project</h3>
+      <button type="button" id="delete-button">Delete my project</button>
+      <div id="delete-confirm" hidden>
+        <p>This deletes your project from the live site and turns off its share links. Downloaded copies stay wherever they are.</p>
+        <button type="button" id="delete-yes">Yes, delete it</button>
+        <button type="button" id="delete-no">Keep it</button>
+      </div>
+      <p><button type="button" class="link start-over">Start over (free)</button></p>
+    </section>
+
+    <!-- DEBRIEF (CONTRACT L1 section 3): offered once a build has ended, kept with the project. -->
+    <section data-debrief class="debrief" aria-labelledby="debrief-title" hidden>
+      <h2 id="debrief-title" tabindex="-1">Your debrief</h2>
+      <p class="hint">A coach's look back at this build: what helped, what to try next time, and the lesson behind each one. No score.</p>
+      <button type="button" id="debrief-get" class="primary">Get my debrief (free)</button>
+      <p id="debrief-status" role="status"></p>
+      <p id="debrief-error" class="error" role="alert" hidden></p>
+      <div id="debrief-body" hidden>
+        <p class="coach-label" id="debrief-label"></p>
+        <p id="debrief-summary"></p>
+        <h3>What worked</h3>
+        <ul id="debrief-strengths" class="debrief-list"></ul>
+        <h3>What to try next time</h3>
+        <ul id="debrief-improvements" class="debrief-list"></ul>
+        <h3>Next steps</h3>
+        <ul id="debrief-next"></ul>
+        <details>
+          <summary>The record this is based on</summary>
+          <ul id="debrief-evidence"></ul>
+        </details>
+        <p class="row"><a class="button" href="/builds/">My builds</a> <a class="button" href="/?start=see&amp;new=1">Start a new build</a> <a class="button" href="/learn/">Read the newsletter</a></p>
+      </div>
+    </section>
+  </main>
+  <footer class="foot"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="report.html">Report a problem</a> · <a href="guide.html">Build it yourself</a></footer>
+  <script type="module" src="app.mjs"></script>
+  <script type="module" src="coach.mjs"></script>
+</body>
+</html>

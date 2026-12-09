@@ -1,0 +1,26 @@
+# The host tripwire watcher (CONTRACT_HOSTING section 3): follows the audit log for reads of the decoy files and
+# reports them to the engine worker, which records an incident and sets the kill switch. Root only to read the audit
+# log; no network, no credentials.
+[Unit]
+Description=Issue 7 host tripwire watcher
+After=auditd.service
+Requires=auditd.service
+
+[Service]
+User=root
+Environment=TRIPWIRE_SOCKET=/run/i7-worker/tripwire.sock
+Environment=AUDIT_LOG=/var/log/audit/audit.log
+ExecStart=/opt/i7-worker/node/bin/node /opt/i7-worker/app/ops/oracle/i7-tripwire-watch.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+
+[Install]
+WantedBy=multi-user.target

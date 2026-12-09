@@ -1,0 +1,40 @@
+{
+  "name": "issue-7-builder",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Issue 7: make somebody a present. The builder site (See, Spec, Send) and the shared code the gift site bundles.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=2 test/*.test.mjs",
+    "test:docker": "DOCKER_TESTS=1 node --test --test-concurrency=2 test/*.test.mjs",
+    "test:images": "docker build -q -f lib/engine/openhands/Dockerfile -t i7-openhands:1.44.0-portable lib/engine && docker build -q -t i7-opencode:1.19.5 lib/engine/opencode && DOCKER_TESTS=1 I7_OPENHANDS_TEST_IMAGE=i7-openhands:1.44.0-portable node --test test/openhands-image.test.mjs test/opencode-engine.test.mjs",
+    "gate:predeploy": "npm test && npm run test:docker && npm run test:images && npm run e2e",
+    "e2e": "node e2e/smoke.mjs",
+    "redteam": "node bin/redteam.mjs",
+    "e2e:learn": "node e2e/learn.mjs",
+    "dev": "PROVIDER=fake DATABASE=pglite node dev-server.mjs --port 8870",
+    "build": "node build.mjs",
+    "proofs": "cd proofs && lake build",
+    "learn:build": "node scripts/learn-build.mjs",
+    "learn:check": "node scripts/learn-build.mjs --check"
+  },
+  "dependencies": {
+    "@netlify/database": "2.0.4",
+    "acorn": "8.19.0",
+    "acorn-walk": "8.3.5",
+    "fflate": "0.8.4",
+    "parse5": "8.1.1",
+    "pg": "8.23.1",
+    "unpdf": "3.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.2",
+    "esbuild": "0.28.2",
+    "fast-check": "4.11.0",
+    "playwright": "1.62.1"
+  }
+}

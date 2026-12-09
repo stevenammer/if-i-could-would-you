@@ -1,0 +1,12 @@
+/* nc-study.css - my study app surface overrides, ported unchanged in shape from my study app
+   (public/css/nc-study.css). The --nc-* tokens are mapped to this site's skins in study.css. */
+.study-page-intro { max-width: 780px; margin: clamp(28px, 6vw, 72px) 0 42px; padding-bottom: 36px; border-bottom: 1px dashed var(--nc-border); }
+.study-page-title { font-size: clamp(42px, 5vw, 68px); font-weight: 300; }
+.study-page-subtitle { max-width: 65ch; margin-top: 18px; color: var(--nc-text-dim); font-size: 17px; line-height: 1.65; }
+.study-modes { display: flex; width: fit-content; max-width: 100%; overflow-x: auto; gap: 2px; padding: 3px; border: 1px solid var(--nc-border); border-radius: 999px; background: var(--nc-panel); }
+.study-mode-btn { flex: 0 0 auto; min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--nc-text-dim); font: 500 13px var(--nc-font-body); }
+.study-mode-btn.active { background: var(--nc-elevated); color: var(--nc-text); box-shadow: none; }
+.study-progress-card, .study-panel .fc-card { border-color: var(--nc-border); box-shadow: none; }
+.study-progress-card { margin-bottom: 16px; }
+.study-panel { margin-top: 28px; }
+.topic-chip { border-radius: 999px; border-color: var(--nc-border); background: transparent; color: var(--nc-text); }

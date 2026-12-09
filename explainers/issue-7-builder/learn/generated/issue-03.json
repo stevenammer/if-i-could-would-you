@@ -1,0 +1,216 @@
+{
+  "lessons": [
+    {
+      "slug": "understanding-the-loop",
+      "title": "Understanding Loops",
+      "summary": "A loop lets a computer repeat a task over and over. Writing a good loop saves time, but you must include an off ramp so it knows when to stop.",
+      "anchorQuote": "If you have been trying to keep up with AI in the last few months or so, I'm sure you've seen increasing use of the word \"loop.\""
+    },
+    {
+      "slug": "how-ai-agents-work",
+      "title": "How AI Agents Work",
+      "summary": "An AI agent is just an AI model inside a loop. Instead of answering once, it tests its work, makes changes, and keeps trying until it hits the goal.",
+      "anchorQuote": "Well, let me peel back the curtain first on all the buzz words and tell you exactly what an \"agent\" is."
+    },
+    {
+      "slug": "what-is-bootstrapping",
+      "title": "What Is Bootstrapping?",
+      "summary": "Bootstrapping means using what you already built to speed up your next project. It lets you create new tools faster by standing on your own work.",
+      "anchorQuote": "\"The 'bootstrapping' refers to a process of continuously boosting an effort using the results of its own work.\""
+    },
+    {
+      "slug": "pitfalls-of-automation",
+      "title": "Automation Pitfalls",
+      "summary": "Automation is powerful, but careless setups can repeat mistakes endlessly. Without good checks, you might just automate annoyance.",
+      "anchorQuote": "So when I first started experimenting with AI, I created an automated job hunt for my wife and I."
+    }
+  ],
+  "cards": [
+    {
+      "lesson": "understanding-the-loop",
+      "front": "What is a loop in computer programming?",
+      "back": "It's a circle that repeats instructions over and over. When you do it right, it includes an off ramp so the computer knows when to stop.",
+      "quote": "In programming, (if you're doing it right) it's a circle with an off ramp."
+    },
+    {
+      "lesson": "understanding-the-loop",
+      "front": "Why do computers need exact instructions when running a loop?",
+      "back": "Computers can't think for themselves. They do exactly what you tell them to do, so any mistake in your instructions leads to a mistake in execution.",
+      "quote": "They are going to do exactly what you tell them to."
+    },
+    {
+      "lesson": "understanding-the-loop",
+      "front": "What does a single equals sign mean in programming languages like C?",
+      "back": "It doesn't mean equal. It means gets, which changes your variable into whatever value you put next.",
+      "quote": "That, in computer speak, means \"gets.\""
+    },
+    {
+      "lesson": "understanding-the-loop",
+      "front": "What happens when you forget an off ramp in a coding loop?",
+      "back": "Your program gets trapped forever. It keeps repeating without any escape because the condition to stop is never met.",
+      "quote": "Which just means that whatever thing you're referring to gets changed into whatever you say next."
+    },
+    {
+      "lesson": "how-ai-agents-work",
+      "front": "What makes an AI agent different from a normal chatbot?",
+      "back": "A chatbot just gives you a single reply. An AI agent is wrapped in a loop, so it can take actions, evaluate results, and try again on its own.",
+      "quote": "So take it from a career salesman: alls an \"agent\" is, is your normal way of interacting with an AI and a loop."
+    },
+    {
+      "lesson": "how-ai-agents-work",
+      "front": "How does an AI agent know when to stop running its loop?",
+      "back": "You give it a goal or a test to judge its work. It keeps adjusting and building on earlier steps until it hits your desired outcome or trigger.",
+      "quote": "Instead of you saying something, it giving you its first take, and you telling it what it did wrong, ad nauseam, now you can give it a goal or something to judge its output off of and it can continue around that loop, adjusting its approach each time, building on what it did before, until it meets your desired outcome (or some other trigger if you're smart) and spits out the solution."
+    },
+    {
+      "lesson": "how-ai-agents-work",
+      "front": "Why is there so much hype around AI agents today?",
+      "back": "There's a real difference between chatting with an AI in a box and running an AI that acts on its own to finish tasks for you.",
+      "quote": "Because there's a big difference between interacting with AI in a chat window and interacting with AI that can act on its own and actually do things for you."
+    },
+    {
+      "lesson": "what-is-bootstrapping",
+      "front": "What does bootstrapping mean in simple terms?",
+      "back": "It means using something you already built to help you build the next thing faster.",
+      "quote": "Use something already built to speed up the next build."
+    },
+    {
+      "lesson": "what-is-bootstrapping",
+      "front": "What is the formal definition of bootstrapping from Douglas Engelbart?",
+      "back": "It's a continuous process where an effort boosts itself using the results of its own work.",
+      "quote": "\"The 'bootstrapping' refers to a process of continuously boosting an effort using the results of its own work.\""
+    },
+    {
+      "lesson": "pitfalls-of-automation",
+      "front": "What can go wrong when you build an automated system without care?",
+      "back": "It can run wild and repeat errors without stopping. You might end up automating useless noise or annoying people instead of helping them.",
+      "quote": "Basically, all I was able to accomplish was automating getting on my wife's nerves, and I certainly don't need any leverage there."
+    },
+    {
+      "lesson": "pitfalls-of-automation",
+      "front": "What challenge does the author leave you with at the end of the issue?",
+      "back": "Try to build an automation that truly helps someone else, or use your knowledge to make AI feel less intimidating to others.",
+      "quote": "Create a new automation that actually helps somebody else or makes you better at helping people."
+    }
+  ],
+  "quiz": [
+    {
+      "lesson": "understanding-the-loop",
+      "question": "What is a loop in programming, according to the issue?",
+      "options": [
+        "A circle with an off ramp that repeats instructions",
+        "A database that stores complex text variables",
+        "A prompt that you send to several AI models at once",
+        "A security wall that blocks unauthorized connections"
+      ],
+      "correctIndex": 0,
+      "explanation": "A programming loop is a circle of instructions that repeats until it reaches an off ramp to stop.",
+      "quote": "In programming, (if you're doing it right) it's a circle with an off ramp."
+    },
+    {
+      "lesson": "understanding-the-loop",
+      "question": "Why did the author's loop run forever when checking if a word fit?",
+      "options": [
+        "The computer ran out of memory and froze",
+        "The code used an assignment operator that reset the check each time",
+        "The user failed to type in any words",
+        "The program was blocked by an external antivirus filter"
+      ],
+      "correctIndex": 1,
+      "explanation": "Using a single equals sign assigned the value instead of comparing it. That reset the variable to no every time and removed the exit condition.",
+      "quote": "Which just means that whatever thing you're referring to gets changed into whatever you say next."
+    },
+    {
+      "lesson": "understanding-the-loop",
+      "question": "Why did the author find computer programming therapeutic?",
+      "options": [
+        "Computers can predict what users want before they ask",
+        "Code is forgiving and ignores all syntax errors",
+        "Computers follow exact logic without hidden motives or guessing",
+        "Programs fix their own logic without any human guidance"
+      ],
+      "correctIndex": 2,
+      "explanation": "Computers follow instructions directly, so you can track down errors through honest logic instead of guessing what someone thinks.",
+      "quote": "They are going to do exactly what you tell them to."
+    },
+    {
+      "lesson": "how-ai-agents-work",
+      "question": "What is the core structure behind an AI agent?",
+      "options": [
+        "A private supercomputer that trains its own weights daily",
+        "An AI interaction wrapped inside a loop with a goal",
+        "A human operator typing responses in real time",
+        "A giant collection of static if-else statements"
+      ],
+      "correctIndex": 1,
+      "explanation": "An agent is simply an AI model inside a loop. It checks its progress against a goal and adjusts its attempts until it succeeds.",
+      "quote": "So take it from a career salesman: alls an \"agent\" is, is your normal way of interacting with an AI and a loop."
+    },
+    {
+      "lesson": "how-ai-agents-work",
+      "question": "How does an AI agent improve its answer without you prompting it repeatedly?",
+      "options": [
+        "It relies on a human reviewer to approve each individual step",
+        "It randomly guesses new answers until the computer shuts down",
+        "It evaluates its own output against a set goal and loops until satisfied",
+        "It deletes its previous memory and starts over from scratch"
+      ],
+      "correctIndex": 2,
+      "explanation": "Instead of needing constant human feedback, the agent loops and adjusts its work against a goal until it hits the target outcome.",
+      "quote": "Instead of you saying something, it giving you its first take, and you telling it what it did wrong, ad nauseam, now you can give it a goal or something to judge its output off of and it can continue around that loop, adjusting its approach each time, building on what it did before, until it meets your desired outcome (or some other trigger if you're smart) and spits out the solution."
+    },
+    {
+      "lesson": "what-is-bootstrapping",
+      "question": "What does bootstrapping mean in Plain Ammer?",
+      "options": [
+        "Rebuilding every project from scratch every time",
+        "Buying faster computer chips to run loops quicker",
+        "Waiting for an AI to invent brand new algorithms",
+        "Using something already built to speed up the next build"
+      ],
+      "correctIndex": 3,
+      "explanation": "Bootstrapping means leveraging existing work to accelerate what you build next.",
+      "quote": "Use something already built to speed up the next build."
+    },
+    {
+      "lesson": "what-is-bootstrapping",
+      "question": "According to Douglas Engelbart, what is the core mechanism of bootstrapping?",
+      "options": [
+        "Boosting an effort by using the results of its own work",
+        "Relying entirely on outside venture funding",
+        "Running an automated loop until a machine overheats",
+        "Hiring external consultants to write code"
+      ],
+      "correctIndex": 0,
+      "explanation": "Engelbart defined bootstrapping as continuously boosting your effort by using the work you have already produced.",
+      "quote": "\"The 'bootstrapping' refers to a process of continuously boosting an effort using the results of its own work.\""
+    },
+    {
+      "lesson": "pitfalls-of-automation",
+      "question": "What mistake did the author make with his automated job hunt?",
+      "options": [
+        "It sent outdated job listings repeatedly without a proper filter",
+        "It applied to thousands of unintended executive jobs",
+        "It erased his wife's email account completely",
+        "It leaked confidential resume data onto GitHub"
+      ],
+      "correctIndex": 0,
+      "explanation": "The author created an automation that sent the same stale job list twice a day for two weeks because it lacked proper refinement.",
+      "quote": "I was pretty guilty of throwing slop grenades back then (okay, and still are) so somehow, I think it sent my wife the same stale job list twice a day for two weeks in a row before I finally shut it down after maybe being reminded about it a few more times than was absolutely necessary."
+    },
+    {
+      "lesson": "pitfalls-of-automation",
+      "question": "What positive action does the author suggest taking with your AI knowledge?",
+      "options": [
+        "Sell expensive prompt engineering courses online",
+        "Build an automation that genuinely helps someone else",
+        "Stop using loops entirely to avoid making mistakes",
+        "Let AI make all your personal life decisions"
+      ],
+      "correctIndex": 1,
+      "explanation": "The author challenges you to build something helpful for others or use what you learned to make AI less intimidating.",
+      "quote": "Create a new automation that actually helps somebody else or makes you better at helping people."
+    }
+  ],
+  "_label": "Model draft (gemini-3.8-flash, free tier). Checked by scripts/learn-build.mjs; anything not verbatim is dropped."
+}

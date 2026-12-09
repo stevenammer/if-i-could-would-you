@@ -1,0 +1,98 @@
+{
+  "repo": "stevenammer/if-i-could-would-you",
+  "commit": "098ea14303f8789c63cd824d68f7268471f9fd28",
+  "syncedFrom": "local checkout (read-only)",
+  "files": [
+    {
+      "path": "issues/issue-01.md",
+      "sha256": "1f83ff2ce9687d8cc290b9fca29012e638dd5dc8c031801f6b51e67b9844a25c",
+      "to": "learn/issues/issue-01.md"
+    },
+    {
+      "path": "issues/issue-02.md",
+      "sha256": "2855d12de784e1fb7fb9c0be6c90ba989c86786d24678e1cfa4d69ce0275434f",
+      "to": "learn/issues/issue-02.md"
+    },
+    {
+      "path": "covers/issue-02-cover.png",
+      "sha256": "bbe7362e15e75ab66d1e5fda39db7175fd4f15f06a1f20c2e8a201dd1e413970",
+      "to": "public/learn/art/issue-02/issue-02-cover.png"
+    },
+    {
+      "path": "issues/issue-03.md",
+      "sha256": "b4ac5c22f5bd6d58e2677a672827edfa33a7905ba45aa44291c4203241915275",
+      "to": "learn/issues/issue-03.md"
+    },
+    {
+      "path": "covers/issue-03-cover.png",
+      "sha256": "28307b977eb65ed24fcb5b25b82e62fc00fb9744cd99f74a3767955ad0b79ee0",
+      "to": "public/learn/art/issue-03/issue-03-cover.png"
+    },
+    {
+      "path": "assets/issue-03/the-ai-loop-locked.png",
+      "sha256": "a027ab0a1f2e3fb5604f5ea1aa9b53cdda579f30878040052596cb62daf4a488",
+      "to": "public/learn/art/issue-03/the-ai-loop-locked.png"
+    },
+    {
+      "path": "issues/issue-04.md",
+      "sha256": "da26d1982f4ffcf1f76aea5d2fc3d458f702b938fc3f3b133ef32ead42ceb2a0",
+      "to": "learn/issues/issue-04.md"
+    },
+    {
+      "path": "covers/issue-04-cover.png",
+      "sha256": "60db55598e0d685c4b69d97cd8a0ecfefcb1a42065e35404dd0287577217a7b3",
+      "to": "public/learn/art/issue-04/issue-04-cover.png"
+    },
+    {
+      "path": "assets/issue-04/the-context-engineer-comic.png",
+      "sha256": "cb100970b647d0bccab7aa721a3be48d38a750423845eef69152d5e7ca617790",
+      "to": "public/learn/art/issue-04/the-context-engineer-comic.png"
+    },
+    {
+      "path": "issues/issue-05.md",
+      "sha256": "61eab547b36ff6ce86c6f7f94f56e76fbf5496c9ce0736e1d02b02778c752ac1",
+      "to": "learn/issues/issue-05.md"
+    },
+    {
+      "path": "covers/issue-05-cover.png",
+      "sha256": "6e336af3c7750b36f5bf189c8c747593b65e63b3bfc257fd51c957fa6a2f79bb",
+      "to": "public/learn/art/issue-05/issue-05-cover.png"
+    },
+    {
+      "path": "assets/issue-05/her-request.png",
+      "sha256": "9266eeb40eb0365c3b35a74064f451ea74f977210125c9f676a8a5d8b6ff1644",
+      "to": "public/learn/art/issue-05/her-request.png"
+    },
+    {
+      "path": "assets/issue-05/then-and-now-stick-house.jpg",
+      "sha256": "6841319416b1568a064bf3a20859292826c5aaacf2d7fcddd53d6a7fd60bf100",
+      "to": "public/learn/art/issue-05/then-and-now-stick-house.jpg"
+    },
+    {
+      "path": "assets/issue-05/this-weeks-laugh-200-dollar-trash-run.png",
+      "sha256": "f342eb429a2cfa67582f70c0b71b70ec468444c77f48f800378511ad29f8b697",
+      "to": "public/learn/art/issue-05/this-weeks-laugh-200-dollar-trash-run.png"
+    },
+    {
+      "path": "issues/issue-06.md",
+      "sha256": "5bd28a24b8b9297aa5b7a156b53250b7322d99c7a079304210bec7d4c747e99b",
+      "to": "learn/issues/issue-06.md",
+      "firstCommitted": "2026-12-04"
+    },
+    {
+      "path": "covers/issue-06-cover.png",
+      "sha256": "62412aa3edab8f9c169b7de4bc2ee58a1d845eca74c178524b1dcb6f649ab0d2",
+      "to": "public/learn/art/issue-06/issue-06-cover.png"
+    },
+    {
+      "path": "assets/issue-06/legacy-code-defense.png",
+      "sha256": "ad35843ae98e3869c147d4a5b611efa4a879d9d3a3c8e0e2f364df2996d2a059",
+      "to": "public/learn/art/issue-06/legacy-code-defense.png"
+    },
+    {
+      "path": "README.md",
+      "sha256": "ea8d654d2316ba69256e46065e5d1a8e56b6d19384ce9bcd68358c2b7122c4e1",
+      "to": "learn/README.source.md"
+    }
+  ]
+}
