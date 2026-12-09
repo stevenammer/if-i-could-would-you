@@ -2,10 +2,29 @@
 // that we set ourselves (CONTRACT v5 section 2). A worker that runs long or runs out of memory is terminated and the
 // reader gets the plain "can't read" answer. Nothing in the file is ever executed.
 import { Worker } from 'node:worker_threads';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { IMPORT_LIMITS } from './caps.mjs';
 import { extOf, unsupported } from './extract-core.mjs';
 
-const WORKER_URL = new URL('./extract-worker.mjs', import.meta.url);
+// The worker file has to be found in two shapes: the source tree, where this module sits next to it in lib/, and
+// the bundled Netlify function, where this code is inlined into netlify/functions/<name>.mjs while the worker
+// itself ships as a file at lib/extract-worker.mjs (netlify.toml included_files). A sibling-only lookup misses in
+// the bundled shape and every file import fails there, so walk up from this module and take the first candidate
+// that exists on disk.
+function workerUrl() {
+  let dir = new URL('.', import.meta.url);
+  for (let depth = 0; depth < 6; depth++) {
+    for (const rel of ['extract-worker.mjs', 'lib/extract-worker.mjs']) {
+      const candidate = new URL(rel, dir);
+      if (existsSync(fileURLToPath(candidate))) return candidate;
+    }
+    dir = new URL('..', dir);
+  }
+  return new URL('./extract-worker.mjs', import.meta.url);
+}
+
+const WORKER_URL = workerUrl();
 
 export async function extractFile({ name, mime = '', bytes }, limits = IMPORT_LIMITS) {
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);

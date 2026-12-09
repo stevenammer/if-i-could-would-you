@@ -298,12 +298,20 @@ export async function extractCore({ name, mime = '', bytes, limits = {} }) {
     text = utf8(bytes);
   } else throw new ExtractError('unsupported', unsupported(ext));
   text = cleanText(text);
-  if (!text) throw new ExtractError('empty', "We couldn't find any text in that file. Paste the text or save it as PDF or a doc.");
+  if (!text) throw new ExtractError('empty', `We couldn't find any text in that file. Paste the text or save it as ${saveAsAdvice(ext)}.`);
   return { type: 'text', text };
 }
 
+// The save-as advice must never name the format the reader already has: a refused .pdf is not fixed by saving it
+// as PDF, and a refused .docx is not fixed by saving it as a doc.
+function saveAsAdvice(ext) {
+  if (ext === 'pdf') return 'a doc';
+  if (ext === 'docx' || ext === 'doc' || ext === 'odt') return 'PDF';
+  return 'PDF or a doc';
+}
+
 export function unsupported(ext) {
-  return ext ? `We can't read .${ext} files yet. Paste the text or save it as PDF or a doc.` : "We can't read that file yet. Paste the text or save it as PDF or a doc.";
+  return ext ? `We can't read .${ext} files yet. Paste the text or save it as ${saveAsAdvice(ext)}.` : "We can't read that file yet. Paste the text or save it as PDF or a doc.";
 }
 
 function imageMime(ext, mime) {
@@ -314,9 +322,12 @@ function imageMime(ext, mime) {
 // PDF through unpdf (a serverless build of Mozilla's pdf.js). No eval, no font loading, no fetching anything: the
 // document is given as bytes, and only its text content is read.
 async function pdfText(bytes) {
-  const { getDocumentProxy, extractText } = await import('unpdf');
   let pdf;
   try {
+    // The import is inside the try on purpose: if unpdf itself cannot load in this shape, that is a failed read of
+    // a supported format, and the reader gets the "couldn't read that PDF" answer below, never "can't read .pdf
+    // files yet" (which the worker's fallback would otherwise substitute for any non-ExtractError).
+    const { getDocumentProxy, extractText } = await import('unpdf');
     pdf = await getDocumentProxy(new Uint8Array(bytes), { isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false,
       verbosity: 0, disableAutoFetch: true, disableStream: true, enableXfa: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false });
     const { text } = await extractText(pdf, { mergePages: true });
