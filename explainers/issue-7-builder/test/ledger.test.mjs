@@ -108,6 +108,6 @@ test('expireStale: only an unstarted reservation older than 3 minutes expires; a
 test('no row locks and no per-visitor spend columns in the ledger code or migrations', async () => {
   const { readFileSync, readdirSync } = await import('node:fs');
   const dir = new URL('../netlify/database/migrations/', import.meta.url);
-  const texts = [readFileSync(new URL('../lib/ledger.mjs', import.meta.url), 'utf8'), ...readdirSync(dir).map((f) => readFileSync(new URL(f, dir), 'utf8'))];
+  const texts = [readFileSync(new URL('../lib/ledger.mjs', import.meta.url), 'utf8'), ...readdirSync(dir).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(new URL(f, dir), 'utf8'))];
   for (const t of texts) { assert.doesNotMatch(t, /spent_micros/i); assert.doesNotMatch(t, /for\s+update/i); }
 });

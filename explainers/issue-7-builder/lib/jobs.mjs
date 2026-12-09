@@ -11,6 +11,7 @@ import { prepareRawDocument } from './inject.mjs';
 import { buildRequest, fixRequest, coachRequest, moderationRequest, specModerationRequest, extractHtml, SPEC_DRAFT_SCHEMA } from './prompts.mjs';
 import { bundleMetaCsp } from './inject.mjs';
 import { extOf } from './engine/bundle.mjs';
+import { killSwitchOn } from './engine/incidents.mjs';
 import { normalizeSpec } from './spec.mjs';
 import { seeAssistRequest, specReviseRequest } from './prompts.mjs';
 import { stageUsed, stageOfKind, validAssist, validRevise } from './stages.mjs';
@@ -69,6 +70,15 @@ export async function runJob(ctx, jobId) {
     if (!claimed.length) return { ran: false, reason: 'busy' };
     job = claimed[0];
     ctx.onClaim?.(job);
+    // The kill switch can trip after the worker's claimBlocker ran and before this claim landed: the candidate
+    // query and the claim are separate statements, and neither claim UPDATE carries a kill condition. Recheck
+    // the switch here, before runAgentBuild spends anything: a job resumed into a tripped switch fails as a
+    // tripwire instead of moderating its spec a second time.
+    if (await killSwitchOn(ctx.sql)) {
+      await settleLeftovers(ctx, job);
+      await finishJob(ctx, job, 'failed', { code: 'tripwire', message: MESSAGES.tripwire });
+      return { ran: true, status: 'failed' };
+    }
     try { await runAgentBuild(ctx, job); } catch (error) {
       if (error instanceof Cancelled) { await settleLeftovers(ctx, job); return { ran: true, cancelled: true }; }
       await settleLeftovers(ctx, job);
@@ -94,6 +104,15 @@ export async function runJob(ctx, jobId) {
   if (!claimed.length) return { ran: false, reason: 'busy' };
   job = claimed[0];
   ctx.onClaim?.(job);
+  // Same recheck as the resume claim above, for the same reason: the switch can trip between the worker's
+  // candidate query and this claim, and the first thing runAgentBuild does with a fresh Best job is moderate
+  // its spec, which reserves and settles real money. The engine's own start check catches the same trip one
+  // step later, after that moderation has already settled. Only Best jobs are gated here: the switch exists
+  // for builds, and the app's routes already refuse new work of every kind while it is on.
+  if (job.kind === 'agent_build' && (await killSwitchOn(ctx.sql))) {
+    await finishJob(ctx, job, 'failed', { code: 'tripwire', message: MESSAGES.tripwire });
+    return { ran: true, status: 'failed' };
+  }
 
   try {
     await guard(ctx, job);

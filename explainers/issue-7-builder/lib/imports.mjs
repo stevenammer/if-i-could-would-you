@@ -28,7 +28,7 @@ export const IMPORTED_LABEL = 'What you brought is kept with this project, only 
 // ------------------------------------------------------------------ privacy flags (section 2)
 
 const TYPE = { card_number: 'card', bank_account: 'account', api_key: 'key', email: 'email', phone: 'phone', ssn: 'ssn', street_address: 'address', date_of_birth: 'birthday' };
-const PASSWORD = /\b(?:password|passwd|passcode|pwd|pin)\b\s*(?:is|[:=])\s*["']?([^\s"']{4,128})/gi;
+const PASSWORD = /\b(?:password|passwd|passcode|pwd|pin)\b\s*(?:is|[:=])\s*["']?([^\s"']{4,})/gi;
 // The vendored detector skips reserved example domains and 555 numbers; an import is the reader's own text, so any
 // address or phone-shaped number in it is flagged.
 const EMAIL = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+/g;

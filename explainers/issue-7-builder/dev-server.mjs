@@ -20,7 +20,6 @@ import { tmpdir } from 'node:os';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const BUILDER_PUBLIC = join(here, 'public');
 const GIFT_PUBLIC = join(here, '..', 'issue-7-gifts', 'public');
-const PRACTICE = join(here, '..', 'issue-7-vibe-coding'); // practice mode (no AI at all), served at /practice/
 const TYPES = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
 // The browser also needs the privacy screen (it runs while typing). Only these lib files are served.
 const SHARED_LIB = new Map([['/lib/privacy.mjs', join(here, 'lib', 'privacy.mjs')], ['/lib/vendor/sss-privacy-formats.js', join(here, 'lib', 'vendor', 'sss-privacy-formats.js')]]);
@@ -105,8 +104,6 @@ export async function startDevServer({ port = 8870, host = '127.0.0.1', env = pr
       const response = await builder(request);
       if (response) return send(res, response);
       const { pathname } = new URL(req.url, builderOrigin);
-      if (pathname === '/practice') { res.writeHead(301, { location: '/practice/' }); return res.end(); }
-      if (pathname.startsWith('/practice/')) return serveStatic(res, PRACTICE, pathname.slice('/practice'.length), staticHeaders);
       serveStatic(res, BUILDER_PUBLIC, pathname, staticHeaders);
     } catch (error) { res.writeHead(500); res.end(String(error?.message || error)); }
   });

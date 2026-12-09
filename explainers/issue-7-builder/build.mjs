@@ -1,4 +1,4 @@
-// Netlify build for the builder site: public/ plus the browser half of the privacy screen and the practice page into
+// Netlify build for the builder site: public/ plus the browser half of the privacy screen, into
 // dist/, and dist/_headers with the CSP whose frame-src names the gift site (GIFT_ORIGIN, set per deploy context).
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,6 @@ mkdirSync(join(dist, 'lib', 'vendor'), { recursive: true });
 cpSync(join(here, 'public'), dist, { recursive: true });
 cpSync(join(here, 'lib', 'privacy.mjs'), join(dist, 'lib', 'privacy.mjs'));
 cpSync(join(here, 'lib', 'vendor', 'sss-privacy-formats.js'), join(dist, 'lib', 'vendor', 'sss-privacy-formats.js'));
-cpSync(join(here, '..', 'issue-7-vibe-coding'), join(dist, 'practice'), { recursive: true });
 
 const giftOrigin = process.env.GIFT_ORIGIN;
 if (!giftOrigin) {

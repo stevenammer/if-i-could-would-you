@@ -24,17 +24,13 @@ This repo is the workshop behind the newsletter. The newsletter is where you rea
 
 ## The issues
 
-1. [Issue 1](issues/issue-01.md), October 28, 2026. Can I outsource the thing that's most me, my writing? ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-steven-ammer-kj0ne))
+1. [Issue 1](issues/issue-01.md), October 28, 2026. Can I outsource the thing that's most me, my writing? ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-steven-ammer-kj0ne)) Or try [the Voice Workshop Prompt](https://if-i-could-would-you.netlify.app/), this issue's prompt on its own page.
 2. [Issue 2](issues/issue-02.md), November 4, 2026. Back to basics: what actually happens when you hit Send. ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-2-steven-ammer-yzz5e))
 3. [Issue 3](issues/issue-03.md), November 11, 2026. The Loop: a loop is a circle with an off ramp, my 2014 college code, and what happens when you put an AI in one. ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-3-steven-ammer-i0ane))
 4. [Issue 4](issues/issue-04.md), November 19, 2026. Context Management: make your AI a master context file, and a poisoned agent toolkit. ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-4-context-management-steven-ammer-wfmoe/))
 5. [Issue 5](issues/issue-05.md), November 25, 2026. Bright Beginnings: my wife asked me to make a kids' book come alive, so I animated a 1904 public-domain picture book with AI agents for $0 of new spend. ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-5-bright-beginnings-steven-ammer-npbue/)) How it was made: [process/how-issue-5-was-made.md](process/how-issue-5-was-made.md).
 
 6. [Issue 6](issues/issue-06.md), Security. Read it [on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-6-security-steven-ammer-txqne), play [Choose Your Own Adventure](https://stevenammer.github.io/if-i-could-would-you/), or open the [reader audit prompt](https://stevenammer.github.io/if-i-could-would-you/audit/).
-
-## Work in progress
-
-[Issue 7 gift-building rehearsal](https://stevenammer.github.io/if-i-could-would-you/issue-7/) is an early scripted practice exercise. [Browse the rehearsal source](explainers/issue-7-vibe-coding).
 
 ## Bright Beginnings
 

@@ -3,17 +3,20 @@
 # set NETLIFY_DB_URL to the builder site's database URL. Env: GIFT_ORIGIN, BUILDER_ORIGIN, I7_SECRET (same value as the
 # builder, so preview capabilities verify), NETLIFY_DB_URL.
 [build]
-  command = "npm --prefix ../issue-7-builder ci --omit=dev"
+  command = "npm --prefix ../issue-7-builder ci --omit=dev && rm -rf node_modules && cp -r ../issue-7-builder/node_modules node_modules"
   publish = "public"
 
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+  # The shared builder code imports these packages; ship them as files next to the functions.
+  external_node_modules = ["@netlify/database", "acorn", "acorn-walk", "fflate", "parse5", "pg", "unpdf"]
 
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
+    Permissions-Policy = "geolocation=(), camera=(), microphone=()"
     X-Robots-Tag = "noindex"
     Strict-Transport-Security = "max-age=31536000"

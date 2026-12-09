@@ -11,6 +11,8 @@ import { renderIssue, checkGenerated, articleWithAnchors, quoteIsVerbatim, escap
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const EXPLAINER_HOST = /^https:\/\/(if-i-could-issue-(\d)\.netlify\.app|stevenammer\.github\.io\/if-i-could-would-you)\//;
+// Deliverables on neither harvested host, named per issue.
+const EXTRA_DELIVERABLES = { 1: [{ url: 'https://if-i-could-would-you.netlify.app/', title: 'The Voice Workshop Prompt' }] };
 // Issue 2's explainer is linked only from the README, with the link text "live". Its name comes from the same line.
 const README_TITLES = { 'https://if-i-could-issue-2.netlify.app/send-button/': 'What happens when you hit Send' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -95,6 +97,7 @@ export function buildLearn(root = ROOT) {
       const m = EXPLAINER_HOST.exec(l.url);
       if (m && Number(m[2]) === n && README_TITLES[l.url]) addExplainer(l.url, README_TITLES[l.url]);
     }
+    for (const d of EXTRA_DELIVERABLES[n] || []) addExplainer(d.url, d.title);
     issues.push({
       id, n, title: rendered.title, date, linkedIn,
       articleHtml,
@@ -356,7 +359,7 @@ function studyPage(i, issues) {
     <div class="study-panel" id="panel-quiz" role="tabpanel" aria-labelledby="tab-quiz" tabindex="0" hidden>
       <div id="quiz-setup">
         <div class="fc-card">
-          <h2 class="fc-card-title" id="quiz-topic-label">Pick a lesson</h2>
+          <h2 class="fc-card-title" id="quiz-topic-label">${i ? 'Quick quiz' : 'Pick an issue'}</h2>
           <div class="topic-chips" id="quiz-topic-chips" role="group" aria-labelledby="quiz-topic-label"></div>
           <p class="study-help">A few questions. You see the answer, and the line it came from, right after each one.</p>
           <div class="study-quiz-actions"><button class="fc-btn" id="quiz-start-btn" type="button">Start quiz</button></div>
@@ -390,8 +393,8 @@ function studyPage(i, issues) {
           <div class="quiz-summary-msg" id="quiz-summary-msg"></div>
           <div id="quiz-retake-plan" class="study-retake-note hidden"></div>
           <div class="quiz-summary-actions">
-            <button class="fc-btn fc-btn-secondary" id="quiz-back-btn" type="button">Back to lessons</button>
-            <button class="fc-btn" id="quiz-retake-btn" type="button">Retake this lesson</button>
+            <button class="fc-btn fc-btn-secondary" id="quiz-back-btn" type="button">Back to issues</button>
+            <button class="fc-btn" id="quiz-retake-btn" type="button">Retake this issue</button>
           </div>
         </div>
       </div>

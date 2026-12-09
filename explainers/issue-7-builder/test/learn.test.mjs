@@ -9,7 +9,7 @@ import { renderIssue, quoteIsVerbatim, checkGenerated, inlineHtml, parseFrontMat
 import { buildLearn } from '../scripts/learn-build.mjs';
 import { LESSONS, LESSON_IDS } from '../lib/learn/lessons.mjs';
 import { createCard, scheduleCard, getDueCards, loadDeck, saveDeck } from '../public/learn/fsrs.mjs';
-import { pickQuizQuestions, localDayKey, friendlyStudyError, StudyUserError } from '../public/learn/study-utils.mjs';
+import { pickQuizQuestions, owedForIssue, issueQuizCleared, localDayKey, friendlyStudyError, StudyUserError } from '../public/learn/study-utils.mjs';
 import { readBackUrl, studyUrl, recentStudiedLessons, issueOfLesson } from '../public/learn/learning-loop.mjs';
 import { startServer } from './helpers.mjs';
 
@@ -271,4 +271,32 @@ test('reviewed card fixes (learn/REVIEW.json) hold on every rebuild', () => {
   assert.match(c04.source.quote, /setting the answer to no/);
   const md = readFileSync(join(fileURLToPath(new URL('..', import.meta.url)), 'learn', 'issues', 'issue-03.md'), 'utf8');
   assert.ok(md.includes(c04.source.quote));
+});
+
+test('issue quiz: draws across lessons, owed first; owed falls back to old per lesson misses', () => {
+  const issue = {
+    id: 'issue-01',
+    lessons: [{ lessonId: 'issue-01-a' }, { lessonId: 'issue-01-b' }, { lessonId: 'issue-01-c' }],
+    quiz: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `q${n}`, lessonId: n < 4 ? 'issue-01-a' : n < 6 ? 'issue-01-b' : 'issue-01-c' })),
+  };
+  const fresh = pickQuizQuestions(issue.quiz, { owed: [], size: 5 });
+  assert.deepEqual(fresh.map((q) => q.id), ['q1', 'q2', 'q3', 'q4', 'q5']);
+  assert.deepEqual(pickQuizQuestions(issue.quiz, { owed: ['q6', 'q4'], size: 5 }).map((q) => q.id), ['q6', 'q4', 'q1', 'q2', 'q3']);
+  assert.deepEqual(owedForIssue({ owedQuiz: { 'issue-01': ['q2'] } }, issue), ['q2']);
+  assert.deepEqual(owedForIssue({ owedQuiz: { 'issue-01': [] , 'issue-01-a': ['q1'] } }, issue), []);
+  assert.deepEqual(owedForIssue({ owedQuiz: { 'issue-01-c': ['q6'], 'issue-01-a': ['q3', 'q1'], 'issue-02-a': ['q1'] } }, issue), ['q1', 'q3', 'q6']);
+  assert.deepEqual(owedForIssue({}, issue), []);
+});
+
+test('issue quiz: cleared by a new issue pass or by every old lesson pass', () => {
+  const issue = {
+    id: 'issue-01',
+    lessons: [{ lessonId: 'issue-01-a' }, { lessonId: 'issue-01-b' }, { lessonId: 'issue-01-empty' }],
+    quiz: [{ id: 'q1', lessonId: 'issue-01-a' }, { id: 'q2', lessonId: 'issue-01-b' }],
+  };
+  assert.equal(issueQuizCleared({}, issue), false);
+  assert.equal(issueQuizCleared({ quizClearedIssues: { 'issue-01': true } }, issue), true);
+  assert.equal(issueQuizCleared({ quizCleared: { 'issue-01-a': true } }, issue), false);
+  assert.equal(issueQuizCleared({ quizCleared: { 'issue-01-a': true, 'issue-01-b': true } }, issue), true);
+  assert.equal(issueQuizCleared({}, { id: 'x', lessons: [], quiz: [] }), false);
 });

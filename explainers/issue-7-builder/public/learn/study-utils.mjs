@@ -31,3 +31,21 @@ export function pickQuizQuestions(pool, { lessonId = null, owed = [], size = 5 }
   const fresh = inScope.filter((q) => !owed.includes(q.id));
   return [...owedQs, ...fresh].slice(0, size);
 }
+
+// The misses a reader owes for one issue's quiz. Reads owedQuiz[issue.id]; if that key was never written, falls back
+// to the old per lesson misses for this issue's lessons (union, curriculum order). Read only, nothing is migrated.
+export function owedForIssue(progress, issue) {
+  const owedQuiz = progress?.owedQuiz || {};
+  const clean = (v) => (Array.isArray(v) ? v.filter((id) => typeof id === 'string') : []);
+  if (Object.hasOwn(owedQuiz, issue.id)) return clean(owedQuiz[issue.id]);
+  const old = new Set(issue.lessons.flatMap((l) => clean(owedQuiz[l.lessonId])));
+  return issue.quiz.map((q) => q.id).filter((id) => old.has(id));
+}
+
+// An issue's quiz is cleared when a pass was recorded for the issue, or when every lesson in it that has questions
+// was cleared under the old per lesson quiz.
+export function issueQuizCleared(progress, issue) {
+  if (progress?.quizClearedIssues?.[issue.id]) return true;
+  const lessonIds = issue.lessons.map((l) => l.lessonId).filter((id) => issue.quiz.some((q) => q.lessonId === id));
+  return lessonIds.length > 0 && lessonIds.every((id) => progress?.quizCleared?.[id]);
+}

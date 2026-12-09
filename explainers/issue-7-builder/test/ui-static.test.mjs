@@ -13,7 +13,7 @@ test('start screen: the sample gift comes first, then the doors, then the disclo
   assert.ok(frame, 'sample iframe carries data-gift, allow-scripts only and a title');
   assert.doesNotMatch(html, /srcdoc/);
   const at = (s) => { const i = start.indexOf(s); assert.ok(i >= 0, s); return i; };
-  assert.ok(frame.index < at('Practice (no AI at all)') && at('Practice (no AI at all)') < at('Build a real one') && at('Build a real one') < at('id="disclosures"'));
+  assert.ok(frame.index < at('Build a real one') && at('Build a real one') < at('id="disclosures"'));
   assert.match(app, /sample-frame'\)\.src = `\$\{state\.config\.giftOrigin\}\/raw\/sample`/, 'loaded by URL from the gift origin');
 });
 

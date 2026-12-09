@@ -72,9 +72,7 @@ try {
   // Quiz
   await page.getByRole('button', { name: 'Switch mode' }).click();
   await page.getByRole('tab', { name: /Quiz/i }).click();
-  await page.locator('#quiz-start-btn').click();
-  check(await page.locator('#quiz-error').isVisible(), 'asks for a lesson first');
-  await page.locator('#quiz-topic-chips button').first().click();
+  check(await page.locator('#quiz-topic-chips button').count() === 0, 'no chips on an issue page: the page is the selector');
   await page.locator('#quiz-start-btn').click();
   await page.locator('#quiz-options button').first().click();
   check(await page.locator('#quiz-feedback').isVisible(), 'quiz feedback shows');

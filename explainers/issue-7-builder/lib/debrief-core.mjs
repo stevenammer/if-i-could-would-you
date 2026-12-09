@@ -59,7 +59,7 @@ function lessonIdSet(lessons) {
 function cleanText(value, max) {
   if (typeof value !== 'string') return '';
   let text = value.replace(/<[^>]*>/g, ' ');
-  text = text.replace(/[<>\u0000-\u001F\u007F]/g, ' ');
+  text = text.replace(/[<>\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/g, ' ');
   text = text.replace(/\s+/g, ' ').trim();
   if (text.length > max) text = text.slice(0, max).trimEnd();
   return text;

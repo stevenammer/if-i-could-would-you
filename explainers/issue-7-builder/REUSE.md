@@ -54,7 +54,7 @@ Sources:
 |---|---|---|---|
 | `lib/debrief-core.mjs`, `test/debrief-core.test.mjs` | ADAPT | Written by Muse (Meta), reviewed and tested here | `validateDebrief` and `fallbackDebrief`. Builder fixes: a lessonId must be in the curriculum (null is rejected, and the fallback uses the first lesson when no title matches), score-like sentences are removed from the text (plain counts like "2/2 checks" aren't scores), and a summary that was only score talk gives way to the first point. Tests changed to match, plus a score-words test. |
 | `lib/debrief.mjs` | COMPOSE | this app's ledger seam (`ctx.ledger.reserve/markStarted/settle/release`), `caps.mjs` (`reserveMicros`, `limitFor`, `usageMicros` with the `spec_turn` Fast row), `providers` (`ladderFor`), `stages.mjs` (`stageUsed`, `dollars`); an earlier coaching app after-call coaching shape (what happened, why, what to try) | The evidence packet, the output check and the fallback are new; the money path is the existing one, payer `site`. No change to ledger, caps, engines, sandbox, approval or moderation. |
-| `netlify/database/migrations/006_debrief.sql` | INVENT | none | One table; no earlier table fit "one debrief per project". |
+| `netlify/database/migrations/20261208000007_debrief.sql` | INVENT | none | One table; no earlier table fit "one debrief per project". |
 | `lib/providers/fake.mjs` (`defaultDebrief`) | ADAPT | this app | A `debrief` branch for tests. |
 | `lib/app.mjs` (`GET/POST /api/projects/:id/debrief`) | COMPOSE | this app's routes (`adult`, `ownProject`, `fail`) | |
 | `public/index.html`, `public/app.mjs` (`[data-debrief]`) | COMPOSE | this app | Text set with `textContent` only. |

@@ -13,8 +13,8 @@
  */
 
 import { createCard, scheduleCard, loadDeck, saveDeck, getDueCards } from './fsrs.mjs';
-import { localDayKey, friendlyStudyError, StudyUserError, pickQuizQuestions } from './study-utils.mjs';
-import { readBackUrl } from './learning-loop.mjs';
+import { localDayKey, friendlyStudyError, StudyUserError, pickQuizQuestions, owedForIssue, issueQuizCleared } from './study-utils.mjs';
+import { readBackUrl, issueOfLesson } from './learning-loop.mjs';
 
 const PROGRESS_KEY = 'i7_learn_progress';
 const MOMENTUM_KEY = 'i7_learn_momentum';
@@ -92,10 +92,10 @@ function renderProgressBreakdown(progress = loadProgress()) {
   if (!container || !curriculum) return;
   const cards = [...drillDeck.values()].filter((c) => inScope(c.lessonId || ''));
   const reviewed = cards.filter((c) => (c.reps || 0) > 0).length;
-  const lessons = issuesInScope.flatMap((i) => i.lessons.filter((l) => i.quiz.some((q) => q.lessonId === l.lessonId)));
-  const cleared = lessons.filter((l) => progress.quizCleared?.[l.lessonId]).length;
+  const quizzed = issuesInScope.filter((i) => i.quiz.length);
+  const cleared = quizzed.filter((i) => issueQuizCleared(progress, i)).length;
   container.textContent = '';
-  for (const line of [`Cards you've reviewed: ${reviewed} of ${cards.length}`, `Quizzes passed: ${cleared} of ${lessons.length} lessons`]) {
+  for (const line of [`Cards you've reviewed: ${reviewed} of ${cards.length}`, `Quizzes passed: ${cleared} of ${quizzed.length} issues`]) {
     const item = document.createElement('div');
     item.className = 'study-progress-item';
     item.textContent = line;
@@ -216,25 +216,29 @@ function setReadBack(link, lessonId) {
 // Quick Quiz
 // ---------------------------------------------------------------------------
 
-let quizPool = [];
-let quizState = { lessonId: null, questions: [], current: 0, answers: [], misses: [], answered: false };
+let quizState = { issueId: null, questions: [], current: 0, answers: [], misses: [], answered: false };
 
-function quizLessons() {
-  return issuesInScope.flatMap((i) => i.lessons.filter((l) => quizPool.some((q) => q.lessonId === l.lessonId)));
+function quizIssues() {
+  return issuesInScope.filter((i) => i.quiz.length);
 }
 
 function initQuiz() {
   const chips = el('quiz-topic-chips');
   chips.textContent = '';
-  for (const lesson of quizLessons()) {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'topic-chip';
-    chip.dataset.topic = lesson.lessonId;
-    chip.setAttribute('aria-pressed', 'false');
-    chip.textContent = lesson.title;
-    chip.addEventListener('click', () => selectQuizLesson(lesson.lessonId));
-    chips.appendChild(chip);
+  // On a per issue page the page is the selector (same as Flash Cards): no chips, the page's issue is picked.
+  if (scope === 'all') {
+    for (const issue of quizIssues()) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'topic-chip';
+      chip.dataset.topic = issue.id;
+      chip.setAttribute('aria-pressed', 'false');
+      chip.textContent = `Issue ${issue.n}`;
+      chip.addEventListener('click', () => selectQuizIssue(issue.id));
+      chips.appendChild(chip);
+    }
+  } else if (quizIssues().some((i) => i.id === scope)) {
+    selectQuizIssue(scope);
   }
   el('quiz-start-btn').addEventListener('click', startQuiz);
   el('quiz-next-btn').addEventListener('click', nextQuestion);
@@ -243,34 +247,34 @@ function initQuiz() {
   el('quiz-retake-btn').addEventListener('click', retakeQuizTopic);
 }
 
-function selectQuizLesson(lessonId) {
-  quizState.lessonId = lessonId;
+function selectQuizIssue(issueId) {
+  quizState.issueId = issueId;
   document.querySelectorAll('#quiz-topic-chips .topic-chip').forEach((c) => {
-    const on = c.dataset.topic === lessonId;
+    const on = c.dataset.topic === issueId;
     c.classList.toggle('selected', on);
     c.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   hideQuizError();
 }
 
-function owedFor(lessonId) {
-  const owed = loadProgress().owedQuiz?.[lessonId];
-  return Array.isArray(owed) ? owed.filter((id) => typeof id === 'string') : [];
+function owedFor(issueId) {
+  const issue = issueById.get(issueId);
+  return issue ? owedForIssue(loadProgress(), issue) : [];
 }
 
 function startQuiz() {
-  if (!quizState.lessonId) {
-    showQuizError('Pick a lesson first, then start.');
+  if (!quizState.issueId) {
+    showQuizError('Pick an issue first, then start.');
     el('quiz-error')?.focus();
     return;
   }
   hideQuizError();
-  const lessonId = quizState.lessonId;
-  const owed = owedFor(lessonId);
+  const issueId = quizState.issueId;
+  const owed = owedFor(issueId);
   try {
-    const questions = pickQuizQuestions(quizPool, { lessonId, owed, size: QUIZ_SIZE });
-    if (questions.length === 0) throw new StudyUserError("There aren't any questions for that lesson yet.");
-    quizState = { lessonId, questions, current: 0, answers: [], misses: [], answered: false };
+    const questions = pickQuizQuestions(issueById.get(issueId)?.quiz || [], { owed, size: QUIZ_SIZE });
+    if (questions.length === 0) throw new StudyUserError("There aren't any questions for that issue yet.");
+    quizState = { issueId, questions, current: 0, answers: [], misses: [], answered: false };
   } catch (err) {
     showQuizError(friendlyStudyError(err));
     return;
@@ -331,8 +335,8 @@ function selectAnswer(idx) {
   // A miss is owed right away, so leaving mid-quiz (Exit quiz) still brings it back next time.
   const progress = loadProgress();
   progress.owedQuiz ||= {};
-  const stillOwed = owedFor(quizState.lessonId).filter((id) => !quizState.questions.slice(0, quizState.current + 1).some((x) => x.id === id && quizState.answers[quizState.questions.indexOf(x)]));
-  progress.owedQuiz[quizState.lessonId] = [...new Set([...stillOwed.filter((id) => id !== q.id || !correct), ...quizState.misses])];
+  const stillOwed = owedFor(quizState.issueId).filter((id) => !quizState.questions.slice(0, quizState.current + 1).some((x) => x.id === id && quizState.answers[quizState.questions.indexOf(x)]));
+  progress.owedQuiz[quizState.issueId] = [...new Set([...stillOwed.filter((id) => id !== q.id || !correct), ...quizState.misses])];
   saveProgress(progress);
 
   document.querySelectorAll('.quiz-option').forEach((btn, i) => {
@@ -381,8 +385,8 @@ function showQuizSummary() {
     : hits === total ? 'Perfect. That one stuck.' : 'Done. The ones you missed come back first next time.';
   const progress = loadProgress();
   progress.owedQuiz ||= {};
-  progress.owedQuiz[quizState.lessonId] = quizState.misses;
-  if (passed) { progress.quizCleared ||= {}; progress.quizCleared[quizState.lessonId] = true; }
+  progress.owedQuiz[quizState.issueId] = quizState.misses;
+  if (passed) { progress.quizClearedIssues ||= {}; progress.quizClearedIssues[quizState.issueId] = true; }
   saveProgress(progress);
   const plan = el('quiz-retake-plan');
   const carry = quizState.misses.length;
@@ -390,15 +394,15 @@ function showQuizSummary() {
     plan.textContent = `A retake asks your ${carry} miss${carry === 1 ? '' : 'es'} first, then fills in with the rest.`;
     plan.classList.remove('hidden');
   } else { plan.textContent = ''; plan.classList.add('hidden'); }
-  el('quiz-retake-btn').textContent = carry > 0 ? `Retake: ${carry} miss${carry === 1 ? '' : 'es'} first` : 'Retake this lesson';
+  el('quiz-retake-btn').textContent = carry > 0 ? `Retake: ${carry} miss${carry === 1 ? '' : 'es'} first` : 'Retake this issue';
   setStudySession(null);
   announceStudy(`Quiz finished. ${hits} of ${total} right.`);
   el('quiz-retake-btn').focus();
 }
 
 function backToQuizTopics() {
-  const lessonId = quizState.lessonId;
-  quizState = { lessonId, questions: [], current: 0, answers: [], misses: [], answered: false };
+  const issueId = quizState.issueId;
+  quizState = { issueId, questions: [], current: 0, answers: [], misses: [], answered: false };
   hide('quiz-summary');
   hide('quiz-area');
   show('quiz-setup');
@@ -643,7 +647,8 @@ function applyLessonDeepLink() {
   const lessonId = new URLSearchParams(location.search).get('lesson');
   if (!lessonId || !lessonById.has(lessonId) || !inScope(lessonId)) return;
   if (drillChips().some((c) => c.key === lessonId)) { drillCategories = new Set([lessonId]); renderDrillCategoryChips(); renderDrillDue(); }
-  if (quizLessons().some((l) => l.lessonId === lessonId)) selectQuizLesson(lessonId);
+  const quizIssue = issueOfLesson(lessonId);
+  if (quizIssue && issueById.get(quizIssue)?.quiz.some((q) => q.lessonId === lessonId) && quizIssues().some((i) => i.id === quizIssue)) selectQuizIssue(quizIssue);
 }
 
 async function boot() {
@@ -660,7 +665,6 @@ async function boot() {
   }
   issuesInScope = curriculum.issues.filter((i) => scope === 'all' || i.id === scope);
   for (const i of curriculum.issues) { issueById.set(i.id, i); for (const l of i.lessons) lessonById.set(l.lessonId, l); }
-  quizPool = issuesInScope.flatMap((i) => i.quiz);
   initModeSwitcher();
   initSessionShell();
   initDrill();

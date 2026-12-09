@@ -10,7 +10,7 @@ export const MESSAGES = Object.freeze({
   failed: "Well, that didn't work. Let's see if we can figure out why.",
   uncertain: "Something went wrong partway through, and I couldn't tell if it finished. Tap Check again. The same build never counts against your budget twice.",
   specChanged: 'The plan changed after you approved it. Approve the new plan to build it.',
-  resting: "The builder's taking a break, but that doesn't mean you have to. You can still practice or take the instructions to your own AI.",
+  resting: "The builder's taking a break, but that doesn't mean you have to. You can still take the instructions to your own AI.",
   budgetUsedUp: "You've used up your free AI budget. You can still download what you made and take the instructions to your own AI.",
   busy: "It's busy right now. Try again in a few seconds.",
   unavailable: "The AI isn't answering right now. Try again in a minute.",

@@ -276,7 +276,7 @@ export async function extractCore({ name, mime = '', bytes, limits = {} }) {
   else if (ext === 'odt') text = odtText(bytes, zipLimits);
   else if (ext === 'pdf') text = await pdfText(bytes);
   else if (ext === 'zip' || (isZip(bytes) && !TEXT_EXTS.has(ext))) {
-    const files = readZip(bytes, (n) => /(^|\/)conversations\.json$/.test(n), zipLimits);
+    const files = readZip(bytes, (n) => /(^|\/)conversations\.json$/.test(n) && !n.startsWith('/') && !/(^|\/)\.\.(\/|$)/.test(n), zipLimits);
     const json = [...files.values()][0];
     let parsed = null;
     try { parsed = json ? JSON.parse(utf8(json)) : null; } catch { parsed = null; }

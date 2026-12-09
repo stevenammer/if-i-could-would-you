@@ -27,6 +27,7 @@ export const bundleHeaders = (ctx, path) => ({
   'cross-origin-resource-policy': 'cross-origin',
   'access-control-allow-origin': '*',
   'referrer-policy': 'no-referrer',
+  'permissions-policy': 'geolocation=(), camera=(), microphone=()',
   'x-robots-tag': 'noindex',
   'cache-control': 'private, no-store',
 });
@@ -38,6 +39,7 @@ const rawHeaders = (ctx) => ({
   'x-content-type-options': 'nosniff',
   'cross-origin-resource-policy': 'cross-origin',
   'referrer-policy': 'no-referrer',
+  'permissions-policy': 'geolocation=(), camera=(), microphone=()',
   'x-robots-tag': 'noindex',
   'cache-control': 'private, no-store',
 });
@@ -48,6 +50,7 @@ const wrapperHeaders = {
   'x-robots-tag': 'noindex',
   'cross-origin-opener-policy': 'same-origin',
   'referrer-policy': 'no-referrer',
+  'permissions-policy': 'geolocation=(), camera=(), microphone=()',
   'x-content-type-options': 'nosniff',
   'cache-control': 'private, no-store',
 };

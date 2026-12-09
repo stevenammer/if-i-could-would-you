@@ -39,7 +39,6 @@ Written by the builder (Claude Sonnet 5.5), Dec 7, 2026. Plan: WEEK_PLAN v14. In
 6. **Fresh start** opens after two fixes in a row without "it works". It's free to the reader and counts as one of the 3 free recoveries (payer `site`). Tapping "It works" resets the count.
 7. **IPv4 has no /48.** The hourly /48 build limit only applies to IPv6 clients; IPv4 is covered by the per-site hourly limit and the /32 network cap.
 8. **Burst rate limits** live in Netlify's `config.rateLimit` on five route functions (session, spec-turn, build+fix, share, report+disable). The in-process limiter is opt-in locally (`RATE_LIMIT=1`) so tests from 127.0.0.1 don't trip it.
-9. **Netlify layout.** Builder: `api` (`/api/*`), five rate-limited route functions sharing the same handler, `build-background` (the `-background` suffix **and** `config.background`), `purge-scheduled` (daily, 3:17 AM Eastern). `node build.mjs` copies `public/`, the browser privacy screen and practice mode (`/practice/`, from `explainers/issue-7-vibe-coding/`) into `dist/` and writes `dist/_headers` with the CSP; `frame-src` is `GIFT_ORIGIN`, and the build fails if `GIFT_ORIGIN` is unset. Gift site: `raw` (`/raw/*`) and `wrapper` (`/g/*`), bundling `../issue-7-builder/lib`. Never deployed.
 10. **The fake provider** also restarts its script when the file is rewritten with identical contents (it checks the write time), so a test that writes the same script twice gets a fresh script both times.
 
 ## Browser smoke (e2e/smoke.mjs)

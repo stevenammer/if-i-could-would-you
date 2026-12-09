@@ -21,6 +21,7 @@ import { stageOfKind, stageUsed } from './stages.mjs';
 import { stageCap, STAGE_LIMITS } from './caps.mjs';
 import { featuredGift, playPage } from './featured.mjs';
 import { builderHeaders } from './headers.mjs';
+import { notifyReport } from './notify.mjs';
 import { createDebrief, debriefOffered, debriefView } from './debrief.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -731,7 +732,10 @@ export function createBuilderApp(ctx) {
     const note = typeof body.note === 'string' ? body.note.slice(0, 1000) : null;
     const inserted = await sql(`INSERT INTO reports (id, share_id, version_id, reporter_hash, category, note, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7::timestamptz)
       ON CONFLICT (share_id, reporter_hash) DO NOTHING RETURNING id`, [ctx.uuid(), rows[0].id, rows[0].version_id, reporter, body.category, note, nowIso()]);
-    if (inserted.length) await sql('UPDATE shares SET reports = reports + 1 WHERE id = $1', [rows[0].id]);
+    if (inserted.length) {
+      await sql('UPDATE shares SET reports = reports + 1 WHERE id = $1', [rows[0].id]);
+      await notifyReport(ctx, { category: body.category, shareId: rows[0].id, createdAt: nowIso() });
+    }
     // A report never takes anything down by itself.
     return json(202, { ok: true });
   });
@@ -810,8 +814,24 @@ export function createBuilderApp(ctx) {
 
   on('GET', /^\/api\/admin\/reports$/, async (request) => {
     admin(request);
-    const rows = await sql('SELECT id, share_id, version_id, category, note, review_status, action_taken, created_at FROM reports ORDER BY created_at DESC LIMIT 200');
-    return json(200, { reports: rows });
+    const status = new URL(request.url).searchParams.get('status');
+    if (status !== null && !['new', 'actioned', 'dismissed'].includes(status)) fail(400, 'bad_request', 'Unknown status.');
+    const cols = 'id, share_id, version_id, category, note, review_status, action_taken, created_at';
+    const rows = status
+      ? await sql(`SELECT ${cols} FROM reports WHERE review_status = $1 ORDER BY created_at DESC LIMIT 200`, [status])
+      : await sql(`SELECT ${cols} FROM reports ORDER BY created_at DESC LIMIT 200`);
+    return json(200, { reports: rows.map((r) => ({ ...r, giftUrl: `${ctx.giftOrigin}/g/${r.share_id}` })) });
+  });
+  on('POST', /^\/api\/admin\/reports\/([^/]+)\/dismiss$/, async (request, [reportId]) => {
+    admin(request);
+    await readJson(request, 1024);
+    const rows = await sql("UPDATE reports SET review_status = 'dismissed' WHERE id = $1 AND review_status = 'new' RETURNING id", [String(reportId)]);
+    if (!rows.length) {
+      const exists = await sql('SELECT review_status FROM reports WHERE id = $1', [String(reportId)]);
+      if (!exists.length) fail(404, 'not_found', 'No such report.');
+      fail(409, 'already_handled', 'That report was already handled.');
+    }
+    return json(200, { ok: true, dismissed: true });
   });
 
   // Tripwire incidents (CONTRACT v3 section 9). Never shown to readers; decoy and canary values are masked.
