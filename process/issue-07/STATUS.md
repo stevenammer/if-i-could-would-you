@@ -20,6 +20,13 @@ The builder is two layers. A wrapper (See, Spec, Approve, Try, Give, with hard s
 - **Free compute did real work today.** Gemini read the whole codebase in one pass and wrote the security review for $0, and found one real issue (fixed). Groq drafted hostile test inputs in seconds. Meta's Muse wrote five pieces of code and tests, plus a first pass on every word readers see. Every piece was read and tested here before use.
 - **Hidden tests now at about 740,** in seven suites, each written before its code. Still to do: fixes from the newest suite, the real red-team run, one real build end to end on the live setup, and my own read and sign-off.
 
+## Dec 9, overnight
+- **The worker branch passes every hidden suite it owns:** the original builder suite (306), the engine (214), hosting (19), the head-to-head (27) and the adaptive files and imports suite (45). Two tests were corrected with my OK: uploads max out at 6 MB because the host won't take bigger, and the button now says "It's okay to send".
+- **Mutation tests on the money code:** breaking the ledger on purpose, the tests now catch 90.7% of the breaks, up from 82.2%. Meta's Muse wrote them, free.
+- **The learning loop is in a gate-fix cycle.** The builder can't see the hidden tests, so each round it gets only what failed. Three rounds in, a "star game" debrief was being stripped because the filter thought "star" was a rating, and the free gift page redirected to a frame with nothing in it. Both fixed. Four tests left, plus two things the fixes broke.
+- **I put my whole Bluegreen training library on GitHub** as reluctant-salesman: 31 tips, the handbook, Week 4, 32 newsletters, the floor tools and the sizzle sheets. Coworkers' names and weekly sales boards are removed. A privacy sweep by Muse caught a pasted sales board and six names my script missed, and found my handbook had published as an empty file. All fixed.
+- **Decided:** comments and forks from See / Spec / Send come after launch. Gemini put the safe version at about 45 focused hours.
+
 ## The sandbox lesson
 The first sandbox escape tests "passed" when the container never started at all. A test that can pass because nothing ran proves nothing. Once they were made to fail on that, they found three real setup bugs. All three are fixed. The container now runs as a normal non-root user, nothing is left world-writable, and the limits (no network, no host files, memory, process count, no other run's gateway) are proved inside a container that really started.
 
