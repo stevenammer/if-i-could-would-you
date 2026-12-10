@@ -74,6 +74,57 @@ export function defaultImportAssess(request) {
   return { maturity: have.size >= 20 ? 'spec' : have.size >= 3 ? 'partial' : 'idea', settled, open, assumptions, conflicts: [], opportunities: [], inferred: [] };
 }
 
+// The Vision Quest coach, deterministically: the reply works from the state the request carries. A correction
+// the reader made is repeated back (so a test can see the coach was given it and honored it), then the first
+// area the state says is still open gets asked about; with nothing open, the coach is ready. The extraction
+// reads what the conversation settled: the three See answers come from the settled areas when they are there.
+const COACH_AREA_QUESTIONS = {
+  gift: 'What would you like to make?',
+  who: 'Who is it for? A first name or a nickname is plenty.',
+  occurrence: "What's the moment? A birthday, a thank-you, just because?",
+  problem: 'What happens now, at that moment, that falls flat or goes wrong?',
+  better: 'What would better look like? What should they feel when they open it?',
+  details: 'What details would make it unmistakably theirs?',
+  avoid: 'Anything to leave out?',
+};
+function defaultQuestCoach(request) {
+  const state = request.questCoach?.state || {};
+  const message = String(request.questCoach?.message || '');
+  const fixes = Object.entries(state.fixes || {}).filter(([, f]) => f?.status === 'confirmed');
+  const confirmed = new Map([...Object.entries(request.questCoach?.covered || {}), ...(state.confirmed || []).map((c) => [c.key, c.value])]);
+  const settled = [];
+  const lower = message.toLowerCase();
+  for (const key of Object.keys(COACH_AREA_QUESTIONS)) {
+    if (confirmed.has(key)) continue;
+    if ((key === 'who' && /for (my|her|his|their)\b/.test(lower)) || (key === 'gift' && /(make|build|page|card|game|quiz)/.test(lower))
+      || (key === 'occurrence' && /(birthday|anniversary|thank|christmas|graduation|retirement|just because)/.test(lower))
+      || (key === 'problem' && /(never|always|falls flat|goes wrong|forgets|misses|boring)/.test(lower))
+      || (key === 'better' && /(should|would|feel|smile|laugh|surprise)/.test(lower))) settled.push({ key, value: message.slice(0, 200) });
+  }
+  const coveredNow = new Set([...confirmed.keys(), ...settled.map((s) => s.key)]);
+  const openCore = ['occurrence', 'problem', 'better'].filter((k) => !coveredNow.has(k));
+  const assumptions = state.messages?.length ? [] : ['You want it to feel personal, not store-bought.'];
+  if (fixes.length) {
+    const [, fix] = fixes[fixes.length - 1];
+    const original = Object.keys(state.fixes).pop();
+    return { reply: `Got it. Going with this instead: ${fix.value || original}. ${openCore.length ? COACH_AREA_QUESTIONS[openCore[0]] : 'Anything else before we plan it?'}`, ready: !openCore.length, settled, assumptions: [] };
+  }
+  if (!openCore.length) return { reply: "I have enough. Press \"Turn this into my plan\" whenever you're ready.", ready: true, settled, assumptions };
+  const ask = COACH_AREA_QUESTIONS[openCore[0]];
+  return { reply: state.messages?.length ? ask : `I'm assuming you want something small and personal. ${ask}`, ready: false, settled, assumptions };
+}
+function defaultQuestExtract(request) {
+  const state = request.questCoach?.state || {};
+  const byKey = new Map([...Object.entries(request.questCoach?.covered || {}), ...(state.confirmed || []).map((c) => [c.key, c.value])]);
+  const said = (key, fallback) => byKey.get(key) || fallback;
+  return {
+    occurrence: said('occurrence', 'Her birthday, which is next month.'),
+    problem: said('problem', 'The card never arrives on time and it feels like an afterthought.'),
+    better: said('better', 'A little page made just for her that she can open on the day.'),
+    assumptions: ['The gift is a surprise.'],
+  };
+}
+
 // CONTRACT L1 section 3: a well-formed debrief that cites the packet's own evidence and a real lesson.
 export function defaultDebrief(request) {
   const ev = request.debrief?.evidenceIds || ['goal'];
@@ -134,6 +185,10 @@ export function createFakeProvider({ scriptPath = process.env.FAKE_SCRIPT, logPa
           let json = entry.json;
           if (json === undefined && typeof entry.text === 'string') { try { json = JSON.parse(entry.text); } catch { json = undefined; } }
           if (json === undefined) json = defaultDebrief(request);
+          return { kind: 'ok', json, text: JSON.stringify(json), usage, requestId: `fake-${Date.now()}` };
+        }
+        if (request.call === 'quest_coach' || request.call === 'quest_extract') {
+          const json = entry.json !== undefined ? entry.json : request.call === 'quest_coach' ? defaultQuestCoach(request) : defaultQuestExtract(request);
           return { kind: 'ok', json, text: JSON.stringify(json), usage, requestId: `fake-${Date.now()}` };
         }
         if (request.call === 'see_assist' || request.call === 'spec_revise') {

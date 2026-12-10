@@ -9,6 +9,7 @@ import { stageUsed, jobsUsed, seeMarkdown, specMarkdown, specExport, readFeedbac
 import { searchRecord, SEARCH_LABEL } from './search.mjs';
 import { MESSAGES } from './messages.mjs';
 import { adaptiveItems, checkAdaptiveAnswer, autofillQuest, seeAdaptiveSections, importView, prefillMap, projectedQuest, entDeep, mdDataReader } from './imports.mjs';
+import { coachState, parseCoachMessage, applyCorrection, sidebarView, readerTurns, OPENER } from './coach.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' };
@@ -16,6 +17,8 @@ const SEND_KINDS = "('build', 'fix', 'agent_build')";
 const ASSIST_MAX = () => reserveMicros({ call: 'see_assist', tier: 'fast', inputBytes: limitFor('see_assist', 'fast').maxInputBytes });
 const REVISE_MAX = () => reserveMicros({ call: 'spec_revise', tier: 'fast', inputBytes: limitFor('spec_revise', 'fast').maxInputBytes });
 export const SPEC_TURN_MAX = () => reserveMicros({ call: 'spec_turn', tier: 'fast', inputBytes: limitFor('spec_turn', 'fast').maxInputBytes });
+const QUEST_COACH_MAX = () => reserveMicros({ call: 'quest_coach', tier: 'fast', inputBytes: limitFor('quest_coach', 'fast').maxInputBytes });
+const QUEST_EXTRACT_MAX = () => reserveMicros({ call: 'quest_extract', tier: 'fast', inputBytes: limitFor('quest_extract', 'fast').maxInputBytes });
 
 const markdown = (body, filename) => new Response(body, { status: 200, headers: {
   'content-type': 'text/markdown; charset=utf-8', 'content-disposition': `attachment; filename="${filename}"`, 'x-content-type-options': 'nosniff', ...NO_STORE } });
@@ -97,6 +100,99 @@ export function registerStageRoutes(d) {
     return json(200, await questView(project));
   });
 
+  // ------------------------------------------------------------------ See: the Vision Quest coach
+
+  // The coach's whole view in one read: the conversation, and the sidebar (confirmed context, assumptions,
+  // what's still open, what the reader brought) assembled from the project's own records, plus the budget
+  // block from the same ledger sums the budget page uses. Reading it spends nothing and calls nothing.
+  async function coachView(project, visitor) {
+    const state = coachState(project);
+    const imports = await importsOf(project.id);
+    return {
+      opener: OPENER,
+      messages: state.messages,
+      ready: state.ready, done: state.done, answers: state.answers,
+      turns: { used: readerTurns(state), max: STAGE_LIMITS.questCoachTurns },
+      canFinish: !state.done && readerTurns(state) >= 1,
+      sidebar: sidebarView({ state, assessment: project.assessment || null, imports, see: project.see || null }),
+      assessment: project.assessment || null,
+      budget: await stageBlock(project.id, 'see'),
+      person: { capMicros: ctx.ledger.caps.person ?? CAPS.person, remainingMicros: visitor ? await ctx.ledger.personRemaining(visitor.id) : null },
+    };
+  }
+
+  on('GET', /^\/api\/projects\/([^/]+)\/quest-coach$/, async (request, [id]) => {
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
+    return json(200, await coachView(project, visitor));
+  });
+
+  on('POST', /^\/api\/projects\/([^/]+)\/quest-coach$/, async (request, [id]) => {
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
+    rate(request, 'quest-coach', 12);
+    const body = await readJson(request, 8 * 1024);
+    const state = coachState(project);
+    if (state.done) fail(409, 'coach_done', 'The coach already handed this over to the plan step.');
+    const parsed = parseCoachMessage(body, state);
+    if (parsed.error) fail(400, 'bad_request', parsed.error);
+    privacyCheck(parsed.message);
+    if (readerTurns(state) >= STAGE_LIMITS.questCoachTurns) fail(409, 'coach_cap', "That's a long conversation. Turn it into your plan, or start a new gift.");
+    const running = await refuseBusy(project.id, 'quest_coach');
+    if (running) return json(202, { jobId: running.id, existing: true });
+    await refuseOverStage(project.id, 'see', QUEST_COACH_MAX());
+    await refuseIfResting();
+    const used = await countJobs(project.id, "kind = 'quest_coach'");
+    const job = await createJob(project, visitor, request, { kind: 'quest_coach', key: `${project.id}:quest-coach:${used + 1}`, stage: 'see', input: { message: parsed.message } });
+    if (!job.existing) ctx.enqueue(job.id);
+    return json(202, { jobId: job.id });
+  });
+
+  on('POST', /^\/api\/projects\/([^/]+)\/quest-coach\/finish$/, async (request, [id]) => {
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
+    rate(request, 'quest-coach-finish', 6);
+    await readJson(request, 1024);
+    const state = coachState(project);
+    if (state.done) fail(409, 'coach_done', 'The coach already handed this over to the plan step.');
+    if (readerTurns(state) < 1) fail(409, 'coach_empty', 'Answer at least one question first, then turn it into your plan.');
+    const running = await refuseBusy(project.id, 'quest_extract');
+    if (running) return json(202, { jobId: running.id, existing: true });
+    await refuseOverStage(project.id, 'see', QUEST_EXTRACT_MAX());
+    await refuseIfResting();
+    const used = await countJobs(project.id, "kind = 'quest_extract'");
+    const job = await createJob(project, visitor, request, { kind: 'quest_extract', key: `${project.id}:quest-extract:${used + 1}`, stage: 'see', input: {} });
+    if (!job.existing) ctx.enqueue(job.id);
+    return json(202, { jobId: job.id });
+  });
+
+  // Correcting an assumption in the sidebar. Free: no job, no provider call, no ledger row. It writes the same
+  // quest_coach state the interview reads, with the same optimistic guard the quest answers use.
+  on('POST', /^\/api\/projects\/([^/]+)\/quest-coach\/correct$/, async (request, [id]) => {
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
+    const body = await readJson(request, 8 * 1024);
+    const bad = () => fail(400, 'bad_request', "That correction doesn't fit.");
+    if (typeof body.id !== 'string' || !/^(c|i|k)\d+$/.test(body.id)) bad();
+    if (!['confirm', 'reject'].includes(body.action)) bad();
+    if (body.text !== undefined && (typeof body.text !== 'string' || body.text.length > 1000)) bad();
+    if (body.text) privacyCheck(body.text);
+    let importText = null;
+    if (body.id.startsWith('i') || body.id.startsWith('k')) {
+      const at = Number(body.id.slice(1));
+      importText = body.id.startsWith('i') ? project.assessment?.assumptions?.[at]?.text
+        : (project.assessment?.conflicts?.[at] ? `Two things you brought disagree about ${project.assessment.conflicts[at].topic}. Which is right?` : null);
+      if (!importText) fail(404, 'not_found', "That assumption isn't there anymore.");
+    }
+    const next = applyCorrection(coachState(project), { id: body.id, action: body.action, text: body.text, importText });
+    if (!next) fail(404, 'not_found', "That assumption isn't there anymore.");
+    const updated = await sql(`UPDATE projects SET quest_coach = $2::jsonb, updated_at = $3::timestamptz
+      WHERE id = $1 AND quest_coach IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
+    [project.id, JSON.stringify(next), nowIso(), project.quest_coach ? JSON.stringify(project.quest_coach) : null]);
+    if (!updated.length) fail(409, 'busy_project', 'Try that again.');
+    return json(200, await coachView(updated[0], visitor));
+  });
+
   // Answering is free: no job, no provider call, no ledger row.
   on('PUT', /^\/api\/projects\/([^/]+)\/quest$/, async (request, [id]) => {
     const project = await ownProject(await adult(request), id);
@@ -164,7 +260,7 @@ export function registerStageRoutes(d) {
   on('GET', /^\/api\/projects\/([^/]+)\/see\.md$/, async (request, [id]) => {
     const project = await ownProject(await adult(request), id);
     const view = await questView(project);
-    if (!view.done && !view.stopped) fail(409, 'see_incomplete', MESSAGES.seeIncomplete);
+    if (!view.done && !view.stopped && !coachState(project).done) fail(409, 'see_incomplete', MESSAGES.seeIncomplete);
     return markdown(await seeFile(project, view), `see-${project.id}.md`);
   });
 
@@ -192,6 +288,22 @@ export function registerStageRoutes(d) {
     if (imports.length || project.assessment) view.quest = entDeep(view.quest);
     const extra = seeAdaptiveSections({ imports, assessment: project.assessment, adaptive: project.adaptive, quest: view.quest }).join('\n');
     const found = view.stopped ? [] : await searches(project.id, 'see');
+    // A project the coach finished has no completed quest to render: its See file is the three answers the
+    // coach handed over, the assumptions it named, and the same v5 sections and spend line as any See file.
+    const cState = coachState(project);
+    if (cState.done && !view.done && !view.stopped) {
+      const lines = [`# See: ${mdDataReader(String(cState.answers[1] || 'your idea').slice(0, 80))}`, '', '## In your words', ''];
+      for (const [key, i] of [['occurrence', 0], ['problem', 1], ['better', 2]]) {
+        lines.push(`- ${STEPS.find((s) => s.key === key).question}`, `  ${mdDataReader(cState.answers[i])}`);
+      }
+      const open = cState.assumptions.filter((a) => a.status === 'open');
+      lines.push('', '## Assumptions the coach named', '');
+      if (open.length) for (const a of open) lines.push(`- ${mdDataReader(a.text)}`);
+      else lines.push('None.');
+      lines.push('', '## Spend', '', `AI help used: ${dollars(view.budget.usedMicros)} of ${dollars(view.budget.capMicros)}.`, '');
+      const extra = imports.length || project.assessment ? seeAdaptiveSections({ imports, assessment: project.assessment, adaptive: project.adaptive, quest: null }).join('\n') : '';
+      return extra ? `${lines.join('\n')}\n${extra}` : lines.join('\n');
+    }
     if (view.stopped) return seeMarkdown({ quest: view.quest, searches: [], used: view.budget.usedMicros, cap: view.budget.capMicros });
     if (view.done) {
       const assist = (await sql(`SELECT result_json FROM jobs WHERE project_id = $1 AND kind = 'see_assist' AND status = 'done'

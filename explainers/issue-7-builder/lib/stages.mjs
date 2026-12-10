@@ -13,7 +13,7 @@ export const MAX_MD_BYTES = 64 * 1024;
 
 // ------------------------------------------------------------------ stage spend (section 2)
 
-export const STAGE_KINDS = Object.freeze({ see: ['see_assist', 'import_assess', 'import_vision'], spec: ['spec_turn', 'spec_revise'], send: ['build', 'fix', 'agent_build', 'recheck'] });
+export const STAGE_KINDS = Object.freeze({ see: ['see_assist', 'import_assess', 'import_vision', 'quest_coach', 'quest_extract'], spec: ['spec_turn', 'spec_revise'], send: ['build', 'fix', 'agent_build', 'recheck'] });
 export function stageOfKind(kind, stage = null) {
   if (kind === 'search') return stage === 'see' || stage === 'spec' ? stage : null;
   for (const [name, kinds] of Object.entries(STAGE_KINDS)) if (kinds.includes(kind)) return name;
@@ -170,6 +170,32 @@ export function validAssist(json) {
   if (!json || typeof json !== 'object' || typeof json.summary !== 'string' || !json.summary.trim()) return null;
   const questions = Array.isArray(json.questions) ? json.questions.filter((q) => typeof q === 'string' && q.trim()).slice(0, 3).map((q) => q.slice(0, 200)) : [];
   return { summary: json.summary.slice(0, 600), questions, label: DRAFT_LABEL };
+}
+
+// The Vision Quest coach's two replies, checked like every other model reply here. A turn: one reply, an
+// optional ready flag, the areas it settled (known keys only, the reader's words), the assumptions it named.
+// The extraction: the three See answers (any may be empty; the job, not this check, decides that is not enough)
+// and what it had to guess.
+export function validQuestCoachReply(json) {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  if (typeof json.reply !== 'string' || !json.reply.trim()) return null;
+  const settled = Array.isArray(json.settled)
+    ? json.settled.filter((s) => s && typeof s.key === 'string' && typeof s.value === 'string' && s.value.trim()).slice(0, 7)
+      .map((s) => ({ key: s.key.slice(0, 40), value: s.value.trim().slice(0, 1000) }))
+    : [];
+  const assumptions = Array.isArray(json.assumptions)
+    ? json.assumptions.filter((a) => typeof a === 'string' && a.trim()).slice(0, 5).map((a) => a.trim().slice(0, 300))
+    : [];
+  return { reply: json.reply.trim().slice(0, 1200), ready: Boolean(json.ready), settled, assumptions };
+}
+
+export function validQuestExtract(json) {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  const field = (v) => (typeof v === 'string' ? v.trim().slice(0, 1000) : '');
+  const assumptions = Array.isArray(json.assumptions)
+    ? json.assumptions.filter((a) => typeof a === 'string' && a.trim()).slice(0, 8).map((a) => a.trim().slice(0, 300))
+    : [];
+  return { occurrence: field(json.occurrence), problem: field(json.problem), better: field(json.better), assumptions };
 }
 
 export function validRevise(json, normalizeSpec) {

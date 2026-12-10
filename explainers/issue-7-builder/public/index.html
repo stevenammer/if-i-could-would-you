@@ -173,42 +173,47 @@
       </div>
 
       <details id="quest-box">
-        <summary>Take the long way: the whole Vision Quest</summary>
-        <p class="hint">One question at a time. Answering is free. The AI only helps if you ask, and only a little.</p>
+        <summary>Take the long way: talk it through with the coach</summary>
+        <p class="hint">One question at a time, in a conversation. The coach asks, follows up, and says what it's assuming. Each answer uses a little of the AI help budget for See.</p>
         <p class="hint" data-see-budget data-money></p>
-        <div id="quest-prefilled" hidden>
-          <p class="hint">Already answered from what you brought. Change any of them.</p>
-          <ul id="quest-prefilled-list"></ul>
-        </div>
-        <div id="quest-ask">
-          <p id="quest-count" class="hint"></p>
-          <p id="quest-why" class="hint" hidden></p>
-          <fieldset id="quest-options" hidden><legend id="quest-options-legend"></legend></fieldset>
-          <div id="quest-text">
-            <label for="quest-answer" id="quest-q"></label>
-            <textarea id="quest-answer" rows="2" maxlength="2000" aria-describedby="quest-privacy"></textarea>
+        <div class="coach-wrap">
+          <div class="coach-main">
+            <ol id="quest-coach-log" class="coach-log" aria-label="Conversation with the coach"></ol>
+            <div id="quest-coach-ask">
+              <label for="quest-coach-input">Your answer</label>
+              <textarea id="quest-coach-input" rows="2" maxlength="1500" aria-describedby="quest-coach-privacy"></textarea>
+              <p id="quest-coach-privacy" class="privacy-warn" role="status"></p>
+              <div class="row">
+                <button type="button" id="quest-coach-mic" hidden>Talk instead</button>
+                <button type="button" id="quest-coach-send" class="primary">Send</button>
+                <button type="button" id="quest-coach-finish" hidden>Turn this into my plan</button>
+              </div>
+            </div>
+            <p id="quest-coach-error" class="error" role="alert" hidden></p>
+            <div id="quest-coach-done" hidden>
+              <p>Your answers are saved, and the plan step has them now.</p>
+              <div class="row">
+                <button type="button" id="see-download">Download my See file</button>
+                <button type="button" id="quest-on" class="primary">On to the plan</button>
+              </div>
+            </div>
           </div>
-          <label for="quest-note">A note, if you want one</label>
-          <input id="quest-note" maxlength="2000" autocomplete="off">
-          <p id="quest-privacy" class="privacy-warn" role="status"></p>
-          <button type="button" id="quest-next">Answer</button>
-        </div>
-        <p id="quest-playback" class="playback" hidden></p>
-        <p id="quest-stop" class="notice" hidden></p>
-        <p id="quest-error" class="error" role="alert" hidden></p>
-        <div id="quest-done" hidden>
-          <p id="quest-rec"></p>
-          <button type="button" id="quest-assist">Ask the AI to say it back in plain words</button>
-          <p id="quest-assist-left" class="hint"></p>
-          <div id="quest-draft" class="draft" hidden>
-            <p class="draft-label"></p>
-            <p id="quest-summary"></p>
-            <ul id="quest-questions"></ul>
-          </div>
-          <div class="row">
-            <button type="button" id="see-download">Download my See file</button>
-            <button type="button" id="quest-on" class="primary">On to the plan</button>
-          </div>
+          <aside id="coach-side" aria-label="Your context so far">
+            <button type="button" id="coach-side-toggle" aria-expanded="true" aria-controls="coach-side-body">Your context so far</button>
+            <p id="coach-side-summary" class="hint"></p>
+            <div id="coach-side-body">
+              <h3>Confirmed</h3>
+              <ul id="coach-confirmed"></ul>
+              <h3>Assumptions (not facts yet)</h3>
+              <ul id="coach-assumptions"></ul>
+              <h3>Still to talk about</h3>
+              <ul id="coach-open"></ul>
+              <h3>What you brought</h3>
+              <ul id="coach-imported"></ul>
+              <p id="coach-budget" class="hint"></p>
+              <button type="button" id="coach-export">Download everything so far</button>
+            </div>
+          </aside>
         </div>
       </details>
 

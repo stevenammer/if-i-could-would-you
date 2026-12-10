@@ -20,6 +20,9 @@ import { createSearchProvider, cleanResults, searchRecord } from './search.mjs';
 import { MESSAGES } from './messages.mjs';
 import { importAssessRequest, importVisionRequest } from './prompts.mjs';
 import { validAssessment, autofillQuest, specFromText } from './imports.mjs';
+import { questCoachRequest, questExtractRequest } from './prompts.mjs';
+import { validQuestCoachReply, validQuestExtract } from './stages.mjs';
+import { coachState, applyTurn, applyExtract, areaLabel } from './coach.mjs';
 
 const TERMINAL = new Set(['done', 'failed', 'blocked', 'safety_rule', 'check_pending', 'resting']);
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
@@ -120,6 +123,8 @@ export async function runJob(ctx, jobId) {
     else if (job.kind === 'search') await runSearch(ctx, job);
     else if (job.kind === 'see_assist') await runSeeAssist(ctx, job);
     else if (job.kind === 'spec_revise') await runSpecRevise(ctx, job);
+    else if (job.kind === 'quest_coach') await runQuestCoach(ctx, job);
+    else if (job.kind === 'quest_extract') await runQuestExtract(ctx, job);
     else if (job.kind === 'import_assess') await runImportAssess(ctx, job);
     else if (job.kind === 'import_vision') await runImportVision(ctx, job);
     else if (job.kind === 'recheck') await runRecheck(ctx, job);
@@ -560,6 +565,64 @@ async function runSearch(ctx, job) {
 
 async function searchesFor(ctx, projectId, stage) {
   return ctx.sql('SELECT n, query, results FROM search_results WHERE project_id = $1 AND stage = $2 ORDER BY n', [projectId, stage]);
+}
+
+// ------------------------------------------------------------------ the Vision Quest coach (lib/coach.mjs)
+
+// One interview turn. The state is saved only after a checked reply comes back, inside one transaction, so a
+// provider failure mid-conversation costs the turn and keeps everything gathered so far.
+async function runQuestCoach(ctx, job) {
+  const rows = await ctx.sql('SELECT * FROM projects WHERE id = $1', [job.project_id]);
+  const project = rows[0];
+  const state = coachState(project);
+  if (state.done) throw new JobStop('failed', 'coach_done', 'The coach already handed this over to the plan step.');
+  const message = String(job.input_json?.message || '');
+  const max = limitFor('quest_coach', 'fast').maxInputBytes;
+  const request = questCoachRequest(project, state, message);
+  const inputBytes = Math.min(Buffer.byteLength(request.system + request.user), max);
+  const result = await callHelper(ctx, job, { call: 'quest_coach', tier: 'fast', payer: 'reader', request: { ...request, json: true }, inputBytes });
+  stopOnModelKind(result);
+  const reply = validQuestCoachReply(parseJson(result));
+  if (!reply) throw new JobStop('failed', 'invalid_output', MESSAGES.coachConfused);
+  await guard(ctx, job);
+  const now = ctx.clock.now().toISOString();
+  await ctx.sql.transaction(async (tx) => {
+    const fresh = (await tx('SELECT quest_coach FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0];
+    const next = applyTurn(coachState({ quest_coach: fresh?.quest_coach }), message, reply);
+    await tx('UPDATE projects SET quest_coach = $2::jsonb, updated_at = $3::timestamptz WHERE id = $1', [job.project_id, JSON.stringify(next), now]);
+  });
+  await finishJob(ctx, job, 'done', { result: { reply: reply.reply, ready: reply.ready } });
+}
+
+// The extraction: Issue 4's second call. The transcript becomes the three See answers, written into project.see
+// in exactly the shape a finished quest writes them (seeFromQuest in stage-routes.mjs), so the step logic moves
+// on to Spec and nothing downstream changes. An answer the conversation never settled fails the job plainly and
+// changes nothing, so the reader can keep talking and try again.
+async function runQuestExtract(ctx, job) {
+  const rows = await ctx.sql('SELECT * FROM projects WHERE id = $1', [job.project_id]);
+  const project = rows[0];
+  const state = coachState(project);
+  if (state.done) throw new JobStop('failed', 'coach_done', 'The coach already handed this over to the plan step.');
+  if (!state.messages.some((m) => m.role === 'user')) throw new JobStop('failed', 'coach_empty', 'Answer at least one question first, then turn it into your plan.');
+  const max = limitFor('quest_extract', 'fast').maxInputBytes;
+  const request = questExtractRequest(project, state);
+  const inputBytes = Math.min(Buffer.byteLength(request.system + request.user), max);
+  const result = await callHelper(ctx, job, { call: 'quest_extract', tier: 'fast', payer: 'reader', request: { ...request, json: true }, inputBytes });
+  stopOnModelKind(result);
+  const extract = validQuestExtract(parseJson(result));
+  if (!extract) throw new JobStop('failed', 'invalid_output', MESSAGES.coachConfused);
+  const missing = [['occurrence', extract.occurrence], ['problem', extract.problem], ['better', extract.better]].filter(([, v]) => !v).map(([k]) => areaLabel(k).toLowerCase());
+  if (missing.length) throw new JobStop('failed', 'coach_incomplete', `The coach still needs to hear about ${missing.join(' and ')}. Keep talking, then try again.`);
+  await guard(ctx, job);
+  const now = ctx.clock.now().toISOString();
+  await ctx.sql.transaction(async (tx) => {
+    const fresh = (await tx('SELECT quest_coach, see FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0];
+    const next = applyExtract(coachState({ quest_coach: fresh?.quest_coach }), extract);
+    const see = { ...(fresh?.see || {}), answers: [extract.occurrence, extract.problem, extract.better] };
+    await tx('UPDATE projects SET quest_coach = $2::jsonb, see = $3::jsonb, updated_at = $4::timestamptz WHERE id = $1',
+      [job.project_id, JSON.stringify(next), JSON.stringify(see), now]);
+  });
+  await finishJob(ctx, job, 'done', { result: { answers: [extract.occurrence, extract.problem, extract.better], assumptions: extract.assumptions } });
 }
 
 // The See helper: one model call that rewrites deriveQuest's memo in plain words. Its output is a labeled draft.

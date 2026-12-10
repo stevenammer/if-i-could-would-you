@@ -88,7 +88,17 @@ summary { cursor: pointer; min-height: 44px; display: flex; align-items: center;
 .term-label { margin: 0; padding: .35rem .75rem; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--line); }
 .term pre { margin: 0; padding: .5rem .75rem; max-height: 9rem; overflow: auto; color: #9fe8b6; font: .85rem/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
 
-@media (max-width: 40rem) { main { padding: .75rem 1rem 2.5rem; } .top { padding: .5rem 1rem; } }
+/* The Vision Quest coach: the conversation and its live context sidebar side by side on a wide screen, stacked
+   with the sidebar collapsed to its summary on a narrow one. */
+.coach-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem; align-items: start; }
+#coach-side { border: 1px solid var(--line); border-radius: .6rem; background: var(--panel); padding: .75rem .9rem; }
+#coach-side h3 { font-size: .95rem; margin: .8rem 0 .25rem; }
+#coach-side ul { margin: .25rem 0; padding-left: 1.1rem; }
+#coach-side li { margin: .3rem 0; overflow-wrap: anywhere; }
+#coach-side-toggle { font-weight: 700; }
+#quest-coach-log { max-height: 24rem; overflow: auto; }
+#quest-coach-log > li.me { text-align: right; }
+@media (max-width: 40rem) { main { padding: .75rem 1rem 2.5rem; } .top { padding: .5rem 1rem; } .coach-wrap { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 /* Best builds: the engine's real steps, as a plain progress list. */

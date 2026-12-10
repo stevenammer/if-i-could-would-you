@@ -827,103 +827,178 @@ async function runHelper(path, body) {
   return pollUntilDone();
 }
 
-// ---- See: the Vision Quest
+// ---- See: the Vision Quest coach (Issue 4's interview, in this app's clothes)
 
 async function renderSeeStage() {
   showStageBudget();
   for (const box of $$('.search-box[data-stage="see"]')) renderSearch(box);
   if (!pid()) return;
-  try { state.quest = await api('GET', `/api/projects/${pid()}/quest`); renderQuest(); } catch {}
+  try { await loadQuestCoach(); } catch {}
 }
-function renderQuest() {
-  const q = state.quest;
-  if (!q) return;
-  if (q.quest.turns.length) $('#quest-box').open = true;
-  $('#quest-ask').hidden = !q.next;
-  if (q.next) {
-    const adaptiveDone = (q.adaptive?.items || []).filter((i) => i.answer).length;
-    $('#quest-count').textContent = `Question ${new Set(q.quest.turns.map((t) => t.step)).size + adaptiveDone + 1}.`;
-    const options = $('#quest-options');
-    options.hidden = !q.next.options;
-    $('#quest-text').hidden = Boolean(q.next.options);
-    if (q.next.options) {
-      options.querySelectorAll('label').forEach((l) => l.remove());
-      $('#quest-options-legend').textContent = q.next.question;
-      for (const [value, label] of q.next.options) {
-        const l = document.createElement('label');
-        const input = document.createElement('input'); input.type = 'radio'; input.name = 'quest-option'; input.value = value;
-        l.append(input, ` ${label}`);
-        options.appendChild(l);
-      }
-    } else $('#quest-q').textContent = q.next.question;
-  }
-  // CONTRACT v5: why the assessment asks, and the answers it filled in from what the reader brought.
-  $('#quest-why').hidden = !q.next?.why;
-  $('#quest-why').textContent = q.next?.why ? `Why this is asked: ${q.next.why}` : '';
-  if (q.next?.key?.startsWith('conflict:')) $('#quest-note').placeholder = 'If you pick something else, say it here';
-  else $('#quest-note').placeholder = '';
-  const pre = q.adaptive?.prefilledAnswers || [];
-  $('#quest-prefilled').hidden = !pre.length;
-  const preList = $('#quest-prefilled-list');
-  preList.textContent = '';
-  for (const p of pre) {
+async function loadQuestCoach() {
+  state.coach = await api('GET', `/api/projects/${pid()}/quest-coach`);
+  renderQuestCoach();
+}
+function coachBubble(role, text) {
+  const log = $('#quest-coach-log');
+  const li = document.createElement('li');
+  li.className = role === 'user' ? 'me' : 'ai';
+  li.textContent = text;
+  log.appendChild(li);
+}
+function renderQuestCoach() {
+  const c = state.coach;
+  if (!c) return;
+  if (c.messages.length || c.done) $('#quest-box').open = true;
+  const log = $('#quest-coach-log');
+  log.textContent = '';
+  coachBubble('assistant', c.opener);
+  for (const m of c.messages) coachBubble(m.role, m.content);
+  log.scrollTop = log.scrollHeight;
+  $('#quest-coach-ask').hidden = c.done;
+  $('#quest-coach-finish').hidden = !c.canFinish;
+  $('#quest-coach-done').hidden = !c.done;
+  renderCoachSidebar(c);
+}
+// The sidebar renders only what the coach view already carries: the project's own records and the ledger's
+// budget block. Rendering it never calls anything.
+function renderCoachSidebar(c) {
+  const s = c.sidebar;
+  const openCount = s.assumptions.filter((a) => a.status === 'open').length;
+  $('#coach-side-summary').textContent = `${s.confirmed.length} confirmed, ${openCount} ${openCount === 1 ? 'assumption' : 'assumptions'}, ${s.unanswered.length} still to talk about. ${money(c.budget.usedMicros)} of ${money(c.budget.capMicros)} of the See budget used.`;
+  const fill = (id, items, empty, make) => {
+    const ul = $(id); ul.textContent = '';
+    if (!items.length) { const li = document.createElement('li'); li.textContent = empty; ul.appendChild(li); return; }
+    for (const item of items) ul.appendChild(make(item));
+  };
+  fill('#coach-confirmed', s.confirmed, 'Nothing confirmed yet.', (item) => {
     const li = document.createElement('li');
-    const label = p.options?.find(([v]) => v === p.value)?.[1] || p.value;
-    li.textContent = `${p.question} ${label} `;
-    const change = document.createElement('button'); change.type = 'button'; change.className = 'link';
-    change.textContent = 'Change'; change.setAttribute('aria-label', `Change: ${p.question}`);
-    change.addEventListener('click', () => {
-      state.quest = { ...state.quest, next: { key: p.key, question: p.question, ...(p.options ? { options: p.options } : {}) } };
-      renderQuest();
-      (p.options ? $('#quest-options input') : $('#quest-answer'))?.focus();
-    });
-    li.appendChild(change);
-    preList.appendChild(li);
+    li.textContent = `${item.label}: ${item.value} `;
+    const src = document.createElement('span'); src.className = 'hint';
+    src.textContent = item.source === 'import' ? '(from what you brought)' : item.source === 'reader' ? '(you settled this)' : '(from the conversation)';
+    li.appendChild(src);
+    return li;
+  });
+  fill('#coach-assumptions', s.assumptions, 'None so far.', (a) => {
+    const li = document.createElement('li');
+    const text = document.createElement('span');
+    text.textContent = a.status === 'confirmed' ? `${a.value || a.text} (you said that's right)` : a.status === 'rejected' ? `${a.text} (you said no)` : a.text;
+    li.appendChild(text);
+    if (a.status === 'open') {
+      const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'link'; yes.textContent = "That's right";
+      yes.addEventListener('click', () => correctAssumption(a.id, 'confirm'));
+      const fix = document.createElement('button'); fix.type = 'button'; fix.className = 'link'; fix.textContent = 'Fix it';
+      fix.addEventListener('click', () => {
+        const input = document.createElement('input'); input.maxLength = 1000; input.value = a.text; input.setAttribute('aria-label', 'Your corrected version');
+        const save = document.createElement('button'); save.type = 'button'; save.className = 'link'; save.textContent = 'Save';
+        save.addEventListener('click', () => { if (input.value.trim()) correctAssumption(a.id, 'confirm', input.value.trim()); });
+        li.replaceChildren(text, input, save);
+        input.focus();
+      });
+      const no = document.createElement('button'); no.type = 'button'; no.className = 'link'; no.textContent = 'Not right';
+      no.addEventListener('click', () => correctAssumption(a.id, 'reject'));
+      li.append(' ', yes, ' ', fix, ' ', no);
+    }
+    return li;
+  });
+  fill('#coach-open', s.unanswered, 'Nothing. The coach has what it needs.', (a) => {
+    const li = document.createElement('li'); li.textContent = a.question; return li;
+  });
+  fill('#coach-imported', s.imported.sources, 'Nothing brought in yet.', (i) => {
+    const li = document.createElement('li'); li.textContent = `${i.source} (${i.kind})`; return li;
+  });
+  if (s.imported.hasAssessment) {
+    const li = document.createElement('li');
+    li.textContent = `The check settled ${s.imported.settled.length} ${s.imported.settled.length === 1 ? 'thing' : 'things'} and left ${s.imported.openCount} open.`;
+    $('#coach-imported').appendChild(li);
   }
-  if (q.assessment) { $('#quest-box').open = true; renderAssessment(q.assessment); }
-  $('#quest-playback').hidden = !q.playback;
-  $('#quest-playback').textContent = q.playback || '';
-  $('#quest-stop').hidden = !q.stopped;
-  if (q.stopped) $('#quest-stop').textContent = q.draft?.message || '';
-  $('#quest-done').hidden = !(q.done || q.stopped);
-  $('#quest-assist').hidden = q.stopped;
-  $('#quest-on').hidden = q.stopped;
-  $('#quest-rec').textContent = q.done && !q.stopped && q.draft ? `${q.draft.recommendation}. ${q.draft.reason}` : '';
+  $('#coach-budget').textContent = c.person.remainingMicros === null || c.person.remainingMicros === undefined
+    ? `AI help for See: ${money(c.budget.usedMicros)} of ${money(c.budget.capMicros)} used.`
+    : `AI help for See: ${money(c.budget.usedMicros)} of ${money(c.budget.capMicros)} used. You have ${moneyDown(c.person.remainingMicros)} left in all.`;
 }
-livePrivacy($('#quest-answer'), $('#quest-privacy'));
-$('#quest-next').addEventListener('click', async () => {
-  const err = $('#quest-error');
+async function correctAssumption(id, action, text) {
+  const err = $('#quest-coach-error');
   clearError(err);
-  const step = state.quest?.next;
-  if (!step) return;
-  const value = step.options ? $('#quest-options input:checked')?.value : $('#quest-answer').value.trim();
-  if (!value) return showError(err, 'Give this one a quick answer first.');
   try {
-    state.quest = await api('PUT', `/api/projects/${pid()}/quest`, { key: step.key, value, note: $('#quest-note').value.trim() });
-    $('#quest-answer').value = ''; $('#quest-note').value = '';
-    renderQuest();
-    term(`$ see: answered ${step.key}`);
-    if (state.quest.done) { await refreshProject(); announce('That was the last question. Your See file is ready.'); }
-    (state.quest.next?.options ? $('#quest-options input') : $('#quest-answer'))?.focus();
+    state.coach = await api('POST', `/api/projects/${pid()}/quest-coach/correct`, { id, action, ...(text ? { text } : {}) });
+    renderQuestCoach();
+    announce('Saved. The coach will go with that.');
   } catch (error) { showError(err, error); }
-});
-$('#quest-assist').addEventListener('click', async () => {
-  const err = $('#quest-error');
+}
+livePrivacy($('#quest-coach-input'), $('#quest-coach-privacy'));
+let coachBusy = false;
+async function sendCoachMessage() {
+  const err = $('#quest-coach-error');
   clearError(err);
-  $('#quest-assist').disabled = true;
+  const input = $('#quest-coach-input');
+  const text = input.value.trim();
+  if (!text || coachBusy) return;
+  coachBusy = true;
+  $('#quest-coach-send').disabled = true;
   try {
-    term('$ see: asking the AI for a plain-words pass');
-    const status = await runHelper(`/api/projects/${pid()}/quest/assist`, {});
-    if (status.status !== 'done' || !status.result) return showError(err, status.message || "Well, that didn't work. Let's see if we can figure out why.");
-    $('#quest-draft').hidden = false;
-    $('#quest-draft .draft-label').textContent = status.result.label || DRAFT_LABEL;
-    $('#quest-summary').textContent = status.result.summary;
-    const list = $('#quest-questions'); list.textContent = '';
-    for (const q of status.result.questions || []) { const li = document.createElement('li'); li.textContent = q; list.appendChild(li); }
-  } catch (error) { showError(err, error); } finally { $('#quest-assist').disabled = false; showStageBudget(); }
+    term('$ see: coach turn');
+    const status = await runHelper(`/api/projects/${pid()}/quest-coach`, { message: text });
+    if (status.status !== 'done') return showError(err, status.message || "Well, that didn't work. Let's see if we can figure out why.");
+    input.value = '';
+    await loadQuestCoach();
+    $('#quest-coach-input').focus();
+  } catch (error) { showError(err, error); }
+  finally { coachBusy = false; $('#quest-coach-send').disabled = false; showStageBudget(); }
+}
+$('#quest-coach-send').addEventListener('click', sendCoachMessage);
+$('#quest-coach-input').addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); sendCoachMessage(); } });
+$('#quest-coach-finish').addEventListener('click', async () => {
+  const err = $('#quest-coach-error');
+  clearError(err);
+  $('#quest-coach-finish').disabled = true;
+  try {
+    term('$ see: turning the conversation into the plan answers');
+    const status = await runHelper(`/api/projects/${pid()}/quest-coach/finish`, {});
+    if (status.status !== 'done') return showError(err, status.message || "Well, that didn't work. Let's see if we can figure out why.");
+    await loadQuestCoach();
+    await refreshProject();
+    announce('Done. Your answers are saved and the plan step has them.');
+  } catch (error) { showError(err, error); }
+  finally { $('#quest-coach-finish').disabled = false; showStageBudget(); }
 });
-$('#see-download').addEventListener('click', () => download(`/api/projects/${pid()}/see.md`, 'see.md').catch((e) => showError($('#quest-error'), e)));
+$('#see-download').addEventListener('click', () => download(`/api/projects/${pid()}/see.md`, 'see.md').catch((e) => showError($('#quest-coach-error'), e)));
 $('#quest-on').addEventListener('click', async () => { await refreshProject(); go('spec'); });
+$('#coach-export').addEventListener('click', () => download(`/api/projects/${pid()}/export?format=zip`, 'my-project.zip').catch((e) => showError($('#quest-coach-error'), e)));
+// The sidebar collapses to its summary line. It starts collapsed on a narrow screen; the toggle works anywhere.
+$('#coach-side-toggle').addEventListener('click', () => {
+  const body = $('#coach-side-body');
+  const open = body.hidden;
+  body.hidden = !open;
+  $('#coach-side-toggle').setAttribute('aria-expanded', String(open));
+});
+if (window.matchMedia && window.matchMedia('(max-width: 40rem)').matches) {
+  $('#coach-side-body').hidden = true;
+  $('#coach-side-toggle').setAttribute('aria-expanded', 'false');
+}
+// Voice: the browser's own speech recognition, behind a feature check. The words land in the same input the
+// typed path uses; nothing is recorded, uploaded, or charged. Where the browser has none, the button stays hidden.
+(() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  const button = $('#quest-coach-mic');
+  button.hidden = false;
+  let recognition = null;
+  button.addEventListener('click', () => {
+    if (recognition) { recognition.stop(); return; }
+    recognition = new SR();
+    recognition.lang = document.documentElement.lang || 'en-US';
+    recognition.interimResults = false;
+    button.textContent = 'Listening. Tap to stop.';
+    recognition.addEventListener('result', (event) => {
+      const text = [...event.results].map((r) => r[0]?.transcript || '').join(' ').trim();
+      const input = $('#quest-coach-input');
+      if (text) input.value = (input.value.trim() ? `${input.value.trimEnd()} ` : '') + text;
+    });
+    recognition.addEventListener('end', () => { recognition = null; button.textContent = 'Talk instead'; });
+    recognition.addEventListener('error', () => { recognition = null; button.textContent = 'Talk instead'; });
+    try { recognition.start(); } catch { recognition = null; button.textContent = 'Talk instead'; }
+  });
+})();
 
 // ---- bounded search (See and Spec)
 
@@ -1189,7 +1264,7 @@ async function renderImports() {
   assess.hidden = !sendable || (Boolean(data.assessedAt) && !data.changed);
   assess.textContent = data.assessedAt ? 'Check what changed' : 'Check what you brought';
   $('#import-assess-hint').hidden = assess.hidden;
-  renderAssessment(state.quest?.assessment || null);
+  renderAssessment(state.coach?.assessment || null);
 }
 function renderAssessment(a) {
   const box = $('#import-result');
@@ -1287,9 +1362,8 @@ $('#import-assess').addEventListener('click', async () => {
     const status = await runHelper(`/api/projects/${pid()}/imports/assess`, {});
     if (status.status !== 'done') throw new Error(status.message || "Well, that didn't work. Let's see if we can figure out why.");
     await refreshProject();
-    state.quest = await api('GET', `/api/projects/${pid()}/quest`);
-    renderQuest();
-    $('#import-status').textContent = 'Done. The questions below are only what is still open.';
+    await loadQuestCoach();
+    $('#import-status').textContent = 'Done. The coach below starts from what you brought and only asks what is still open.';
     announce($('#import-status').textContent);
     if (state.step === 'spec') renderSpec();
   } catch (error) { $('#import-status').textContent = ''; showError(err, error); }

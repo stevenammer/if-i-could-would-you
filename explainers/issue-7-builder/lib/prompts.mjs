@@ -2,6 +2,7 @@
 // The wording of these prompts is model-facing, not reader-facing; Steven approves reader-facing words separately.
 
 import { STEPS } from './quest.mjs';
+import { INTERVIEW_SYSTEM, EXTRACT_SYSTEM, coachContextBlock, transcriptOf } from './coach.mjs';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const STEP_KEYS_HINT = STEPS.map((s) => s.key).join(', ');
@@ -223,6 +224,34 @@ Reply with plain text only, at most 4000 characters.`;
 
 export function importVisionRequest(fileName) {
   return { system: IMPORT_VISION_SYSTEM, user: `The image's file name is ${tag('file_name', String(fileName || '').slice(0, 120))}. Write down what it says or shows.` };
+}
+
+// The Vision Quest coach (lib/coach.mjs, ported from Issue 4's interview): one turn of the conversation, and the
+// extraction that ends it. The state block is built from the project's own records (what the conversation has
+// settled, the reader's corrections, what the assessment settled), so imported context feeds this coach exactly
+// as it feeds the Spec coach: settled areas are stated up front and are not asked again. The reader's words stay
+// wrapped as data, and the request also carries a small structured hint the fake provider's defaults read.
+// The areas the assessment already settled, by key: the coach (and the fake's defaults) start from these.
+const coveredFromAssessment = (assessment) => Object.fromEntries((assessment?.settled || []).filter((s) => ['gift', 'who', 'occurrence', 'problem', 'better', 'details', 'avoid'].includes(s.key)).map((s) => [s.key, s.answer]));
+
+export function questCoachRequest(project, state, message) {
+  const user = [
+    project.assessment ? `What the reader brought from other chats, already checked:\n${assessmentBlock(project.assessment)}` : '',
+    coachContextBlock(state, project.assessment) ? `Where this conversation stands:\n${tag('coach_state', coachContextBlock(state, project.assessment))}` : '',
+    state.messages.length ? `The conversation so far:\n${tag('transcript', transcriptOf(state.messages))}` : 'The conversation so far: only your greeting.',
+    'The reader just said:', tag('reader_input', message),
+  ].filter(Boolean).join('\n\n');
+  return { system: INTERVIEW_SYSTEM, user, questCoach: { state, message, covered: coveredFromAssessment(project.assessment) } };
+}
+
+export function questExtractRequest(project, state) {
+  const user = [
+    project.assessment ? `What the reader brought from other chats, already checked:\n${assessmentBlock(project.assessment)}` : '',
+    state.confirmed.length ? `Already settled in the conversation:\n${tag('coach_state', state.confirmed.map((c) => `- ${c.key}: ${c.value}`).join('\n'))}` : '',
+    `The conversation:\n${tag('transcript', transcriptOf(state.messages))}`,
+    'Write the three answers now.',
+  ].filter(Boolean).join('\n\n');
+  return { system: EXTRACT_SYSTEM, user, questCoach: { state, covered: coveredFromAssessment(project.assessment) } };
 }
 
 // The Spec coach starts from the saved quest and the assessment (section 4): what's settled stays, the first reply

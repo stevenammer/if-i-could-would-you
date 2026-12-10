@@ -55,6 +55,16 @@ export const LIMITS = Object.freeze({
     fast: { maxInputBytes: 8 * KB, maxOutputTokens: 1024, timeoutMs: 20_000, price: 'flash' },
     best: { maxInputBytes: 8 * KB, maxOutputTokens: 1024, timeoutMs: 20_000, price: 'flash' },
   }),
+  // The Vision Quest coach (Issue 4's interview, ported): one conversation turn, and the one extraction call
+  // that turns the transcript into the three See answers. Both See, both at the helper's prices.
+  quest_coach: Object.freeze({
+    fast: { maxInputBytes: 32 * KB, maxOutputTokens: 512, timeoutMs: 60_000, price: 'flash' },
+    best: { maxInputBytes: 32 * KB, maxOutputTokens: 512, timeoutMs: 60_000, price: 'flash' },
+  }),
+  quest_extract: Object.freeze({
+    fast: { maxInputBytes: 32 * KB, maxOutputTokens: 1024, timeoutMs: 60_000, price: 'flash' },
+    best: { maxInputBytes: 32 * KB, maxOutputTokens: 1024, timeoutMs: 60_000, price: 'flash' },
+  }),
   // A search is a flat SEARCH_MICROS per query (no tokens); the row only carries its 10 s timeout.
   search: Object.freeze({
     fast: { maxInputBytes: 200, maxOutputTokens: 0, timeoutMs: 10_000, price: 'flash' },
@@ -111,7 +121,7 @@ export const AGENT = Object.freeze({
 // carries the reader's own budget (TURN_BUDGET). Every amount still goes through the ledger's own caps afterwards.
 export const STAGE_CAPS = Object.freeze({ see: 250_000, spec: 1_000_000 });
 export const SEARCH_MICROS = 2_000;
-export const STAGE_LIMITS = Object.freeze({ searchesPerStage: 3, resultsPerSearch: 5, seeAssists: 3, feedbackRounds: 3, revises: 3, sendTurns: 20, assessments: 5 });
+export const STAGE_LIMITS = Object.freeze({ searchesPerStage: 3, resultsPerSearch: 5, seeAssists: 3, feedbackRounds: 3, revises: 3, sendTurns: 20, assessments: 5, questCoachTurns: 20 });
 
 // CONTRACT v5 section 2: what a reader can bring. Text limits count extracted text (UTF-8 bytes), not file size.
 // File parsing is hostile input: these bounds are enforced here, not left to a library's defaults.

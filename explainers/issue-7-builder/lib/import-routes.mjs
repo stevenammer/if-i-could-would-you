@@ -7,6 +7,7 @@ import { extractFile } from './extract.mjs';
 import { runJob, VISION_IMAGES } from './jobs.mjs';
 import { MESSAGES } from './messages.mjs';
 import { specMarkdown } from './stages.mjs';
+import { coachMarkdown, coachState } from './coach.mjs';
 import { zipFiles } from './zip.mjs';
 import {
   entDeep, IMPORT_KINDS, IMPORTED_LABEL, privacyFlags, findSecrets, redact, trimUtf8, byteLength, guessKind, cleanSource, importView,
@@ -271,6 +272,9 @@ export function registerImportRoutes(d) {
       add('spec.json', `${JSON.stringify(project.spec, null, 2).replace(/[<>&]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}\n`);
     }
     add('context.md', contextMarkdown({ assessment: project.assessment, imports: imports.map(importView) }));
+    // The Vision Quest coach's gathered context (confirmed, assumed, still open, the conversation), when the
+    // reader has talked to it. Same export, same masking pass below.
+    if (project.quest_coach) add('coach.md', coachMarkdown({ state: coachState(project), assessment: project.assessment }));
     add('turns.md', turnsMarkdown(await stages.turnsOf(project.id)));
     const version = project.current_version ? (await sql('SELECT id, n, html, files, taken_down, moderation FROM versions WHERE project_id = $1 AND n = $2', [project.id, project.current_version]))[0] : null;
     if (version && !version.taken_down && version.moderation !== 'prohibited') {
