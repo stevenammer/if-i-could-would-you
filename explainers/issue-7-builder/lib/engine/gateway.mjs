@@ -312,8 +312,8 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
       if (used + reserve > Number(run.max_micros)) return { refused: 'run' };
       const bumped = await sql(`UPDATE engine_runs SET calls = calls + 1 WHERE run_id = $1 AND state IN ('queued', 'running') AND calls < $2 RETURNING calls`, [run.run_id, maxCalls]);
       if (!bumped.length) {
-        const [current] = await sql('SELECT state FROM engine_runs WHERE run_id = $1', [run.run_id]);
-        return { refused: LIVE.includes(current?.state) ? 'steps' : 'ended' };
+        const [current] = await sql('SELECT state, calls FROM engine_runs WHERE run_id = $1', [run.run_id]);
+        return { refused: LIVE.includes(current?.state) && Number(current.calls) >= maxCalls ? 'steps' : 'ended' };
       }
       const n = Number(bumped[0].calls);
       const key = `job:${run.run_id}:gw:${n}`;

@@ -175,6 +175,21 @@ test('uncertain sent errors (503) settle at the full reserve, never zero', async
   assert.equal(after.totalReservedMicros, 0);
 });
 
+test('a larger explicit budget permits three uncertain attempts, all charged within the approval', async () => {
+  const { client, id } = await newProject(s);
+  const budgetMicros = 700000;
+  const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build', budgetMicros });
+  assert.equal(a.status, 201);
+  s.setScript(Array.from({ length: 3 }, () => ({ kind: 'status', status: 503 })));
+  const b = await client.post(`/api/projects/${id}/build`, { approvalId: a.data.approvalId, turnstileToken: 't', specHash: a.data.specHash });
+  assert.equal(b.status, 202);
+  assert.equal((await waitStatus(client, id)).data.status, 'failed');
+  const rows = await s.ctx.sql('SELECT micros, actual_micros, state FROM reservations WHERE job_id = $1', [b.data.jobId]);
+  assert.equal(rows.length, 3);
+  assert.ok(rows.every(r => r.state === 'settled' && Number(r.actual_micros) === Number(r.micros) && Number(r.micros) > 0));
+  assert.ok(rows.reduce((sum, r) => sum + Number(r.actual_micros), 0) <= budgetMicros);
+});
+
 test('one 429 then ok: the retry succeeds', async () => {
   const { client, id } = await newProject(s);
   s.setScript([{ kind: 'status', status: 429, message: 'Resource exhausted.' }]);
