@@ -18,7 +18,7 @@ import { stageSpend, stageUsed, jobSpend, jobsSpend, callKindSpend } from '../li
 import { coachState, applyTurn, messageCost } from '../lib/coach.mjs';
 import { createGateway } from '../lib/engine/gateway.mjs';
 import { createFakeProvider } from '../lib/providers/fake.mjs';
-import { startServer, newProject, approveAndBuild, waitStatus } from './helpers.mjs';
+import { startServer, newProject, specProject, approveAndBuild, waitStatus } from './helpers.mjs';
 
 const FLASH_CALL = 21_600;
 const MODERATION_CALL = 20_020;
@@ -278,7 +278,7 @@ test('See coach reply carries jobId, settled cost and tokens; budget reconciles'
 
 test('Spec coach reply carries its cost in project state; budget reconciles', async () => {
   s.setScript([]);
-  const { client, id } = await newProject(s);
+  const { client, id } = await specProject(s);
   const posted = await client.post(`/api/projects/${id}/spec-turn`, { message: 'Make it warmer', turn: 1 });
   assert.equal(posted.status, 202, JSON.stringify(posted.data));
   await waitStatus(client, id);

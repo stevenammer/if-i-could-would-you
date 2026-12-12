@@ -33,10 +33,14 @@ document.querySelectorAll('button[data-check]').forEach(function (button) {
 
 function defaultSpecTurn(request) {
   const turn = Number(request.turn) || 1;
-  if (turn <= 1) return { coach_message: "Nice idea. A few quick questions so I get it right.", phase: 'questions', questions: ['Who is it for? A first name or nickname is plenty.', "What's the moment?", 'What should they feel when they open it?'], takes: [] };
-  if (turn === 2) return { coach_message: 'Here are two ways it could go.', phase: 'takes', questions: [], takes: [{ name: 'The reveal', summary: 'One tap opens a hidden message.' }, { name: 'The quiz', summary: 'Three questions about the two of you.' }] };
+  if (turn <= 1) return { coach_message: "Nice idea. A few quick questions so I get it right.", phase: 'questions', questions: ['Who is it for? A first name or nickname is plenty.', "What's the moment?", 'What should they feel when they open it?'], takes: [],
+    established: ['You have a gift idea to shape.'], assumptions: ['The plan above is the current understanding.'], openQuestions: ['Who is it for?', "What's the moment?"] };
+  if (turn === 2) return { coach_message: 'Here are two ways it could go.', phase: 'takes', questions: [], takes: [{ name: 'The reveal', summary: 'One tap opens a hidden message.' }, { name: 'The quiz', summary: 'Three questions about the two of you.' }],
+    established: ['The gift is a small page for one person.'], assumptions: ['A simple reveal fits the moment.'], openQuestions: ['Which way feels right?'] };
   return {
     coach_message: "Here's a plan. Tell me what I got wrong.", phase: 'spec_ready', questions: [], takes: [],
+    established: ['Plan: A little reveal', 'When they tap the gift, then a hidden message appears'],
+    assumptions: ['The plan above is the current understanding.'], openQuestions: ['Anything in this plan you would change?'],
     spec_draft: { title: 'A little reveal', for_whom: 'a friend', moment: 'a birthday', look: 'warm and simple', behaviors: [{ id: 'b1', when: 'they tap the gift', then: 'a hidden message appears' }], words_to_include: ['Happy birthday!'], out_of_scope: ['sound'] },
   };
 }
@@ -107,11 +111,11 @@ function defaultQuestCoach(request) {
   if (fixes.length) {
     const [, fix] = fixes[fixes.length - 1];
     const original = Object.keys(state.fixes).pop();
-    return { reply: `Got it. Going with this instead: ${fix.value || original}. ${openCore.length ? COACH_AREA_QUESTIONS[openCore[0]] : 'Anything else before we plan it?'}`, ready: !openCore.length, settled, assumptions: [] };
+    return { reply: `Got it. Going with this instead: ${fix.value || original}. ${openCore.length ? COACH_AREA_QUESTIONS[openCore[0]] : 'Anything else before we plan it?'}`, ready: !openCore.length, settled, assumptions: [], established: [...confirmed].map(([k, v]) => `${k}: ${v}`).concat(settled.map((x) => `${x.key}: ${x.value}`)), openQuestions: openCore.map((k) => COACH_AREA_QUESTIONS[k]) };
   }
-  if (!openCore.length) return { reply: "I have enough. Press \"Turn this into my plan\" whenever you're ready.", ready: true, settled, assumptions };
+  if (!openCore.length) return { reply: "I have enough. Press \"Turn this into my plan\" whenever you're ready.", ready: true, settled, assumptions, established: [...confirmed].map(([k, v]) => `${k}: ${v}`).concat(settled.map((x) => `${x.key}: ${x.value}`)), openQuestions: ['Anything in this plan you would change?'] };
   const ask = COACH_AREA_QUESTIONS[openCore[0]];
-  return { reply: state.messages?.length ? ask : `I'm assuming you want something small and personal. ${ask}`, ready: false, settled, assumptions };
+  return { reply: state.messages?.length ? ask : `I'm assuming you want something small and personal. ${ask}`, ready: false, settled, assumptions, established: [...confirmed].map(([k, v]) => `${k}: ${v}`).concat(settled.map((x) => `${x.key}: ${x.value}`)), openQuestions: openCore.map((k) => COACH_AREA_QUESTIONS[k]) };
 }
 function defaultQuestExtract(request) {
   const state = request.questCoach?.state || {};
@@ -167,7 +171,7 @@ function defaultDiscuss(request) {
   if (intent === 'question') reply += ' That was a question, so it is answered here and not queued for the next build.';
   if (intent === 'ambiguous') reply += ' If you would like that as a change, say so and I will propose it for your next build. Nothing is queued from this comment.';
   if (intent === 'change' && !wantsChange) reply += ' That change stays queued for the next build.';
-  const json = { reply, intent };
+  const json = { reply, intent, established: [planLine], assumptions: ['The plan above is the current understanding.'], openQuestions: intent === 'question' ? [] : ['Anything in this plan you would change?'] };
   if (wantsChange && plan) {
     json.proposalPlan = `${plan.trimEnd()}\n- Discussed change, to apply only on explicit authorization: ${message}`;
     json.proposalSummary = { what: `Change the gift as you asked: ${message}`,

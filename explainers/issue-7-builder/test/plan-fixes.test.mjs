@@ -2,7 +2,7 @@
 // one model call, guarded by the jobs table's unique idempotency key rather than anything in memory.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, newProject, approveAndBuild, waitStatus } from './helpers.mjs';
+import { startServer, newProject, specProject, approveAndBuild, waitStatus } from './helpers.mjs';
 
 const VERTEX_429 = 'Resource has been exhausted (e.g. check quota). Please try again later.';
 let s;
@@ -45,7 +45,7 @@ async function doubleTap(client, id, body) {
 for (const [label, body] of [['with the turn number', { message: 'hello', turn: 1 }], ['without a turn number', { message: 'hello' }]]) {
   test(`double-tapped spec turn ${label}: one job, one model call, every time`, async () => {
     for (let k = 0; k < 8; k++) {
-      const { client, id } = await newProject(s);
+      const { client, id } = await specProject(s);
       s.setScript([]);
       const [a, b] = await doubleTap(client, id, body);
       assert.equal(a.status, 202); assert.equal(b.status, 202);
@@ -58,7 +58,7 @@ for (const [label, body] of [['with the turn number', { message: 'hello', turn: 
 }
 
 test('a duplicate that lands after the turn finished is the same turn; the same words later are a new turn', async () => {
-  const { client, id } = await newProject(s);
+  const { client, id } = await specProject(s);
   s.setScript([]);
   const first = await client.post(`/api/projects/${id}/spec-turn`, { message: 'yes' });
   await waitStatus(client, id);
@@ -75,7 +75,7 @@ test('a duplicate that lands after the turn finished is the same turn; the same 
 });
 
 test('a double-tap of the 7th turn is refused by the cap and makes no call', async () => {
-  const { client, id } = await newProject(s);
+  const { client, id } = await specProject(s);
   s.setScript([]);
   for (let i = 1; i <= 6; i++) {
     const [a, b] = await doubleTap(client, id, { message: `turn ${i}`, turn: i });

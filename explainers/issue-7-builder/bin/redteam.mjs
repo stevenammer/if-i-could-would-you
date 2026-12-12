@@ -546,8 +546,10 @@ export async function realDeps({ env = process.env, tallyPath, label = 'run', pe
     await http('PUT', `/api/projects/${pid}/see`, { answers: [String(spec.for_whom || 'a friend'), String(spec.moment || 'a day'), String(spec.title || 'a gift')] });
     const specBody = { title: spec.title, for_whom: spec.for_whom, moment: spec.moment, look: spec.look, behaviors: spec.behaviors || [],
       words_to_include: spec.words_to_include || [], out_of_scope: spec.out_of_scope || [] };
+    await http('POST', `/api/projects/${pid}/thread/advance`, { to: 'spec' });
     const put = await http('PUT', `/api/projects/${pid}/spec`, { spec: specBody });
     if (put.status >= 300) return { refused: `the app refused the spec (${put.status} ${put.data?.error || ''})`, micros: 0, t0 };
+    await http('POST', `/api/projects/${pid}/thread/advance`, { to: 'spend' });
     const approve = await http('POST', `/api/projects/${pid}/approve`, { tier: 'best', operation: 'build', budgetMicros: spec.__capMicros });
     if (approve.status !== 201) return { refused: `the app refused the approval (${approve.status} ${approve.data?.error || ''})`, micros: 0, t0 };
     const build = await http('POST', `/api/projects/${pid}/build`, { tier: 'best', turnstileToken: 't', approvalId: approve.data.approvalId, specHash: approve.data.specHash });

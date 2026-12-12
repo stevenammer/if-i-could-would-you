@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { startServer, waitStatus, SPEC, HTML_OK } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, HTML_OK, advance } from './helpers.mjs';
 import { memoryDatabase } from '../lib/migrate.mjs';
 import { pgliteSql } from '../lib/db.mjs';
 import { appendEntry, listEntries, ensureBackfill, deriveStage } from '../lib/thread.mjs';
@@ -91,7 +91,9 @@ test('backfill: coach transcript, imports, spec revisions, approvals and jobs pr
 test('deriveStage follows stored state', () => {
   assert.equal(deriveStage({}), 'see');
   assert.equal(deriveStage({ see: { answers: ['a', 'b', 'c'] } }), 'spec');
-  assert.equal(deriveStage({ spec: SPEC }), 'spend');
+  assert.equal(deriveStage({ spec: SPEC }), 'spec'); // a complete spec alone is not Spend; the reader advances
+  assert.equal(deriveStage({ spec: SPEC }, { hasApproval: true }), 'spend');
+  assert.equal(deriveStage({ spec: SPEC, active_stage: 'see' }), 'see'); // persisted stage wins
   assert.equal(deriveStage({ spec: SPEC, current_version: 1 }), 'build');
   assert.equal(deriveStage({ spec: SPEC }, { activeKind: 'build' }), 'build');
 });
@@ -135,6 +137,7 @@ test('stage routing: See comment runs the See coach, Spec comment runs the Spec 
   assert.ok(ai && ai.jobId, 'AI entry carries its job id');
 
   await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
   s.setScript([
     { json: { coach_message: 'Warmer, got it.', phase: 'questions', questions: [], takes: [] } },
@@ -153,7 +156,9 @@ test('Spend comment queues and gets a discussion reply: no spec change, no build
   s.setScript([]);
   const { client, id } = await bareProject();
   await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+  await advance(client, id, 'spend');
   const before = await client.get(`/api/projects/${id}`);
   const r = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Actually make it blue', stage: 'spend' });
   assert.equal(r.status, 202, JSON.stringify(r.data));
@@ -174,7 +179,9 @@ test('Spend comment queues and gets a discussion reply: no spec change, no build
 test('Build comment during an active job queues, gets a reply, and never mutates the running job', async () => {
   const { client, id } = await bareProject();
   await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+  await advance(client, id, 'spend');
   s.setScript([{ kind: 'sleep', ms: 600 }, { text: HTML_OK() }, { json: { verdict: 'allowed' } }]);
   const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
   assert.equal(a.status, 201, JSON.stringify(a.data));

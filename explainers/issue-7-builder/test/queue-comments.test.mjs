@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { startServer, waitStatus, SPEC, HTML_OK } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, HTML_OK, advance } from './helpers.mjs';
 import { memoryDatabase } from '../lib/migrate.mjs';
 import { pgliteSql } from '../lib/db.mjs';
 import { appendEntry, listEntries, queuedComments, snapshotQueued, queueSectionText, queueResolutionEntry } from '../lib/thread.mjs';
@@ -20,7 +20,9 @@ async function project() {
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'forum' });
   await client.put(`/api/projects/${data.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, data.id, 'spec');
   await client.put(`/api/projects/${data.id}/spec`, { spec: SPEC });
+  await advance(client, data.id, 'spend');
   return { client, id: data.id };
 }
 const thread = async (client, id) => (await client.get(`/api/projects/${id}/thread`)).data;
@@ -34,11 +36,11 @@ async function approveBuild(client, id, operation = 'build') {
   return { approval: a.data, job: b.data };
 }
 
-test('Spend + Build queued comments are in the build plan and addressed by the next build', async () => {
+test('Spend queued comments are in the build plan and addressed by the next build', async () => {
   const { client, id } = await project();
   const spend = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make it blue, not warm', stage: 'spend' });
   assert.equal(spend.data.queued, true);
-  const build = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Add confetti when it opens', stage: 'build' });
+  const build = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Add confetti when it opens', stage: 'spend' });
   assert.equal(build.data.queued, true);
   // Surfaced before any money moves: thread payload and the Spend payload both list them.
   let t = await thread(client, id);

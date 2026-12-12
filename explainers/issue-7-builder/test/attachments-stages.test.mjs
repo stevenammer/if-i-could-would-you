@@ -5,7 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { startServer, waitStatus, SPEC, HTML_OK } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, HTML_OK, advance } from './helpers.mjs';
 
 const CAMO = readFileSync(new URL('./fixtures/CAMO_FINAL_IMPORT.txt', import.meta.url), 'utf8');
 const PDF_PATH = [new URL('../../../../../WEEK7_CAMOUFLAGE_LIVING_SPEC_V4.pdf', import.meta.url),
@@ -15,13 +15,15 @@ let s;
 before(async () => { s = await startServer(); });
 after(async () => { await s.close(); });
 
-async function project({ spec = false } = {}) {
+async function project({ spec = false, spend = true } = {}) {
   const client = s.client();
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'forum' });
   if (spec) {
     await client.put(`/api/projects/${data.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+    await advance(client, data.id, 'spec');
     await client.put(`/api/projects/${data.id}/spec`, { spec: SPEC });
+    if (spend) await advance(client, data.id, 'spend');
   }
   return { client, id: data.id };
 }
@@ -48,11 +50,15 @@ async function settleAssess(client, id) {
 
 test('attach at See and Spend: entries land in that stage, tally updates', async () => {
   s.setScript([]);
-  const { client, id } = await project({ spec: true });
+  const { client, id } = await project();
   const see = await client.post(`/api/projects/${id}/imports`,
     { source: 'my notes', kind: 'notes', stage: 'see', text: 'occurrence: her birthday\nproblem: the card is late\nbetter: a page she opens' });
   assert.equal(see.status, 201, JSON.stringify(see.data));
   await settleAssess(client, id);
+  await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
+  await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+  await advance(client, id, 'spend');
   const spend = await client.post(`/api/projects/${id}/imports`,
     { source: 'budget notes', kind: 'notes', stage: 'spend', text: 'Keep the first build small and cheap.' });
   assert.equal(spend.status, 201, JSON.stringify(spend.data));
@@ -64,7 +70,7 @@ test('attach at See and Spend: entries land in that stage, tally updates', async
 });
 
 test('CAMO attached at Spec: assessed, in the packet, Spec coach turn runs with it', async () => {
-  const { client, id } = await project({ spec: true });
+  const { client, id } = await project({ spec: true, spend: false });
   s.setScript([]);
   const up = await upload(client, id, 'CAMO_FINAL_IMPORT.txt', Buffer.from(CAMO), 'spec');
   assert.equal(up.status, 201, JSON.stringify(up.data).slice(0, 300));

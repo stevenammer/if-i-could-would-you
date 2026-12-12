@@ -34,28 +34,21 @@ export const THREAD_STAGE_LABELS = Object.freeze({ see: 'See it!', spec: 'Spec i
 const KIND_LABELS = { post: 'Post', comment: '', attachment: 'Attachment', system: '', revision: 'Plan revision' };
 const AUTHOR_LABELS = { you: 'You', ai: 'AI', system: 'System' };
 
-// The one composer, same at every stage like a comment box the reader already knows:
-// Post the first See message, then Reply. The advance button beside it names the next
-// stage. Spend and Share have no advance button: authorizing the spend and making the
-// share link are deliberate buttons inside the living post itself.
-export function sendLabel(stage, { hasEntries = false } = {}) {
-  if (stage === 'see' && !hasEntries) return 'Post';
-  return 'Reply';
+// The one composer, in the active stage only. Post is always Post; the advance
+// button names the act that moves on: Spec it! (See to Spec), Send it! (Spec to
+// Spend), Spend it! (the explicit authorization in Spend). Build has no advance:
+// sharing lives in the Build post itself.
+export function sendLabel() {
+  return 'Post';
 }
-export function advanceLabel(stage, { share = false } = {}) {
+export function advanceLabel(stage) {
   if (stage === 'see') return 'Spec it!';
-  if (stage === 'spec') return 'Spend it!';
-  if (stage === 'spend') return '';
-  return share ? '' : 'Share it!';
+  if (stage === 'spec') return 'Send it!';
+  if (stage === 'spend') return 'Spend it!';
+  return '';
 }
-// One line at rest, like a messaging app: the placeholder is the short prompt
-// that fits the compact bar. The fuller guidance lives in the stage post, the
-// composer's label, and the cost details one tap away.
-export function composerPlaceholder(stage) {
-  if (stage === 'see') return 'What to make?';
-  if (stage === 'spec') return 'Comment here…';
-  if (stage === 'spend') return 'Ask a question…';
-  return 'Discuss or fix…';
+export function composerPlaceholder() {
+  return 'Answer questions, correct assumptions or add something new...';
 }
 
 function h(doc, tag, props = {}, ...kids) {
@@ -72,7 +65,7 @@ function h(doc, tag, props = {}, ...kids) {
 
 const kb = (bytes) => (bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} KB`);
 
-function byline(doc, entry, money) {
+function byline(doc, entry, money, { firstAi = false } = {}) {
   const extras = [];
   const kindLabel = entry.meta?.proposedPlan ? 'Proposed plan revision'
     : entry.meta?.buildPlan ? 'Build plan' : KIND_LABELS[entry.kind];
@@ -83,13 +76,13 @@ function byline(doc, entry, money) {
   if (queueLabel) extras.push(h(doc, 'span', { class: `badge queued queue-${entry.queueStatus || 'queued'}`, text: queueLabel }));
   // Per-entry cost slot: rendered only when the entry carries cost data, omitted otherwise.
   if (Number.isFinite(entry.costMicros) && typeof money === 'function' && !entry.meta?.proposedPlan) {
-    const label = entry.author === 'ai' && entry.kind === 'comment'
+    const label = entry.author === 'ai' && (entry.kind === 'comment' || firstAi)
       ? `this reply cost ${money(entry.costMicros)}` : `${money(entry.costMicros)} AI cost`;
     extras.push(h(doc, 'span', { class: 'badge cost', text: label }));
   }
   return h(doc, 'div', { class: 'byline' },
     h(doc, 'span', { class: 'avatar', 'data-author': entry.author, 'aria-hidden': 'true', text: entry.author === 'ai' ? 'AI' : entry.author === 'you' ? 'You' : '·' }),
-    h(doc, 'strong', { text: AUTHOR_LABELS[entry.author] || entry.author }),
+    h(doc, 'strong', { text: firstAi ? 'AI \u00B7 First response' : (AUTHOR_LABELS[entry.author] || entry.author) }),
     ...extras);
 }
 
@@ -151,7 +144,7 @@ function proposalPlanDetails(doc, entry) {
     h(doc, 'summary', { text: 'The full proposed plan (technical)' }),
     h(doc, 'p', { class: 'thread-body', text: entry.body }));
 }
-function proposalAction(doc, entry, { onProposal, selectedProposalId, appliedProposals }) {
+function proposalAction(doc, entry, { onProposal, selectedProposalId, appliedProposals, readOnly = false }) {
   if (!entry.meta?.proposedPlan) return null;
   if (appliedProposals.has(entry.id)) {
     return h(doc, 'p', { class: 'thread-proposal-state', text: 'Applied by your authorization; this was the plan for that build.' });
@@ -161,7 +154,9 @@ function proposalAction(doc, entry, { onProposal, selectedProposalId, appliedPro
     h(doc, 'p', { class: 'hint', text: selected
       ? 'Selected: your next build or fix authorization will apply this plan revision. Nothing has built or spent yet.'
       : 'Proposal only: nothing changes until you select it and then authorize a build or fix.' }));
-  if (typeof onProposal === 'function') {
+  // In locked (completed-stage) history the proposal is read-only: it stays
+  // readable, but selecting it belongs to the active stage only.
+  if (!readOnly && typeof onProposal === 'function') {
     const button = h(doc, 'button', { type: 'button', class: 'proposal-apply', 'data-proposal-id': entry.id,
       text: selected ? 'Do not apply this revision' : 'Apply this revision in my next build' });
     button.addEventListener('click', () => onProposal(selected ? null : entry.id));
@@ -170,31 +165,63 @@ function proposalAction(doc, entry, { onProposal, selectedProposalId, appliedPro
   return wrap;
 }
 
-// Render the whole thread into an <ol>. Entries arrive ordered by seq from GET /thread.
+// Structured sections an AI entry may carry (meta.sections): what is established,
+// what is only assumed (violet), and what is still open (amber). Rendered as lists
+// with textContent. A later reply repeats only the sections it carries (the living
+// post always shows all three), but a stage's FIRST AI response always renders all
+// three distinct headings, with honest empty text instead of a vanishing section.
+const SECTION_DEFS = [
+  ['established', 'Established requirements', 'list-established', 'Nothing established yet.'],
+  ['assumptions', 'Assumptions', 'list-assumptions', 'No assumptions right now.'],
+  ['openQuestions', 'Open questions', 'list-open', 'No open questions right now.'],
+];
+export function sectionsBlock(doc, sections, { complete = false } = {}) {
+  if (!complete && (!sections || typeof sections !== 'object')) return null;
+  const wrap = h(doc, 'div', { class: 'entry-sections' });
+  let any = false;
+  for (const [key, heading, className, emptyText] of SECTION_DEFS) {
+    const items = (Array.isArray(sections?.[key]) ? sections[key] : [])
+      .map((t) => String(t ?? '').trim()).filter(Boolean);
+    if (!items.length && !complete) continue;
+    any = true;
+    wrap.append(h(doc, 'h4', { class: `section-heading ${className}`, text: heading }));
+    if (!items.length) { wrap.append(h(doc, 'p', { class: 'section-empty', text: emptyText })); continue; }
+    const ul = h(doc, 'ul', { class: className });
+    for (const item of items) ul.append(h(doc, 'li', { text: item }));
+    wrap.append(ul);
+  }
+  return any ? wrap : null;
+}
+
+// Render one stage's conversation into an <ol>. Entries arrive ordered by seq from GET /thread.
 // A proposed plan revision (from Build/Spend discussion) carries an explicit select button:
 // selecting it does not build or spend; it only names the proposal the next build/fix
 // authorization will apply. Applied proposals say so and offer no button.
-export function renderThread(doc, root, entries, { money = null, lastSeenSeq = 0, onProposal = null, selectedProposalId = null } = {}) {
+export function renderThread(doc, root, entries, { money = null, lastSeenSeq = 0, onProposal = null, selectedProposalId = null, readOnly = false } = {}) {
   root.replaceChildren();
   if (!entries?.length) {
-    root.append(h(doc, 'li', { class: 'thread-empty', text: 'Nothing here yet. Start in the comment box: type or dictate your idea, or attach what you already have.' }));
+    root.append(h(doc, 'li', { class: 'thread-empty', text: 'Nothing here yet.' }));
     return;
   }
   const appliedProposals = new Set(entries.flatMap((e) => (e.meta?.planApplied && Array.isArray(e.meta.entryIds) ? e.meta.entryIds : [])));
   const previousRevisionByStage = new Map();
+  const aiSeenByStage = new Set();
   for (const entry of entries) {
+    const firstAi = entry.author === 'ai' && (entry.meta?.firstResponse || ((entry.kind === 'comment' || entry.kind === 'post') && !aiSeenByStage.has(entry.stage)));
+    if (entry.author === 'ai' && (entry.kind === 'comment' || entry.kind === 'post')) aiSeenByStage.add(entry.stage);
     const card = h(doc, 'article', {
       class: `thread-entry kind-${entry.kind} author-${entry.author}${entry.seq > lastSeenSeq && lastSeenSeq ? ' fresh' : ''}${entry.meta?.proposedPlan ? ' is-proposal' : ''}${entry.meta?.proposedPlan && selectedProposalId === entry.id ? ' proposal-selected' : ''}`,
       'data-seq': String(entry.seq), 'data-kind': entry.kind,
-    }, byline(doc, entry, money),
+    }, byline(doc, entry, money, { firstAi }),
     proposalSummaryBlock(doc, entry),
     revisionBodyBlock(doc, entry),
     entry.meta?.proposedPlan || entry.kind === 'revision' ? null
       : h(doc, 'p', { class: entry.kind === 'system' ? 'thread-body sys' : 'thread-body', text: entry.body }),
+    sectionsBlock(doc, entry.meta?.sections, { complete: firstAi }),
     entry.queueStatus === 'deferred' && entry.queueReason
       ? h(doc, 'p', { class: 'thread-queue-reason', text: entry.queueReason }) : null,
     attachmentChip(doc, entry),
-    proposalAction(doc, entry, { onProposal, selectedProposalId, appliedProposals }),
+    proposalAction(doc, entry, { onProposal, selectedProposalId, appliedProposals, readOnly }),
     revisionDiff(doc, entry, previousRevisionByStage.get(entry.stage)),
     proposalPlanDetails(doc, entry));
     if (entry.kind === 'revision') previousRevisionByStage.set(entry.stage, entry);

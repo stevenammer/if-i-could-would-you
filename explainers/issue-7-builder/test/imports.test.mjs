@@ -4,7 +4,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { zipSync, strToU8, unzipSync } from 'fflate';
-import { startServer, waitStatus, SPEC } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, advance } from './helpers.mjs';
 import { STEPS } from '../lib/quest.mjs';
 import { validAssessment, adaptiveItems, autofillQuest, trimUtf8, privacyFlags, redact, findSecrets, specFromText } from '../lib/imports.mjs';
 import { importAssessRequest } from '../lib/prompts.mjs';
@@ -379,14 +379,27 @@ test('export at any point: md and zip, free, with every file, CONTINUE_IN_ANOTHE
   assert.equal(empty.headers.get('cache-control'), 'private, no-store');
   assert.match(empty.headers.get('content-type'), /application\/zip/);
   await client.post(`/api/projects/${id}/imports`, { source: 'notes', kind: 'notes', text: 'problem: late cards\nmy password: hunter22 and maya@example.com' });
+  await advance(client, id, 'spec');
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
   const zip = await fetch(`${origin(s)}/api/projects/${id}/export?format=zip&include=imports`, { headers: { cookie: client.cookie } });
   assert.equal(zip.status, 200);
   const files = unzipSync(new Uint8Array(await zip.arrayBuffer()));
   const names = Object.keys(files);
   for (const n of ['see.md', 'spec.md', 'spec.json', 'context.md', 'turns.md', 'CONTINUE_IN_ANOTHER_AI.md']) assert.ok(names.includes(n), `${n} in ${names}`);
+  // Export all means all: conversations, specs and metrics ride the same one download.
+  for (const n of ['thread.md', 'coach.md', 'spec-coach.md', 'spec-meta.json', 'spec-revisions.json', 'spec-feedback.json', 'budget.json']) {
+    assert.ok(names.includes(n), `${n} in ${names}`);
+  }
+  const exportedBudget = JSON.parse(Buffer.from(files['budget.json']).toString('utf8'));
+  for (const stage of ['see', 'spec', 'spend', 'build', 'send', 'debrief', 'person']) {
+    assert.ok(exportedBudget[stage], `budget.json carries ${stage}`);
+  }
+  assert.equal(exportedBudget.spend.settledMicros + exportedBudget.build.settledMicros,
+    exportedBudget.send.settledMicros, 'exported stage split reconciles');
   const imported = names.find((n) => n.startsWith('imports/'));
   assert.ok(imported, 'raw imports with include=imports');
+  assert.ok(Buffer.from(files[imported]).toString('utf8').includes('problem: late cards'),
+    'attachment text itself is in the export, not only a summary');
   const all = names.map((n) => Buffer.from(files[n]).toString('utf8')).join('\n');
   assert.ok(!all.includes('hunter22') && !all.includes('maya@example.com'), 'flagged values never leave');
   assert.ok(all.includes('[private detail hidden]'), 'flagged values are hidden whole, with no prefix kept');
@@ -406,6 +419,8 @@ test('export at any point: md and zip, free, with every file, CONTINUE_IN_ANOTHE
 
 test('round trip: export, play in another AI, import the reply, and Spec starts from the plan that came back', async () => {
   const a = await fresh();
+  await a.client.put(`/api/projects/${a.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(a.client, a.id, 'spec');
   await a.client.put(`/api/projects/${a.id}/spec`, { spec: SPEC });
   const zip = await fetch(`${origin(s)}/api/projects/${a.id}/export?format=zip`, { headers: { cookie: a.client.cookie } });
   const files = unzipSync(new Uint8Array(await zip.arrayBuffer()));
@@ -536,11 +551,13 @@ test('money adds up: after prep and several Send turns, remaining = cap - prep c
     s2.setScript([]);
     await client.post(`/api/projects/${id}/imports/assess`, {}); await waitJob(client, id);
     await client.post(`/api/projects/${id}/search`, { stage: 'see', query: 'birthday card' }); await waitJob(client, id);
+    await advance(client, id, 'spec');
     await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
     await client.post(`/api/projects/${id}/spec-turn`, { message: 'warm', turn: 1 }); await waitJob(client, id);
     const f = await client.post(`/api/projects/${id}/spec/feedback`, { source: 'ChatGPT', text: 'shorter' });
     await client.post(`/api/projects/${id}/spec/revise`, { feedbackIds: [f.data.feedbackId] }); await waitJob(client, id);
     await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+    await advance(client, id, 'spend');
     const check = async (label) => {
       const send = (await client.get(`/api/projects/${id}/send`)).data;
       const budget = (await client.get(`/api/projects/${id}/budget`)).data;

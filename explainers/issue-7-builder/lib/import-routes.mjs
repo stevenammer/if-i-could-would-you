@@ -9,11 +9,13 @@ import { MESSAGES } from './messages.mjs';
 import { specMarkdown } from './stages.mjs';
 import { coachMarkdown, coachState } from './coach.mjs';
 import { redactSecrets } from './privacy.mjs';
-import { appendEntry, ensureBackfill, deriveStage, THREAD_STAGES } from './thread.mjs';
+import { appendEntry, ensureBackfill, deriveStage, THREAD_STAGES, resolveActiveStage, stageLockedExtra, allEntries, threadMarkdown } from './thread.mjs';
+import { specStateView, specRevisions } from './spec.mjs';
+import { debriefView } from './debrief.mjs';
 import { zipFiles } from './zip.mjs';
 import { DENIED_PERMISSIONS_POLICY } from './headers.mjs';
 import {
-  entDeep, IMPORT_KINDS, IMPORTED_LABEL, privacyFlags, trimUtf8, byteLength, guessKind, cleanSource, importView,
+  ent, entDeep, IMPORT_KINDS, IMPORTED_LABEL, privacyFlags, trimUtf8, byteLength, guessKind, cleanSource, importView,
   contextMarkdown, turnsMarkdown, continuePrompt, assessStateView,
 } from './imports.mjs';
 
@@ -48,7 +50,23 @@ export function registerImportRoutes(d) {
   // The composer attaches at any stage (See/Spec/Spend/Build); the client names the stage it
   // is looking at so the attachment entry lands in that stage of the thread. Absent or invalid
   // falls back to the derived stage, exactly as before.
-  const readStage = (value) => (THREAD_STAGES.includes(value) ? value : null);
+  // Stage locking: an import lands only in the active stage. A named stage that is
+  // completed or future is refused; an absent stage is the active one, and the
+  // attachment entry is tagged with the active stage.
+  async function importStage(project, named) {
+    const activeStage = await resolveActiveStage(sql, project);
+    if (named !== undefined && named !== null && named !== '' && named !== activeStage) {
+      fail(409, 'stage_locked', 'That stage is locked. Bring things in during the current stage; earlier stages stay as they are.', stageLockedExtra(activeStage));
+    }
+    return activeStage;
+  }
+  async function requireImportMutable(project) {
+    const activeStage = await resolveActiveStage(sql, project);
+    if (!['see', 'spec'].includes(activeStage)) {
+      fail(409, 'stage_locked', 'Imports are locked once you move to Spend. Earlier stages stay as they are.', stageLockedExtra(activeStage));
+    }
+    return activeStage;
+  }
   async function addImports(project, items, stage = null) {
     return sql.transaction(async (tx) => {
       const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [project.id]))[0] || project;
@@ -123,7 +141,7 @@ export function registerImportRoutes(d) {
     if (!kind) fail(400, 'bad_request', 'Pick what it is: a chat, research, a spec or notes.');
     if (typeof body.text !== 'string' || !body.text.trim()) fail(400, 'bad_request', 'Paste some text first.');
     if (byteLength(body.text) > IMPORT_LIMITS.maxTotalBytes) fail(400, 'too_large', "That's more than 100 KB. Paste a shorter part, or upload it as a file and we'll keep what fits.");
-    const [view] = await addImports(project, [{ source, kind, text: body.text }], readStage(body.stage));
+    const [view] = await addImports(project, [{ source, kind, text: body.text }], await importStage(project, body.stage));
     return json(201, { ...view, assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
@@ -142,6 +160,7 @@ export function registerImportRoutes(d) {
     if (raw.byteLength > max + 64 * 1024) tooBig();
     let form;
     try { form = await new Response(raw, { headers: { 'content-type': type } }).formData(); } catch { fail(400, 'bad_request', 'Send the file as a form upload in the field named file.'); }
+    const stage = await importStage(project, form.get('stage'));
     const file = form.get('file');
     if (!file || typeof file === 'string') fail(400, 'bad_request', 'Send the file as a form upload in the field named file.');
     if (file.size > max) tooBig();
@@ -168,10 +187,10 @@ export function registerImportRoutes(d) {
 
     const source = readSource(form.get('source'), { required: false }) || cleanSource(name, 'my file');
     if (result.type === 'image') {
-      const view = await readImage(request, project, visitor, { name, mime: result.mime, bytes, source, kind: readKind(form.get('kind'), 'notes'), stage: readStage(form.get('stage')) });
+      const view = await readImage(request, project, visitor, { name, mime: result.mime, bytes, source, kind: readKind(form.get('kind'), 'notes'), stage });
       return json(201, { ...view, assessmentState: await assessAfterImport(project, visitor, request) });
     }
-    const [view] = await addImports(project, [{ source, kind: readKind(form.get('kind'), guessKind(name, result.text)), text: result.text, fileName: name }], readStage(form.get('stage')));
+    const [view] = await addImports(project, [{ source, kind: readKind(form.get('kind'), guessKind(name, result.text)), text: result.text, fileName: name }], stage);
     return json(201, { ...view, assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
@@ -211,7 +230,7 @@ export function registerImportRoutes(d) {
     const rows = await sql('SELECT * FROM import_pending WHERE project_id = $1 AND ref = ANY($2::text[]) ORDER BY n', [project.id, refs]);
     if (rows.length !== refs.length) fail(404, 'not_found', "That conversation isn't in the last export you brought. Upload it again.");
     const items = rows.map((r) => ({ source: cleanSource(maskLabel(`${r.provider}: ${r.title}`)), kind: 'chat', text: r.text, fileName: r.file_name }));
-    const imports = await addImports(project, items, readStage(body.stage));
+    const imports = await addImports(project, items, await importStage(project, body.stage));
     return json(201, { imports, assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
@@ -238,6 +257,7 @@ export function registerImportRoutes(d) {
 
   on('PATCH', route('imports/([^/]+)'), async (request, [id, importId]) => {
     const project = await ownProject(await adult(request), id);
+    await requireImportMutable(project);
     const row = await importRow(project, importId);
     const body = await readJson(request, 4096);
     if (body.source === undefined && body.kind === undefined) fail(400, 'bad_request', 'Change the label or the kind.');
@@ -261,6 +281,7 @@ export function registerImportRoutes(d) {
 
   on('DELETE', route('imports/([^/]+)'), async (request, [id, importId]) => {
     const project = await ownProject(await adult(request), id);
+    await requireImportMutable(project);
     const row = await importRow(project, importId);
     await sql('DELETE FROM imports WHERE id = $1 AND project_id = $2', [row.id, project.id]);
     return json(200, { ok: true, id: row.id });
@@ -289,11 +310,13 @@ export function registerImportRoutes(d) {
   // ------------------------------------------------------------------ export at any point (section 3b)
 
   on('GET', route('export'), async (request, [id], url) => {
-    const project = await ownProject(await adult(request), id);
+    const visitor = await adult(request);
+    let project = await ownProject(visitor, id);
+    project = await stages.ensureSpecSeed(project);
     const format = url.searchParams.get('format') || 'zip';
     if (format !== 'md' && format !== 'zip') fail(400, 'bad_request', 'Ask for format=md or format=zip.');
     const include = (url.searchParams.get('include') || '').split(',').map((s) => s.trim());
-    const files = await exportFiles(project, { withImports: include.includes('imports') });
+    const files = await exportFiles(project, { withImports: include.includes('imports'), visitor });
     const stamp = `project-${project.id.slice(0, 8)}`;
     if (format === 'zip') {
       const body = zipFiles(files.map((f) => ({ path: f.path, content: f.content })), ctx.clock.now());
@@ -310,38 +333,118 @@ export function registerImportRoutes(d) {
 
   // The export's files, as of right now. Free: nothing here calls a model. Never other people's data, never the raw
   // imports unless asked, and every value the privacy check found in what the reader brought is masked everywhere.
-  async function exportFiles(project, { withImports }) {
+  // Complete (Dec 12): the whole thread (sections, proposals, queued comments), both coach
+  // transcripts, every spec revision, the outside feedback, the debrief when there is one,
+  // the budget, and every gift version under gift/v<n>/ (the current one also at gift/,
+  // as before). The caller ensured the spec seed, so spec.md/spec.json carry the seeded
+  // draft and its meta instead of the empty template.
+  async function exportFiles(project, { withImports, visitor = null }) {
     const files = [];
     const add = (path, content, binary = false) => files.push({ path, content, binary });
+    const jsonFile = (value) => `${JSON.stringify(value, null, 2).replace(/[<>&]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}\n`;
     add('see.md', await stages.seeFile(project));
+    await ensureBackfill(sql, project);
+    add('thread.md', threadMarkdown(await allEntries(sql, project.id)));
     const imports = await sql('SELECT id, n, source, kind, text, bytes, kept_bytes, trimmed, file_name, privacy, confirmed, created_at FROM imports WHERE project_id = $1 ORDER BY n', [project.id]);
-    if (project.spec) {
-      add('spec.md', specMarkdown({ spec: imports.length ? entDeep(project.spec) : project.spec, searches: await stages.searches(project.id, 'spec') }));
-      // Still the same JSON when parsed, but no raw '<', '>' or '&' (CONTRACT v5 section 2: imports are data everywhere).
-      add('spec.json', `${JSON.stringify(project.spec, null, 2).replace(/[<>&]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}\n`);
-    }
+    const spec = project.spec || {};
+    add('spec.md', specMarkdown({ spec: imports.length ? entDeep(spec) : spec, searches: await stages.searches(project.id, 'spec'),
+      meta: imports.length && project.spec_meta ? entDeep(project.spec_meta) : (project.spec_meta || null) }));
+    // Still the same JSON when parsed, but no raw '<', '>' or '&' (CONTRACT v5 section 2: imports are data everywhere).
+    add('spec.json', jsonFile(spec));
+    add('spec-meta.json', jsonFile({
+      specRev: Number(project.spec_rev || 0), meta: project.spec_meta || null,
+      state: specStateView({ spec: project.spec, meta: project.spec_meta || null, revisions: await specRevisions(sql, project.id) }),
+    }));
+    const revisions = await sql('SELECT rev, hash, source, spec, created_at FROM spec_revisions WHERE project_id = $1 ORDER BY rev', [project.id]);
+    add('spec-revisions.json', jsonFile(revisions.map((r) => ({
+      rev: Number(r.rev), hash: r.hash, source: r.source, at: new Date(r.created_at).toISOString(), spec: r.spec,
+    }))));
+    const feedback = await sql('SELECT round, source, text, created_at FROM spec_feedback WHERE project_id = $1 ORDER BY round', [project.id]);
+    add('spec-feedback.json', jsonFile(feedback.map((f) => ({
+      round: Number(f.round), source: f.source, text: f.text, at: new Date(f.created_at).toISOString(),
+    }))));
     add('context.md', contextMarkdown({ assessment: project.assessment, imports: imports.map(importView) }));
-    // The Vision Quest coach's gathered context (confirmed, assumed, still open, the conversation), when the
-    // reader has talked to it. Same export, same masking pass below.
-    if (project.quest_coach) add('coach.md', coachMarkdown({ state: coachState(project), assessment: project.assessment }));
+    // The Vision Quest coach's gathered context (confirmed, assumed, still open, the conversation).
+    add('coach.md', coachMarkdown({ state: coachState(project), assessment: project.assessment }));
+    // The Spec coach transcript, with questions, takes and first-response sections.
+    const specCoach = Array.isArray(project.coach) ? project.coach : [];
+    const coachLines = ['# Spec coach transcript', ''];
+    if (!specCoach.length) coachLines.push('No spec coach conversation yet.', '');
+    for (const m of specCoach) {
+      if (!m || typeof m.text !== 'string') continue;
+      coachLines.push(`## ${m.role === 'coach' ? 'Coach' : 'You'}${m.at ? ` ${m.at}` : ''}`, '', ent(m.text), '');
+      for (const q of m.questions || []) coachLines.push(`- Question: ${ent(q)}`);
+      for (const t of m.takes || []) if (t?.name) coachLines.push(`- Take: ${ent(t.name)}: ${ent(t.summary || '')}`);
+      if (m.questions?.length || m.takes?.length) coachLines.push('');
+      const sections = m.sections;
+      if (sections && typeof sections === 'object') {
+        for (const [key, title] of [['established', 'Established'], ['assumptions', 'Assumptions'], ['openQuestions', 'Open questions']]) {
+          const items = Array.isArray(sections[key]) ? sections[key].filter((x) => typeof x === 'string' && x.trim()) : [];
+          if (!items.length) continue;
+          coachLines.push(`### ${title}`, '');
+          for (const item of items) coachLines.push(`- ${ent(item)}`);
+          coachLines.push('');
+        }
+      }
+    }
+    add('spec-coach.md', coachLines.join('\n'));
     add('turns.md', turnsMarkdown(await stages.turnsOf(project.id)));
-    const version = project.current_version ? (await sql('SELECT id, n, html, files, taken_down, moderation FROM versions WHERE project_id = $1 AND n = $2', [project.id, project.current_version]))[0] : null;
-    if (version && !version.taken_down && version.moderation !== 'prohibited') {
+    add('budget.json', jsonFile(await stages.budgetView(project, visitor)));
+    const debrief = (await sql(`SELECT * FROM debriefs WHERE project_id = $1 AND state = 'ready'`, [project.id]))[0];
+    if (debrief) {
+      const view = debriefView(debrief);
+      add('debrief.json', jsonFile(view));
+      const lines = ['# Debrief', '', ent(view.label || ''), '', ent(view.summary || ''), ''];
+      for (const [title, items] of [['Strengths', view.strengths], ['Improvements', view.improvements]]) {
+        if (!items?.length) continue;
+        lines.push(`## ${title}`, '');
+        for (const item of items) lines.push(`- ${ent(item.observation || '')}${item.action ? ` Next: ${ent(item.action)}` : ''}`);
+        lines.push('');
+      }
+      if (view.nextActions?.length) {
+        lines.push('## Next actions', '');
+        for (const action of view.nextActions) lines.push(`- ${ent(action)}`);
+        lines.push('');
+      }
+      add('debrief.md', lines.join('\n'));
+    }
+    // Every gift version, not only the current one. A taken-down or prohibited version
+    // is named with why it is withheld, never exported.
+    const versions = await sql('SELECT id, n, html, files, taken_down, moderation, summary, created_at FROM versions WHERE project_id = $1 ORDER BY n', [project.id]);
+    for (const version of versions) {
+      const dir = `gift/v${version.n}`;
+      if (version.taken_down || version.moderation === 'prohibited') {
+        add(`${dir}/unavailable.txt`, `Version ${version.n} is ${version.taken_down ? 'taken down' : 'blocked by the safety check'}, so its files are not in this export.\n`);
+        continue;
+      }
       if (version.files) {
         for (const f of await sql('SELECT path, content FROM version_files WHERE version_id = $1 ORDER BY path', [version.id])) {
           const buf = Buffer.from(f.content);
-          if (TEXT_FILE.test(f.path)) add(`gift/${f.path}`, buf.toString('utf8'));
-          else add(`gift/${f.path}`, buf, true);
+          if (TEXT_FILE.test(f.path)) add(`${dir}/${f.path}`, buf.toString('utf8'));
+          else add(`${dir}/${f.path}`, buf, true);
         }
-      } else add('gift/index.html', version.html);
+      } else add(`${dir}/index.html`, version.html);
+      // The current version also at gift/, where earlier exports put it.
+      if (Number(project.current_version) === Number(version.n)) {
+        if (version.files) {
+          for (const f of await sql('SELECT path, content FROM version_files WHERE version_id = $1 ORDER BY path', [version.id])) {
+            const buf = Buffer.from(f.content);
+            if (TEXT_FILE.test(f.path)) add(`gift/${f.path}`, buf.toString('utf8'));
+            else add(`gift/${f.path}`, buf, true);
+          }
+        } else add('gift/index.html', version.html);
+      }
     }
     if (withImports) {
       for (const i of imports) add(`imports/${String(i.n).padStart(2, '0')}-${i.source.replace(/[^A-Za-z0-9._ -]+/g, '_').replace(/\s+/g, '-').slice(0, 40) || 'import'}.txt`, i.text);
     }
     add('CONTINUE_IN_ANOTHER_AI.md', continuePrompt({ files: files.map((f) => f.path) }));
     // The export tells the reader to paste it into another AI, so every text file and every
-    // file path is redacted, not only values found inside the imports themselves. A secret
-    // echoed into the spec, the assessment or the coach notes is hidden here too.
-    return files.map((f) => (f.binary ? f : { ...f, path: redactSecrets(f.path), content: redactSecrets(f.content) }));
+    // file path is redacted, binary paths included, not only values found inside the imports
+    // themselves. A secret echoed into the spec, the assessment or the coach notes is hidden here too.
+    return files.map((f) => (f.binary
+      ? { ...f, path: redactSecrets(f.path) }
+      : { ...f, path: redactSecrets(f.path), content: redactSecrets(f.content) }));
   }
+
 }

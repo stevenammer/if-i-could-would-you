@@ -15,8 +15,7 @@
 // body over the bound is refused, never sliced. Cost figures are never invented here; an
 // entry shows costMicros only when meta carries it (the attribution track writes that field).
 import { randomUUID } from 'node:crypto';
-import { specComplete } from './spec.mjs';
-import { coachState } from './coach.mjs';
+import { coachState, sidebarView } from './coach.mjs';
 import { redactSecrets, redactSecretsDeep } from './privacy.mjs';
 
 export const THREAD_STAGES = Object.freeze(['see', 'spec', 'spend', 'build']);
@@ -28,20 +27,110 @@ const BACKFILL_KEY = 'backfill:v1';
 
 const iso = (v) => (v instanceof Date ? v : new Date(v)).toISOString();
 
-// The stage a project is in, derived from its stored state the way stepOf derives the screen:
-// a version or a send job means Build, a complete spec means Spend, See answers mean Spec.
-// The composer also sends the stage the reader is looking at; this is the default when it
-// doesn't, and what write-through hooks tag entries with.
-export function deriveStage(project, { activeKind = null, lastSendKind = null } = {}) {
+// The stage a project is in. The persisted active_stage (migration 0013) wins when valid:
+// stages advance see -> spec -> spend -> build, earlier stages lock, and nothing moves a
+// project backwards. Legacy rows (null) derive from stored state: a version or a send job
+// means Build, an approval means Spend, and a spec, See answers or a finished coach means
+// Spec. A complete spec alone is NOT Spend any more: the reader advances into Spend, and
+// until they do the plan is still theirs to edit in Spec.
+export function deriveStage(project, { activeKind = null, lastSendKind = null, hasApproval = false } = {}) {
   if (!project) return 'see';
+  if (THREAD_STAGES.includes(project.active_stage)) return project.active_stage;
   if (project.current_version) return 'build';
   if (['build', 'fix', 'agent_build'].includes(activeKind)) return 'build';
   if (['build', 'fix', 'agent_build'].includes(lastSendKind)) return 'build';
-  if (project.spec && specComplete(project.spec)) return 'spend';
+  if (hasApproval) return 'spend';
   const answers = project.see?.answers;
   if ((Array.isArray(answers) && answers.filter((a) => String(a).trim()).length === 3)
     || coachState(project).done || project.spec) return 'spec';
   return 'see';
+}
+
+export const stageStatesFor = (activeStage) => {
+  const at = THREAD_STAGES.indexOf(activeStage);
+  return Object.fromEntries(THREAD_STAGES.map((stage, i) => [stage,
+    i < at ? 'completed' : i === at ? 'active' : 'future']));
+};
+
+// The active stage with the database facts the legacy derivation needs (an approval, a send
+// job). A persisted stage needs no query. Works with the app sql or a transaction's tx.
+export async function resolveActiveStage(sql, project) {
+  if (!project) return 'see';
+  if (THREAD_STAGES.includes(project.active_stage)) return project.active_stage;
+  const approvals = await sql('SELECT 1 FROM approvals WHERE project_id = $1 LIMIT 1', [project.id]);
+  const send = await sql(`SELECT kind FROM jobs WHERE project_id = $1
+    AND kind IN ('build', 'fix', 'agent_build') ORDER BY seq DESC LIMIT 1`, [project.id]);
+  return deriveStage(project, { hasApproval: approvals.length > 0, lastSendKind: send[0]?.kind || null });
+}
+
+// The stage_locked refusal's extra fields, in the existing fail shape ({ error, message,
+// ...extra }): code repeats the error code so clients can read either.
+export const stageLockedExtra = (activeStage) => ({
+  code: 'stage_locked', activeStage, stageStates: stageStatesFor(activeStage),
+});
+
+// ------------------------------------------------------------------ first-response sections
+// Every stage's first AI response carries meta.sections { established, assumptions,
+// openQuestions }: what is settled, what is being assumed, what is still open. The model
+// supplies them when it can (validators bound them); these deterministic builders fill
+// them from the coach sidebar, the assessment and the spec when it doesn't, so the
+// headings are never empty data. The entry body stays prose; the frontend renders the
+// sections, and the export writes them into thread.md.
+
+const sectionList = (v, max = 8) => (Array.isArray(v)
+  ? [...new Set(v.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().slice(0, 300)))].slice(0, max)
+  : []);
+
+// A model reply's sections, bounded, or null when it carried none worth keeping.
+export function validSections(json) {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return null;
+  const sections = {
+    established: sectionList(json.established),
+    assumptions: sectionList(json.assumptions),
+    openQuestions: sectionList(json.openQuestions),
+  };
+  return sections.established.length || sections.assumptions.length || sections.openQuestions.length ? sections : null;
+}
+
+export function firstResponseSections(project, { imports = [], empty = {} } = {}) {
+  const state = coachState(project);
+  const sidebar = sidebarView({ state, assessment: project?.assessment || null, imports, see: project?.see || null });
+  const spec = project?.spec && typeof project.spec === 'object' ? project.spec : {};
+  const established = sectionList([
+    ...sidebar.confirmed.map((c) => `${c.label}: ${c.value}`),
+    ...(spec.title ? [`Plan: ${spec.title}`] : []),
+    ...(Array.isArray(spec.behaviors) ? spec.behaviors.filter((b) => b?.when && b?.then).map((b) => `When ${b.when}, then ${b.then}`) : []),
+  ]);
+  const assumptions = sectionList([
+    ...sidebar.assumptions.filter((a) => a.status === 'open').map((a) => a.text),
+    ...(Array.isArray(project?.spec_meta?.assumptions) ? project.spec_meta.assumptions : []),
+  ]);
+  const openQuestions = sectionList([
+    ...sidebar.unanswered.map((u) => u.question),
+    ...(project?.assessment?.open || []).map((o) => o.question),
+    ...(project?.assessment?.conflicts || []).map((c) => `Two things you brought disagree about ${c.topic}. Which is right?`),
+    ...(Array.isArray(project?.spec_meta?.conflicts)
+      ? project.spec_meta.conflicts.map((c) => `Two things you brought disagree about ${c}. Which is right?`) : []),
+  ]);
+  // Real items always win. A caller whose stage can honestly say "none block this"
+  // (Build) passes its own empty lines; the defaults keep See/Spec/Spend inviting.
+  return {
+    established: established.length ? established : [empty.established || 'We are still shaping the idea together.'],
+    assumptions: assumptions.length ? assumptions : [empty.assumptions || 'The plan above is the current understanding.'],
+    openQuestions: openQuestions.length ? openQuestions : [empty.openQuestions || 'Anything in this plan you would change?'],
+  };
+}
+
+// Fill any empty list of a model-supplied sections object from the deterministic builder,
+// so a first response never renders an empty heading.
+export function completeSections(sections, project, opts = {}) {
+  const fallback = firstResponseSections(project, opts);
+  const given = sections && typeof sections === 'object' ? sections : {};
+  return {
+    established: sectionList(given.established).length ? sectionList(given.established) : fallback.established,
+    assumptions: sectionList(given.assumptions).length ? sectionList(given.assumptions) : fallback.assumptions,
+    openQuestions: sectionList(given.openQuestions).length ? sectionList(given.openQuestions) : fallback.openQuestions,
+  };
 }
 
 // A spec as plain lines, whole: the revision entry's body, so the thread can diff one
@@ -228,7 +317,7 @@ export function queueSectionText(included = []) {
 // against the previous Build plan with lineDiff. The short fallback body exists only for
 // callers that could not render the artifact (over bound); it still names every queued
 // comment applied or deferred, verbatim, with why.
-export function buildPlanEntry({ projectId, jobId, tier, operation, specRev, included = [], deferred = [], at, planText = null, proposalEntryId = null }) {
+export function buildPlanEntry({ projectId, jobId, tier, operation, specRev, included = [], deferred = [], at, planText = null, proposalEntryId = null, sections = null }) {
   let body = typeof planText === 'string' && planText.trim() ? planText : null;
   if (!body) {
     const lines = [`Build plan: ${tier === 'best' ? 'Best' : 'Fast'} ${operation} from plan revision ${specRev}.`];
@@ -246,7 +335,8 @@ export function buildPlanEntry({ projectId, jobId, tier, operation, specRev, inc
     projectId, stage: 'build', kind: 'revision', author: 'ai', jobId, at,
     body, specRev: Number(specRev), dedupeKey: `job:${jobId}:plan`,
     meta: { buildPlan: true, jobKind: operation, tier, queuedApplied: included.map((c) => c.id),
-      queuedDeferred: deferred.map((c) => c.id), ...(proposalEntryId ? { proposalEntryId } : {}) },
+      queuedDeferred: deferred.map((c) => c.id), ...(proposalEntryId ? { proposalEntryId } : {}),
+      ...(sections ? { sections, firstResponse: true } : {}) },
   };
 }
 
@@ -288,6 +378,62 @@ export async function listEntries(sql, projectId, { afterSeq = 0, limit = 100, a
   return { entries, hasMore };
 }
 
+// Every visible entry, for the export: paged through listEntries so queued status and
+// redaction match what the thread shows.
+export async function allEntries(sql, projectId) {
+  const out = [];
+  let afterSeq = 0;
+  for (;;) {
+    const { entries, hasMore } = await listEntries(sql, projectId, { afterSeq, limit: 200 });
+    out.push(...entries);
+    if (!hasMore || !entries.length) return out;
+    afterSeq = entries[entries.length - 1].seq;
+  }
+}
+
+// thread.md for the export: every entry in order, with its sections, proposal summary and
+// queue status written out (the screen renders sections from meta; the file must carry
+// them as text). Bodies are already redacted by threadEntryView; the export redacts again.
+export function threadMarkdown(entries = []) {
+  // Entry text is data (reader words, model words, import labels): angle brackets and
+  // ampersands are entity-escaped line by line, so no exported file carries a raw tag
+  // into a Markdown viewer, while the text itself stays whole and readable.
+  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lines = ['# Thread', ''];
+  if (!entries.length) lines.push('No thread entries yet.', '');
+  for (const e of entries) {
+    lines.push(`## #${e.seq} ${e.stage} ${e.kind} (${e.author}) ${e.createdAt}`, '', esc(e.body), '');
+    // The per-reply cost the screen shows rides the export too (metrics are part of Export
+    // all, not only the budget.json totals). No cost recorded, no line: never a fake $0.
+    if (Number.isFinite(e.costMicros)) {
+      const micros = Math.max(0, Number(e.costMicros));
+      const dollars = micros > 0 && micros < 10_000 ? (micros / 1_000_000).toFixed(4) : (micros / 1_000_000).toFixed(2);
+      lines.push(`Reply cost: $${dollars}`, '');
+    }
+    const sections = e.meta?.sections;
+    if (sections && typeof sections === 'object') {
+      for (const [key, title] of [['established', 'Established'], ['assumptions', 'Assumptions'], ['openQuestions', 'Open questions']]) {
+        const items = sectionList(sections[key], 12);
+        if (!items.length) continue;
+        lines.push(`### ${title}`, '');
+        for (const item of items) lines.push(`- ${esc(item)}`);
+        lines.push('');
+      }
+    }
+    if (e.meta?.proposedPlan) {
+      const s = e.meta.proposalSummary;
+      lines.push('Proposed plan revision (applies only on explicit authorization).', '');
+      if (s?.what) lines.push(`- What would change: ${esc(s.what)}`);
+      if (s?.why) lines.push(`- Why: ${esc(s.why)}`);
+      if (s?.what || s?.why) lines.push('');
+    }
+    if (e.meta?.queued || e.queued) {
+      lines.push(`Queued comment: ${e.queueStatus || 'queued'}${e.queueReason ? `. ${esc(e.queueReason)}` : ''}`, '');
+    }
+  }
+  return lines.join('\n');
+}
+
 // ------------------------------------------------------------------ lazy backfill
 // Project stored state into thread entries, once. Candidates carry the same dedupe keys the
 // write-through hooks use, so an event already appended live is skipped, and a second backfill
@@ -313,15 +459,27 @@ function backfillCandidates(project, { imports, revisions, approvals, jobs }) {
     add(project.assessment.at, 2, {
       stage: 'see', kind: 'system', author: 'ai', dedupeKey: `assessment:${iso(project.assessment.at)}`,
       body: 'Read what you brought and checked it against your idea.',
-      meta: { importIds: project.assessment.importIds || [] },
+      // The same disclosure the live assessment entry carries: sections from the
+      // stored assessment, and its settled cost when attribution recorded one.
+      meta: { importIds: project.assessment.importIds || [], sections: completeSections(null, project),
+        ...(Number.isFinite(project.assessment.costMicros) ? { costMicros: Number(project.assessment.costMicros) } : {}) },
     });
   }
   const coach = coachState(project);
+  let seeFirstAi = true;
   coach.messages.forEach((m, i) => {
+    const ai = m.role !== 'user';
     add(null, 3 + i / 1000, {
       stage: 'see', kind: i === 0 && m.role === 'user' ? 'post' : 'comment',
       author: m.role === 'user' ? 'you' : 'ai', body: m.content, dedupeKey: `coach:see:${i}`,
+      // Reply costs were stored on the message; the first AI reply also gets the
+      // structured sections, completed from stored state like the live path.
+      ...(ai ? { meta: {
+        ...(Number.isFinite(m.costMicros) ? { costMicros: Number(m.costMicros) } : {}),
+        ...(seeFirstAi ? { sections: completeSections(null, project), firstResponse: true } : {}),
+      } } : {}),
     });
+    if (ai) seeFirstAi = false;
   });
   if (coach.done) {
     add(null, 4, {
@@ -330,13 +488,23 @@ function backfillCandidates(project, { imports, revisions, approvals, jobs }) {
     });
   }
   const specCoach = Array.isArray(project.coach) ? project.coach : [];
+  let specFirstAi = true;
   specCoach.forEach((m, i) => {
     if (!m || typeof m.text !== 'string') return;
+    const ai = m.role === 'coach';
+    // Stored sections and reply cost ride along verbatim; the first AI reply's
+    // sections are completed so all three headings render even for legacy turns
+    // recorded before the model returned them.
+    const sections = ai ? (specFirstAi ? completeSections(m.sections, project) : validSections(m.sections)) : null;
     add(m.at || null, 5 + i / 1000, {
-      stage: 'spec', kind: 'comment', author: m.role === 'coach' ? 'ai' : 'you',
+      stage: 'spec', kind: 'comment', author: ai ? 'ai' : 'you',
       body: coachCommentBody(m), dedupeKey: `coach:spec:${i}`,
-      meta: m.phase ? { phase: m.phase } : {},
+      meta: { ...(m.phase ? { phase: m.phase } : {}),
+        ...(sections ? { sections } : {}),
+        ...(ai && specFirstAi ? { firstResponse: true } : {}),
+        ...(ai && Number.isFinite(m.costMicros) ? { costMicros: Number(m.costMicros) } : {}) },
     });
+    if (ai) specFirstAi = false;
   });
   for (const rev of revisions) {
     add(rev.created_at, 6, {

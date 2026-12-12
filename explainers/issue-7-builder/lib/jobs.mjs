@@ -25,7 +25,7 @@ import { redactSecrets, redactSecretsDeep } from './privacy.mjs';
 import { questCoachRequest, questExtractRequest } from './prompts.mjs';
 import { validQuestCoachReply, validQuestExtract } from './stages.mjs';
 import { coachState, applyTurn, applyExtract, areaLabel } from './coach.mjs';
-import { appendEntry, appendEntrySafe, ensureBackfill, specRevisionEntry, queueSectionText, queueResolutionEntry, coachCommentBody } from './thread.mjs';
+import { appendEntry, appendEntrySafe, ensureBackfill, specRevisionEntry, queueSectionText, queueResolutionEntry, coachCommentBody, validSections, completeSections } from './thread.mjs';
 import { renderBuildPlan, BUILD_PLAN_MAX } from './buildplan.mjs';
 import { queuedComments } from './thread.mjs';
 import { screenText } from './privacy.mjs';
@@ -567,8 +567,18 @@ function validCoachReply(json) {
     questions: Array.isArray(json.questions) ? json.questions.filter((q) => typeof q === 'string').slice(0, 4).map((q) => q.slice(0, 300)) : [],
     takes: Array.isArray(json.takes) ? json.takes.filter((t) => t && typeof t.name === 'string').slice(0, 3).map((t) => ({ name: t.name.slice(0, 120), summary: String(t.summary || '').slice(0, 400) })) : [],
   };
+  const sections = validSections(json);
+  if (sections) reply.sections = sections;
   if (json.phase === 'spec_ready' && json.spec_draft) reply.spec_draft = normalizeSpec(json.spec_draft);
   return reply;
+}
+
+// Whether this reply will be the stage's first AI thread entry (the one whose sections
+// are completed deterministically when the model omits them).
+async function isFirstAiEntry(tx, projectId, stage) {
+  const rows = await tx(`SELECT 1 FROM thread_entries WHERE project_id = $1 AND stage = $2 AND author = 'ai'
+    AND kind IN ('comment', 'post') AND COALESCE(meta->>'hidden', '') <> 'true' LIMIT 1`, [projectId, stage]);
+  return rows.length === 0;
 }
 
 async function runSpecTurn(ctx, job) {
@@ -597,12 +607,14 @@ async function runSpecTurn(ctx, job) {
     // rev reused over the reader's edit.
     const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0] || project;
     await ensureBackfill(tx, fresh);
+    const sections = await isFirstAiEntry(tx, job.project_id, 'spec')
+      ? completeSections(reply.sections, fresh) : reply.sections;
     await tx(`UPDATE projects SET coach = coach || $2::jsonb, updated_at = $3::timestamptz WHERE id = $1`,
-      [job.project_id, JSON.stringify([{ role: 'coach', text: reply.coach_message, phase: reply.phase, questions: reply.questions, takes: reply.takes, at: now, ...cost }]), now]);
+      [job.project_id, JSON.stringify([{ role: 'coach', text: reply.coach_message, phase: reply.phase, questions: reply.questions, takes: reply.takes, ...(sections ? { sections } : {}), at: now, ...cost }]), now]);
     await appendEntry(tx, {
       projectId: job.project_id, stage: 'spec', kind: 'comment', author: 'ai', body: coachCommentBody({ text: reply.coach_message, questions: reply.questions, takes: reply.takes }),
       jobId: job.id, at: now, dedupeKey: `coach:spec:${Array.isArray(fresh.coach) ? fresh.coach.length : 0}`,
-      meta: { phase: reply.phase, ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
+      meta: { phase: reply.phase, ...(sections ? { sections } : {}), ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
     });
     // An approved spec is not rewritten by a coach draft either; the coach message above
     // still lands, and the reader's own save is what changes an approved plan.
@@ -704,7 +716,7 @@ async function runDiscuss(ctx, job) {
     await appendEntry(tx, {
       projectId: job.project_id, stage, kind: 'comment', author: 'ai', body: reply,
       jobId: job.id, at: now, dedupeKey: `discuss:${job.id}:reply`,
-      meta: { discussion: true, intent, ...(input.entryId ? { inReplyTo: input.entryId } : {}),
+      meta: { discussion: true, intent, ...(validSections(json) ? { sections: validSections(json) } : {}), ...(input.entryId ? { inReplyTo: input.entryId } : {}),
         ...(intent !== 'change' && input.entryId ? { queueResolution: 'discussed', entryIds: [input.entryId] } : {}),
         ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
     });
@@ -920,10 +932,13 @@ async function runQuestCoach(ctx, job) {
       projectId: job.project_id, stage: 'see', kind: at === 0 ? 'post' : 'comment', author: 'you',
       body: message, jobId: job.id, at: now, dedupeKey: `coach:see:${at}`,
     });
+    const replySections = validSections({ established: reply.established, assumptions: reply.assumptions, openQuestions: reply.openQuestions });
+    const sections = await isFirstAiEntry(tx, job.project_id, 'see')
+      ? completeSections(replySections, { ...fresh, quest_coach: next }) : replySections;
     await appendEntry(tx, {
       projectId: job.project_id, stage: 'see', kind: 'comment', author: 'ai',
       body: reply.reply, jobId: job.id, at: now, dedupeKey: `coach:see:${at + 1}`,
-      meta: { ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
+      meta: { ...(sections ? { sections } : {}), ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
     });
   });
   await finishJob(ctx, job, 'done', { result: { reply: reply.reply, ready: reply.ready, ...cost } });
@@ -951,6 +966,7 @@ async function runQuestExtract(ctx, job) {
   if (missing.length) throw new JobStop('failed', 'coach_incomplete', `The coach still needs to hear about ${missing.join(' and ')}. Keep talking, then try again.`);
   await guard(ctx, job);
   const now = ctx.clock.now().toISOString();
+  const cost = await jobCost(ctx, job);
   await ctx.sql.transaction(async (tx) => {
     const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0];
     await ensureBackfill(tx, fresh || project);
@@ -972,9 +988,10 @@ async function runQuestExtract(ctx, job) {
     await appendEntry(tx, {
       projectId: job.project_id, stage: 'see', kind: 'system', author: 'system', jobId: job.id, at: now,
       body: 'The conversation became your See answers. On to the plan.', dedupeKey: 'see:extract',
+      meta: { ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
     });
   });
-  await finishJob(ctx, job, 'done', { result: { answers: [extract.occurrence, extract.problem, extract.better], assumptions: extract.assumptions, ...(await jobCost(ctx, job)) } });
+  await finishJob(ctx, job, 'done', { result: { answers: [extract.occurrence, extract.problem, extract.better], assumptions: extract.assumptions, ...cost } });
 }
 
 // The See helper: one model call that rewrites deriveQuest's memo in plain words. Its output is a labeled draft.
@@ -1087,10 +1104,19 @@ async function runImportAssess(ctx, job) {
       await recordSpecRevision(tx, { id: ctx.uuid(), projectId: job.project_id, rev, spec: specWrite.spec, source: specWrite.source, at });
       await appendEntry(tx, specRevisionEntry({ projectId: job.project_id, rev, spec: specWrite.spec, source: specWrite.source, at }));
     }
+    // Attach-first, this assessment IS the See first response: it carries the same
+    // structured sections (established / assumptions / open questions, from the
+    // assessment just stored) and its settled reply cost as a coach first reply.
+    const firstAi = await isFirstAiEntry(tx, job.project_id, 'see');
     await appendEntry(tx, {
       projectId: job.project_id, stage: 'see', kind: 'system', author: 'ai', jobId: job.id, at,
       body: 'Read what you brought and checked it against your idea.',
-      dedupeKey: `assessment:${at}`, meta: { importIds: stored.importIds },
+      dedupeKey: `assessment:${at}`,
+      meta: { importIds: stored.importIds,
+        sections: completeSections(null, { ...project, assessment: stored,
+          spec: specWrite?.spec ?? project.spec, spec_meta: specWrite?.meta ?? project.spec_meta }),
+        ...(firstAi ? { firstResponse: true } : {}),
+        ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
     });
   });
   await finishJob(ctx, job, 'done', { result: { ...assessment, ...cost } });

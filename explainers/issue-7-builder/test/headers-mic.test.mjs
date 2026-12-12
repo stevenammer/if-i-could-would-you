@@ -41,8 +41,7 @@ test('static header rules agree per route, so file precedence cannot matter', ()
 test('Talk degrades honestly: hidden without recognition, named failure with it', () => {
   const app = read('../public/app.mjs');
   const html = read('../public/index.html');
-  assert.match(html, /id="thread-mic" hidden/, 'composer Talk ships hidden');
-  assert.match(html, /id="quest-coach-mic" hidden/, 'coach Talk ships hidden');
+  assert.match(html, /id="thread-mic"[^>]*hidden/, 'composer Talk ships hidden');
   assert.match(app, /if \(!SR \|\| !button \|\| !input\) return;/, 'no recognition, no button: typing is the path');
   assert.match(app, /Mic blocked\. Type instead\./, 'a blocked microphone says so');
   assert.match(app, /Didn't hear that\. Tap to try again\./);

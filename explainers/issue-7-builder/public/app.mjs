@@ -1,16 +1,13 @@
 // The builder page. Every piece of model text (coach replies, titles, the spec, errors) is set with textContent.
 // Gift HTML never comes here: the preview iframe loads it by URL from the separate gift site.
 import { screenText } from './lib/privacy.mjs';
-import { STARTERS } from './starters.mjs';
-import { exportText } from './export.mjs';
 import { renderThread, sendLabel, advanceLabel, composerPlaceholder, lineDiff } from './thread.mjs';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
-const STEPS = ['start', 'see', 'spec', 'approve', 'send', 'try', 'give'];
 const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
-const state = { config: null, project: null, projectId: null, step: 'start', seeIndex: 0, approval: null, polling: null, fixApproval: null, lastStatus: null };
+const state = { config: null, project: null, projectId: null, step: 'start', approval: null, polling: null, fixApproval: null, lastStatus: null, activeStage: null, viewStage: null, stageStates: null };
 
 // ------------------------------------------------------------------ small helpers
 
@@ -30,7 +27,7 @@ function announce(text) { const live = $('#live'); live.textContent = ''; setTim
 // overflow warning routes a long paste to the bring-it-in paste box, which takes a whole long document (a 23 KB
 // paste fits whole there) instead of this box's character cap, and a button opens that box. Nothing typed or
 // pasted here is ever cut off without the counter and, on overflow, this warning saying so.
-const IMPORT_ROUTE = 'For something longer, use "Already worked on this somewhere? Bring it in" and its Paste it box instead: that one takes a whole long document (a 23 KB paste fits whole), not just this box\'s limit.';
+const IMPORT_ROUTE = 'Paste something longer than this box and it comes in whole as an attachment instead of being cut off.';
 function limitNote(field) {
   let note = field.parentElement.querySelector(`.limit-note[data-for="${field.id}"]`);
   if (!note) {
@@ -58,37 +55,16 @@ function updateLimitNote(field, { cut = false } = {}) {
       : used >= max
         ? `${used.toLocaleString()} of ${max.toLocaleString()} characters. That is the limit; anything more won't fit in this box. ${IMPORT_ROUTE}`
         : `${used.toLocaleString()} of ${max.toLocaleString()} characters.`;
-  if ((cut || used >= max) && !note.querySelector('button')) {
-    const open = document.createElement('button');
-    open.type = 'button'; open.className = 'link'; open.textContent = 'Open the bring-it-in paste box';
-    open.addEventListener('click', openImportPaste);
-    note.append(' ', open);
-  }
-}
-function openImportPaste() {
-  // The imports box lives in the demoted details on See it! and Spec it!; from anywhere
-  // else, go to Spec it! first. Typed text stays put.
-  if (!['see', 'spec'].includes(state.step)) go('spec');
-  const more = $(`[data-step="${state.step}"] .under-hood`);
-  if (more) more.open = true;
-  $('#import-paste-box').open = true;
-  $('#import-text').focus();
-  $('#import-text').scrollIntoView({ block: 'center' });
 }
 for (const field of $$('textarea[maxlength]:not([readonly])')) {
   updateLimitNote(field);
   field.addEventListener('input', () => updateLimitNote(field));
   field.addEventListener('paste', (event) => {
     const text = event.clipboardData?.getData('text') || '';
+    if (field.id === 'thread-input' && text.length > 2000) return; // imports whole as an attachment
     const room = Number(field.maxLength) - (field.value.length - ((field.selectionEnd ?? field.value.length) - (field.selectionStart ?? field.value.length)));
     if (text.length > room) setTimeout(() => updateLimitNote(field, { cut: true }), 0);
   });
-}
-function term(line) {
-  const log = $('#term-log');
-  log.textContent += `${line}\n`;
-  const lines = log.textContent.split('\n');
-  if (lines.length > 60) log.textContent = lines.slice(-60).join('\n');
 }
 
 const STEP_WORDS = { start: 'Start', see: 'See it!', spec: 'Spec it!', approve: 'Spend it!', send: 'Spend it!', try: 'Build it!', give: 'Build it!' };
@@ -96,52 +72,47 @@ const STEP_WORDS = { start: 'Start', see: 'See it!', spec: 'Spec it!', approve: 
 // selector for the tier always means the one the reader can see.
 // Where the reader was, kept in this browser: a plan that's complete moves the server's step on to Approve, but a
 // refresh before the reader chose to go on should still land on Spec.
-const LAST_STEP_KEY = 'i7_last_step';
-function lastStepOf(id) {
-  try { const d = JSON.parse(localStorage.getItem(LAST_STEP_KEY) || 'null'); return d && d.projectId === id ? d.step : null; } catch { return null; }
-}
 function go(step, { focus = true } = {}) {
   document.documentElement.removeAttribute('data-booting');
-  // Spend it! is one living post. The old Approve screen is gone: its permission words
-  // live in the post, and pressing Send it there is the authorization.
   if (step === 'approve') step = 'send';
+  if (step === 'give') step = 'try'; // sharing lives in the Build post now
   state.step = step;
-  if (state.projectId && ['see', 'spec', 'send'].includes(step)) { try { localStorage.setItem(LAST_STEP_KEY, JSON.stringify({ projectId: state.projectId, step: step === 'send' ? 'approve' : step })); } catch {} }
+  if (step !== 'start') {
+    // Moving to a stage screen means it is the active stage; GET /thread then
+    // confirms (or corrects) activeStage/stageStates from the server.
+    state.activeStage = stageOf(step);
+    state.viewStage = state.activeStage;
+    state.lockedView = false;
+    state.stageStates = deriveStageStates(state.activeStage);
+  }
   for (const section of $$('[data-step]')) section.hidden = section.dataset.step !== step;
-  // The contract's iframe[data-gift] hook names the one gift on screen: the For Alex sample on Start, the preview after.
   $('#sample-frame').toggleAttribute('data-gift', step === 'start');
   $('#preview-frame').toggleAttribute('data-gift', step !== 'start');
   if (state.projectId) history.replaceState(null, '', `#project=${state.projectId}`);
   announce(STEP_WORDS[step] || step);
   if (focus) { const heading = state.projectId && step !== 'start' ? $('#living-title') : $(`[data-step="${step}"] [tabindex="-1"]`); heading?.focus(); }
-  // Export stays reachable from See on, collapsed under the conversation. The import
-  // area lives in the demoted details on See and Spec; Attach is the primary path.
-  $('#export-details').hidden = step === 'start' || !state.projectId;
-  const slot = $(`[data-step="${step}"] .imports-slot`);
-  if (slot && !slot.contains($('[data-imports]'))) slot.appendChild($('[data-imports]'));
-  if (slot && state.projectId) renderImports();
-  if (step === 'see') { renderSee(); renderSeeStage(); }
   if (step !== 'spec') $('#spec-restored').hidden = true;
-  if (step === 'spec') { renderSpec(); renderSpecStage(); }
+  if (step === 'see') renderSeeStage();
+  if (step === 'spec') renderSpecStage();
   if (step === 'send') renderSend();
-  if (step === 'try') renderTry();
-  if (step === 'give') renderGive();
+  if (step === 'try') { renderTry(); renderGive(); }
+  renderHeader();
   renderStepper();
-  placePrimary(step);
+  placePrimary();
   renderThreadBox();
   renderLivingPost();
-  if (state.projectId && step !== 'start') loadThread().catch(() => null);
+  renderThreadList();
+  if (state.projectId && step !== 'start') { loadThread().catch(() => null); renderImports().catch(() => null); }
   restoreStageDraft(step);
   renderDebrief();
 }
 
 // ------------------------------------------------------------------ four stages: See it! / Spec it! / Spend it! / Build it!
-// The stepper pattern is adapted from See it. Spec it. Send it. demo/lib/ui.js stages/renderStages (lines 30-48),
-// commit 74a2649, Apache-2.0 (see VENDORED.md): a list of stages with done/now/todo state and aria-current on the
-// current one. Changes: four stages over this builder's existing screens (Spend it! is Approve+Send, Build it! is
-// Try+Give), stages are buttons that navigate without discarding typed context, and done is read from the real
-// project state. The .next box follows SSS app/pages.js + public/app.css .next: one sentence naming the next
-// action, with one primary button that takes the reader to that action.
+// One living post and one stage-specific conversation per stage. The server names
+// the active stage (GET /thread: activeStage + stageStates); completed stages are
+// locked, read-only history the reader can view, the active stage holds the one
+// composer, and future stages cannot be entered early. Viewing a completed stage
+// never changes where the work happens.
 const STAGES = [
   { key: 'see', label: 'See it!', steps: ['see'] },
   { key: 'spec', label: 'Spec it!', steps: ['spec'] },
@@ -149,69 +120,123 @@ const STAGES = [
   { key: 'build', label: 'Build it!', steps: ['try', 'give'] },
 ];
 const stageOf = (step) => STAGES.find((stage) => stage.steps.includes(step))?.key || null;
-function stageDone(key) {
-  const p = state.project;
-  if (!p) return false;
-  if (key === 'see') return Boolean(p.specComplete || p.spec?.title || (p.see?.answers || []).some(Boolean) || state.coach?.done);
-  if (key === 'spec') return Boolean(p.specComplete);
-  if (key === 'spend') return Boolean(p.currentVersion);
-  if (key === 'build') return Boolean(p.share);
-  return false;
+const stageIndex = (key) => STAGES.findIndex((stage) => stage.key === key);
+const stageLabel = (key) => STAGES.find((stage) => stage.key === key)?.label || key;
+const stepForStage = (key) => ({ see: 'see', spec: 'spec', spend: 'send', build: 'try' })[key] || 'see';
+function deriveStageStates(active) {
+  const at = stageIndex(active);
+  return Object.fromEntries(STAGES.map((stage, i) => [stage.key, i < at ? 'completed' : i === at ? 'active' : 'future']));
 }
-function stageReachable(key) {
-  if (!state.projectId) return false;
-  if (key === 'see' || key === 'spec') return true;
-  if (key === 'spend') return Boolean(state.project?.specComplete || state.project?.currentVersion || ['approve', 'send', 'try', 'give'].includes(state.step));
-  if (key === 'build') return Boolean(state.project?.currentVersion || state.project?.job);
-  return false;
+const activeStage = () => state.activeStage || stageOf(state.step) || 'see';
+const viewStage = () => state.viewStage || activeStage();
+const stageStateOf = (key) => state.stageStates?.[key] || deriveStageStates(activeStage())[key];
+const isLockedView = () => viewStage() !== activeStage();
+// The server is the authority on which stage is active. If the reader is looking
+// at locked history, keep them there; otherwise the view follows the active stage.
+function syncStageData(data) {
+  const next = data?.activeStage || null;
+  if (!next || stageIndex(next) < 0) return;
+  const wasLocked = state.lockedView && viewStage() !== next;
+  state.activeStage = next;
+  state.stageStates = data.stageStates && typeof data.stageStates === 'object'
+    ? { ...deriveStageStates(next), ...data.stageStates } : deriveStageStates(next);
+  if (!wasLocked) {
+    state.viewStage = next;
+    state.lockedView = false;
+    state.step = stepForStage(next);
+    for (const section of $$('[data-step]')) section.hidden = true;
+    if (next === 'spend') renderSend();
+    if (next === 'build') { renderTry(); renderGive(); }
+  } else {
+    state.lockedView = true;
+  }
+}
+function renderHeader() {
+  const name = $('#project-name');
+  const exportAll = $('#export-all');
+  const has = Boolean(state.projectId) && state.step !== 'start';
+  name.hidden = !has;
+  exportAll.hidden = !has;
+  if (has) name.textContent = state.project?.spec?.title || 'New present';
 }
 function renderStepper() {
   const nav = $('#stage-stepper');
-  const current = stageOf(state.step);
-  nav.hidden = !state.projectId || !current;
+  nav.hidden = !state.projectId || state.step === 'start';
   if (nav.hidden) return;
   const list = $('#stage-list');
   list.textContent = '';
-  for (const [index, stage] of STAGES.entries()) {
+  for (const stage of STAGES) {
     const li = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'stage';
-    const done = stageDone(stage.key) && stage.key !== current;
-    button.dataset.state = stage.key === current ? 'now' : done ? 'done' : 'todo';
-    if (stage.key === current) button.setAttribute('aria-current', 'step');
-    button.disabled = !stageReachable(stage.key);
-    button.textContent = `${done ? '\u2713 ' : `${index + 1}. `}${stage.label}`;
-    button.addEventListener('click', () => goToStage(stage.key));
+    const st = stageStateOf(stage.key);
+    const viewing = stage.key === viewStage();
+    button.dataset.state = st === 'completed' ? 'done' : st === 'active' ? 'now' : 'todo';
+    button.dataset.viewing = viewing ? 'true' : 'false';
+    if (viewing) button.setAttribute('aria-current', 'step');
+    button.disabled = st === 'future';
+    const mark = st === 'completed' ? '\u{1F512}' : st === 'active' ? '\u25C9' : '\u25CB';
+    const stateWord = st === 'completed' ? 'Locked' : st === 'active' ? 'Active' : 'Not yet';
+    button.setAttribute('aria-label', `${stage.label} ${stateWord}${viewing ? ', viewing' : ''}`);
+    const icon = document.createElement('span');
+    icon.className = 'stage-mark';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = mark;
+    const label = document.createElement('span');
+    label.textContent = stage.label;
+    button.append(icon, label);
+    button.addEventListener('click', () => setView(stage.key));
     li.appendChild(button);
     list.appendChild(li);
   }
 }
-// Typed-but-unsent context, kept per screen so stage navigation never discards it. Only the screen being left is
-// captured, so a freshly seeded plan is never overwritten by a stale empty form.
+// Typed-but-unsent context survives looking at locked history: the composer keeps
+// its words in the DOM, and the spend budget / spec form are captured here.
 const stageDrafts = {};
 function captureStageDraft() {
-  const grab = (ids) => Object.fromEntries(ids.map((id) => [id, $(`#${id}`)?.value ?? '']));
-  if (state.step === 'see') stageDrafts.see = grab(['q0', 'q1', 'q2', 'quest-coach-input']);
-  if (state.step === 'spec') stageDrafts.spec = { fields: grab(['coach-input', 'correction-input', 'feedback-source', 'feedback-text']), spec: $$('#behaviors li').length ? readSpecForm() : null };
-  if (state.step === 'send') stageDrafts.send = grab(['spend-budget']);
-  if (state.step === 'try') stageDrafts.try = grab(['fix-tapped', 'fix-expected', 'fix-got']);
+  if (state.step === 'spec') stageDrafts.spec = { spec: $$('#behaviors li').length ? readSpecForm() : null };
+  if (state.step === 'send') stageDrafts.send = { 'spend-budget': $('#spend-budget')?.value ?? '' };
 }
 function restoreStageDraft(step) {
   const draft = stageDrafts[step];
   if (!draft) return;
-  const fields = draft.fields || draft;
-  for (const [id, value] of Object.entries(fields)) { const el = $(`#${id}`); if (el && value) { el.value = value; if (el.maxLength > 0) updateLimitNote(el); } }
+  if (step === 'send' && draft['spend-budget']) $('#spend-budget').value = draft['spend-budget'];
   if (step === 'spec' && draft.spec && JSON.stringify(draft.spec) !== JSON.stringify(state.project?.spec || null)) { fillSpecForm(draft.spec); keepSpecDraft({ spec: draft.spec }); }
 }
-function goToStage(key) {
-  if (key === stageOf(state.step)) return;
+// Look at a stage: completed stages read-only, the active stage to work in.
+// Future stages are unreachable.
+function setView(key, { focus = true } = {}) {
+  if (stageStateOf(key) === 'future') return;
   captureStageDraft();
-  if (key === 'see') return go('see');
-  if (key === 'spec') return go('spec');
-  if (key === 'spend') return showSendPage();
-  if (key === 'build') return state.project?.currentVersion ? go('try') : go('send');
+  state.viewStage = key;
+  state.lockedView = key !== activeStage();
+  if (!state.lockedView) {
+    state.step = stepForStage(key);
+    if (key === 'send' || key === 'spend') renderSend();
+    if (key === 'build') { renderTry(); renderGive(); }
+  }
+  announce(state.lockedView ? `${stageLabel(key)} completed stage, read-only` : stageLabel(key));
+  renderHeader();
+  renderStepper();
+  placePrimary();
+  renderThreadBox();
+  renderLivingPost();
+  renderThreadList();
+  renderResearch();
+  renderDebrief();
+  if (focus) $('#living-title')?.focus();
 }
+function returnToActive() { setView(activeStage()); }
+$('#locked-return').addEventListener('click', returnToActive);
+$('#locked-continue').addEventListener('click', returnToActive);
+$('#export-all').addEventListener('click', async () => {
+  if (!state.projectId) return;
+  try {
+    await download(`/api/projects/${state.projectId}/export?format=zip&include=imports`, 'my-project.zip');
+    announce("Exported everything, including what you attached. That didn't count against your budget.");
+  } catch (error) { showError($('#thread-error'), error); }
+});
 // ------------------------------------------------------------------ the living post + one composer
 // Each stage opens as one living post with the conversation underneath it and the same
 // composer throughout. The old stage screens are collapsed under the hood; their handlers
@@ -238,7 +263,9 @@ function renderComposerSummary() {
 // that applies it, and the server refuses an already-applied or stale proposal.
 function threadRenderOpts() {
   return { money, lastSeenSeq: threadLastSeen, selectedProposalId: state.applyProposalEntryId || null,
-    onProposal: (id) => { state.applyProposalEntryId = id; loadThread().catch(() => null); } };
+    // Locked history is read-only: no proposal can be selected from a completed stage.
+    readOnly: isLockedView(),
+    onProposal: (id) => { if (isLockedView()) return; state.applyProposalEntryId = id; loadThread().catch(() => null); } };
 }
 let threadLastSeen = 0;
 // One id per composer draft, reused if the send is retried after a network error so a queued
@@ -248,31 +275,50 @@ function renderThreadBox() {
   const box = $('#thread-box');
   box.hidden = !state.projectId || state.step === 'start';
   if (box.hidden) return;
-  const stage = stageOf(state.step) || 'see';
-  const entries = state.thread?.entries || [];
-  $('#thread-send').textContent = sendLabel(stage, { hasEntries: entries.length > 0 });
-  const advance = advanceLabel(stage, { share: Boolean(state.project?.share) });
+  const active = activeStage();
+  const locked = isLockedView();
+  $('#locked-banner').hidden = !locked;
+  $('#stage-state-line').textContent = locked ? '' : `ACTIVE STAGE \u00B7 ${stageLabel(active)}`;
+  $('#stage-state-line').hidden = locked;
+  if (locked) {
+    $('#locked-return').textContent = `Return to ${stageLabel(active)}`;
+    $('#locked-text').textContent = `\u{1F512} This stage is locked. Continue the conversation in ${stageLabel(active)}.`;
+    $('#locked-continue').textContent = `Continue in ${stageLabel(active)}`;
+  }
+  $('#thread-composer').hidden = locked;
+  $('#locked-section').hidden = !locked;
+  $('#thread-send').textContent = sendLabel();
+  const advance = advanceLabel(active);
   $('#thread-advance').textContent = advance;
-  $('#thread-advance').hidden = !advance || state.step === 'give';
-  $('#thread-input').placeholder = composerPlaceholder(stage);
-  const replyCost = state.thread?.replyCosts?.[stage];
+  $('#thread-advance').hidden = !advance;
+  $('#thread-input').placeholder = composerPlaceholder();
+  const replyCost = state.thread?.replyCosts?.[active];
   $('#thread-reply-cost').textContent = replyCost
     ? `One AI reply: usually about ${money(replyCost.typicalMicros)} of your budget (estimate from ${replyCost.basis}, not a charge); one try never costs more than ${money(replyCost.maxMicros)}. The exact cost shows on the reply.`
     : '';
-  $('#thread-label').textContent = stage === 'see'
-    ? (entries.length ? 'Your reply' : 'What would you like to make?')
-    : stage === 'spec' ? 'Comment on the plan'
-      : stage === 'spend' ? 'Ask before you spend' : 'Discuss the build';
-  // Coach marks point at the primary controls of the stage on screen, nowhere else.
-  const mark = (el, id, on) => { if (!el) return; if (on) el.dataset.coach = id; else if (el.dataset.coach === id) delete el.dataset.coach; };
-  mark($('#thread-input'), 'see-idea', stage === 'see');
-  mark($('#thread-attach'), 'see-context', stage === 'see');
-  mark($('#living-post'), 'spec-review', stage === 'spec');
+  // Attachments lock once Spend starts (the server refuses them there), so the
+  // button says so instead of dead-ending.
+  const attach = $('#thread-attach');
+  attach.disabled = !['see', 'spec'].includes(active);
+  attach.title = attach.disabled ? 'Attachments are locked once you move to Spend' : 'Attach';
+  $('#thread-label').textContent = active === 'see' ? 'What would you like to make?'
+    : active === 'spec' ? 'Comment on the specification'
+      : active === 'spend' ? 'Ask before you spend' : 'Discuss the build';
+}
+// Only the viewed stage's conversation: locked history stays in its own stage.
+function renderThreadList() {
+  const list = $('#thread-list');
+  if (!list) return;
+  const entries = (state.thread?.entries || []).filter((e) => e.stage === viewStage());
+  renderThread(document, list, entries, threadRenderOpts());
 }
 async function loadThread() {
   if (!state.projectId) return;
   const data = await api('GET', `/api/projects/${state.projectId}/thread`);
   state.thread = data;
+  syncStageData(data);
+  renderHeader();
+  renderStepper();
   renderThreadBox();
   const t = data.tally;
   const tally = $('#thread-tally');
@@ -285,14 +331,14 @@ async function loadThread() {
       return el;
     };
     tally.append(
-      tallyChip(`Brought in: ${t.count} of ${t.maxImports}`),
+      tallyChip(`Attached: ${t.count} of ${t.maxImports} files`),
       tallyChip(`${kb(t.remainingBytes)} left`),
     );
     if (data.queuedCount) {
       tally.appendChild(tallyChip(`${data.queuedCount} queued ${data.queuedCount === 1 ? 'comment' : 'comments'} will go into the next build`, 'cost-chip-queued'));
     }
-    summaryCapacity = `${t.count}/${t.maxImports} in · ${kb(t.remainingBytes)} left`
-      + (data.queuedCount ? ` · ${data.queuedCount} queued` : '');
+    summaryCapacity = `${t.count}/${t.maxImports} files \u00B7 ${kb(t.remainingBytes)} left`
+      + (data.queuedCount ? ` \u00B7 ${data.queuedCount} queued` : '');
     renderComposerSummary();
   }
   const manifest = data.contextManifest;
@@ -304,10 +350,13 @@ async function loadThread() {
   if (data.budget) renderCosts(data.budget);
   renderProgress(data.progress || null);
   if (data.progress) watchProgress();
-  const list = $('#thread-list');
-  renderThread(document, list, data.entries, threadRenderOpts());
-  threadLastSeen = data.entries.length ? data.entries[data.entries.length - 1].seq : 0;
+  renderThreadList();
+  const all = data.entries || [];
+  threadLastSeen = all.length ? all[all.length - 1].seq : 0;
+  placePrimary();
   renderLivingPost();
+  renderResearch();
+  renderDebrief();
 }
 function renderProgress(progress) {
   const el = $('#thread-progress');
@@ -329,11 +378,11 @@ function watchProgress() {
       const data = await api('GET', `/api/projects/${projectId}/thread`);
       if (data.progress) {
         state.thread = data;
+        syncStageData(data);
         showEvents(data.progress.events);
         renderProgress(data.progress);
         if (data.budget) renderCosts(data.budget);
-        renderThread(document, $('#thread-list'), data.entries, threadRenderOpts());
-        threadLastSeen = data.entries.length ? data.entries[data.entries.length - 1].seq : 0;
+        renderThreadList();
         renderLivingPost();
         progressWatch = setTimeout(tick, 5000);
         return;
@@ -344,8 +393,8 @@ function watchProgress() {
     try { showEvents((await api('GET', `/api/projects/${projectId}/status`)).events); } catch {}
     await refreshProject().catch(() => null);
     await loadThread().catch(() => null);
-    if (state.step === 'try') renderTry();
-    if (state.step === 'send') renderSend();
+    if (activeStage() === 'build') { renderTry(); renderGive(); }
+    if (activeStage() === 'spend') renderSend();
     renderLivingPost();
     showStageBudget();
   };
@@ -368,22 +417,118 @@ function watchAssessment() {
     await renderImports().catch(() => null);
     showStageBudget();
     await loadQuestCoach().catch(() => {});
-    if (state.step === 'spec') renderSpec();
     renderLivingPost();
   };
   assessWatch = setTimeout(tick, 1500);
 }
+// Research from the composer: in See/Spec the words are a bounded search query;
+// in Spend/Build the same button posts them as a discussion question instead.
+// A natural "search for ..." in See/Spec routes the same way. Results are
+// labeled as found-by-search, unchecked, and rendered with textContent only.
+state.searchResults = {};
+async function fetchSearch(stage) {
+  if (!pid() || !['see', 'spec'].includes(stage)) return null;
+  try {
+    const data = await api('GET', `/api/projects/${pid()}/search?stage=${stage}`);
+    state.searchResults[stage] = data;
+    return data;
+  } catch { return null; }
+}
+function renderResearch() {
+  const box = $('#research-results');
+  if (!box) return;
+  const stage = viewStage();
+  const data = state.searchResults[stage];
+  box.textContent = '';
+  if (!['see', 'spec'].includes(stage) || !data?.results?.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const head = document.createElement('p');
+  head.className = 'research-label';
+  head.textContent = 'Found by search. Nobody has checked it.';
+  box.appendChild(head);
+  const list = document.createElement('ol');
+  list.className = 'search-results';
+  for (const s of data.results) {
+    const li = document.createElement('li');
+    const q = document.createElement('p'); q.textContent = `You searched: ${s.query}`; li.appendChild(q);
+    const ul = document.createElement('ul');
+    if (!s.results.length) { const none = document.createElement('li'); none.textContent = 'Nothing found.'; ul.appendChild(none); }
+    for (const r of s.results) {
+      const item = document.createElement('li');
+      const title = document.createElement('strong'); title.textContent = r.title;
+      const meta = document.createElement('span'); meta.textContent = ` (${r.source}${r.license ? `, ${r.license}` : ''}) `;
+      const url = document.createElement('code'); url.textContent = r.url;
+      const snippet = document.createElement('p'); snippet.textContent = r.snippet;
+      item.append(title, meta, url, snippet);
+      ul.appendChild(item);
+    }
+    li.appendChild(ul);
+    list.appendChild(li);
+  }
+  box.appendChild(list);
+  const used = document.createElement('p');
+  used.className = 'hint';
+  used.textContent = data.connected
+    ? `${data.used} of ${data.max} searches used in ${stageLabel(stage)}. Each one that runs is a flat ${money(data.chargeMicros ?? 2000)} charge; a failed search costs nothing.`
+    : "Search isn't connected here, so nothing gets checked.";
+  box.appendChild(used);
+}
+async function runResearch(query) {
+  if (isLockedView()) return; // new steering belongs only to the active stage
+  const err = $('#thread-error');
+  const note = $('#thread-note');
+  clearError(err); note.hidden = true;
+  const stage = activeStage();
+  const text = String(query || '').trim();
+  if (!['see', 'spec'].includes(stage)) {
+    // Spend/Build: research is a discussion question in the conversation.
+    if (!text) { note.textContent = 'Type your question first, then press research and it posts as a discussion question here.'; note.hidden = false; $('#thread-input').focus(); return; }
+    return sendThreadComment();
+  }
+  if (text.length < 3) { note.textContent = 'Type what to search for first (at least 3 characters), then press research.'; note.hidden = false; $('#thread-input').focus(); return; }
+  if (text.length > 200) return showError(err, 'Keep a search under 200 characters. Shorten it, or Post it as a comment instead.');
+  if (!screenText(text).ok) return showError(err, 'That looks like private information. Keep private stuff private. Use a nickname or make up the details.');
+  if (threadBusy) return;
+  threadBusy = true;
+  $('#thread-research').disabled = true;
+  try {
+    const status = await runHelper(`/api/projects/${pid()}/search`, { stage, query: text });
+    if (status.status === 'done' && status.result && status.result.n === null) {
+      note.textContent = "Search isn't connected here, so nothing was checked and nothing was charged.";
+      note.hidden = false;
+    } else if (status.status !== 'done') {
+      showError(err, status.message || "Search didn't answer.");
+    } else {
+      $('#thread-input').value = '';
+      updateLimitNote($('#thread-input'));
+      announce('Search results are under the conversation, labeled as unchecked.');
+    }
+    await fetchSearch(stage);
+  } catch (error) { showError(err, error); }
+  finally {
+    threadBusy = false;
+    $('#thread-research').disabled = false;
+    await loadThread().catch(() => null);
+    showStageBudget();
+  }
+}
+$('#thread-research').addEventListener('click', () => runResearch($('#thread-input').value));
+
 async function sendThreadComment() {
+  if (isLockedView()) return; // completed stages are read-only history
   const err = $('#thread-error');
   const note = $('#thread-note');
   clearError(err); note.hidden = true;
   const input = $('#thread-input');
   const message = input.value.trim();
   if (!message || threadBusy || !state.projectId) return;
+  const stage = activeStage();
+  // "search for ..." in See/Spec is research, not a comment.
+  const searchMatch = ['see', 'spec'].includes(stage) && /^search(?:\s+for)?\s*[:\-]?\s+(.+)$/is.exec(message);
+  if (searchMatch) return runResearch(searchMatch[1].trim());
   threadBusy = true;
   $('#thread-send').disabled = true;
   try {
-    const stage = stageOf(state.step) || state.thread?.stage || 'see';
     if (!threadDraft || threadDraft.message !== message || threadDraft.stage !== stage) {
       threadDraft = { message, stage, clientId: `draft-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` };
     }
@@ -397,7 +542,6 @@ async function sendThreadComment() {
       if (result.note) { note.textContent = result.note; note.hidden = false; announce(result.note); }
       await refreshProject();
       await loadQuestCoach().catch(() => {});
-      if (state.step === 'spec') renderSpec();
     } else if (result.note) {
       note.textContent = result.note.replace('on the Try screen', 'in the post above');
       note.hidden = false;
@@ -410,18 +554,20 @@ async function sendThreadComment() {
       ? (state.thread?.entries || []).find((e) => e.id === result.entry.id) : null;
     const discussedOnly = posted?.queueStatus === 'discussed';
     if ((result.action === 'fix' || result.fixRequest) && !discussedOnly) {
-      // The fix is approved in the Build post itself, with its tier picker and estimate.
-      // The detailed fix form stays collapsed under the hood.
       state.pendingFix = message;
-      const got = $('#fix-got');
-      if (got && !got.value) got.value = message;
-      go('try');
       renderLivingPost();
       $('#fix-approve')?.focus();
     } else {
       $('#thread-input').focus();
     }
-  } catch (error) { showError(err, error); }
+  } catch (error) {
+    showError(err, error);
+    if (error.status === 409 && error.data?.error === 'stage_locked') {
+      await loadThread().catch(() => null);
+      note.textContent = `That stage is locked now. Continue the conversation in ${stageLabel(activeStage())}.`;
+      note.hidden = false;
+    }
+  }
   finally { threadBusy = false; $('#thread-send').disabled = false; showStageBudget(); }
 }
 $('#thread-send').addEventListener('click', sendThreadComment);
@@ -435,20 +581,92 @@ $('#thread-details-toggle').addEventListener('click', () => {
   toggle.setAttribute('aria-expanded', String(open));
 });
 $('#thread-input').addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); sendThreadComment(); } });
-// Attach reuses the existing import flow (same picker, extraction, tally and auto-assess);
-// the new attachment entry lands in the thread when the upload finishes.
-$('#thread-attach').addEventListener('click', () => $('#import-file').click());
-// The advance button beside the composer names the next stage. It never spends or
-// begins anything by itself: See hands the conversation to Spec (finishing the coach
-// first when there is one to finish), Spec checks the plan is complete before Spend,
-// and Build goes to sharing. Spend has no advance button; Send it in the post is the
-// deliberate authorization.
-$('#thread-advance').addEventListener('click', async () => {
-  captureStageDraft();
-  const stage = stageOf(state.step) || 'see';
-  const note = $('#thread-note');
+// Attach uses the import flow (extraction, tally and auto-assess) with the
+// active stage named, so the attachment lands in that stage's conversation.
+$('#thread-attach').addEventListener('click', () => { if (!isLockedView()) $('#import-file').click(); });
+// Paste: a file uploads; long text (>2000 characters) imports whole as an
+// attachment instead of being truncated into the comment box.
+$('#thread-input').addEventListener('paste', (event) => {
+  const file = event.clipboardData?.files?.[0];
+  const text = event.clipboardData?.getData('text') || '';
+  if (!['see', 'spec'].includes(activeStage())) {
+    if (file || text.length > 2000) {
+      event.preventDefault();
+      const note = $('#thread-note');
+      note.textContent = 'Attachments are locked once you move to Spend. Shorten that to a comment, or discuss it here and it queues for the next build.';
+      note.hidden = false;
+    }
+    return;
+  }
+  if (file) { event.preventDefault(); uploadFile(file); return; }
+  if (text.length > 2000) { event.preventDefault(); importPastedText(text); }
+});
+async function importPastedText(text) {
   const err = $('#thread-error');
   clearError(err);
+  try {
+    const imp = await api('POST', `/api/projects/${pid()}/imports`, { source: 'pasted text', kind: 'notes', text, stage: activeStage() });
+    const note = $('#thread-note');
+    note.textContent = imp.trimmed ? imp.trimmedNote : `Brought in your pasted text whole as an attachment (${kb(imp.keptBytes ?? imp.bytes)}), in ${stageLabel(activeStage())}.`;
+    note.hidden = false;
+    announce(note.textContent);
+  } catch (error) {
+    showError(err, error);
+    if (error.status === 409 && error.data?.error === 'stage_locked') await loadThread().catch(() => null);
+  }
+  await renderImports().catch(() => null);
+  await loadThread().catch(() => null);
+  showStageBudget();
+}
+// The advance button: Spec it! and Send it! move the active stage forward on the
+// server (POST /thread/advance, sequential; the server refuses without context or
+// a complete specification). Spend it! IS the explicit authorization: it submits
+// the Spend form in the post. Build has no advance; sharing is in the post.
+$('#thread-advance').addEventListener('click', async () => {
+  if (isLockedView()) return; // advancing is an active-stage act only
+  captureStageDraft();
+  const stage = activeStage();
+  const note = $('#thread-note');
+  const err = $('#thread-error');
+  clearError(err); note.hidden = true;
+  if (stage === 'spend') {
+    const form = $('form[data-spend]');
+    if (form.requestSubmit) form.requestSubmit(); else form.dispatchEvent(new Event('submit', { cancelable: true }));
+    return;
+  }
+  if (stage !== 'see' && stage !== 'spec') return;
+  const to = stage === 'see' ? 'spec' : 'spend';
+  // Words still in the composer are posted first, so advancing never drops them.
+  if ($('#thread-input').value.trim()) {
+    await sendThreadComment();
+    if ($('#thread-input').value.trim()) return; // the post failed; its error is showing
+  }
+  try {
+    if (stage === 'spec' && state.specFormDirty) await saveSpec();
+    await api('POST', `/api/projects/${state.projectId}/thread/advance`, { to });
+    await refreshProject().catch(() => null);
+    await loadThread().catch(() => null);
+    if (viewStage() !== to || activeStage() !== to) go(stepForStage(to));
+    if (to === 'spend') showSendPage({ focus: false });
+    announce(`${stageLabel(to)} is now the active stage.`);
+    $('#living-title')?.focus();
+  } catch (error) {
+    if (error.status === 404) return advanceFallback(stage, note, err);
+    showError(err, error);
+    await loadThread().catch(() => null);
+    if (stage === 'spec') {
+      await refreshProject().catch(() => null);
+      const missing = (state.project?.specProblems || []).join(', ');
+      if (missing) {
+        note.textContent = `The specification is missing something (${missing}). Comment below and the AI will fill it in with you, or press Edit specification in the post. Nothing has been spent.`;
+        note.hidden = false;
+      }
+    }
+  } finally { showStageBudget(); }
+});
+// Until the advance endpoint is live, moving on keeps the old client-side path:
+// finish the See conversation into context, or check the plan is complete.
+async function advanceFallback(stage, note, err) {
   if (stage === 'see') {
     if (state.coach?.canFinish && !state.coach?.done) {
       const ok = await finishCoach();
@@ -466,22 +684,19 @@ $('#thread-advance').addEventListener('click', async () => {
     await refreshProject().catch(() => null);
     return go('spec');
   }
-  if (stage === 'spec') {
-    try {
-      await saveSpec();
-      if (!state.project?.specComplete) {
-        const missing = (state.project?.specProblems || []).join(', ');
-        note.textContent = `The plan is missing something (${missing || 'a part is empty'}). Comment below and the AI will fill it in with you, or open "Edit the details yourself" under the conversation. Nothing has been spent.`;
-        note.hidden = false;
-        $('#thread-input').focus();
-        return;
-      }
-      return showSendPage();
-    } catch (error) { return showError(err, error); }
-  }
-  if (stage === 'build') return go('give');
-});
-
+  try {
+    if (state.specFormDirty) await saveSpec();
+    await refreshProject().catch(() => null);
+    if (!state.project?.specComplete) {
+      const missing = (state.project?.specProblems || []).join(', ');
+      note.textContent = `The specification is missing something (${missing || 'a part is empty'}). Comment below and the AI will fill it in with you, or press Edit specification in the post. Nothing has been spent.`;
+      note.hidden = false;
+      $('#thread-input').focus();
+      return;
+    }
+    return showSendPage();
+  } catch (error) { return showError(err, error); }
+}
 
 // ------------------------------------------------------------------ the living post
 // Dedupe (Dec 11 usability round), presentation only: the Spend form no longer repeats
@@ -495,23 +710,26 @@ $('#thread-advance').addEventListener('click', async () => {
 // Spend is what we are building plus the model choice, estimate and authorization.
 // Build is the coding agent's plan, its progress, the preview and the fix approval.
 // Primary controls are the existing nodes moved into the post, handlers and all; the
-// rest of each old screen stays collapsed in its under-hood details.
 // The playable result leads the Build post and the share surface (Dec 11 usability
 // round): gift-stage goes in the play slot above the post body, everything else
 // (status, actions, fix approval, checks, share controls) follows in the slot below.
 // No extra navigation: trying, commenting and sharing all stay in this one post.
+// Primary controls are existing nodes moved into the active stage's post,
+// handlers and all. A locked (completed) stage gets none of them: its post and
+// conversation are read-only history. The playable gift leads the Build post.
 const PRIMARY_NODES = {
-  send: ['send-status', 'send-events', 'send-slow', 'send-offline', 'send-failed', 'spend'],
-  try: ['gift-stage', 'gift-note', 'try-pending', 'build-status', 'try-actions', 'fix-card', 'checks', 'send-status', 'send-events', 'send-slow', 'send-offline', 'send-failed', 'recheck-slow'],
-  give: ['gift-stage', 'gift-note', 'share-before', 'share-after'],
+  see: [],
+  spec: ['spec-edit-panel'],
+  spend: ['send-status', 'send-events', 'send-slow', 'send-offline', 'send-failed', 'spend'],
+  build: ['gift-stage', 'gift-note', 'try-pending', 'build-status', 'try-actions', 'checks', 'fix-card', 'share-before', 'share-after', 'send-status', 'send-events', 'send-slow', 'send-offline', 'send-failed', 'recheck-slow'],
 };
 const PLAY_NODES = new Set(['gift-stage', 'gift-note']);
 const nodeHomes = new Map();
-function placePrimary(step) {
+function placePrimary() {
   const slot = $('#living-slot');
   const play = $('#living-play');
   if (!slot || !play) return;
-  const wanted = PRIMARY_NODES[step] || [];
+  const wanted = isLockedView() ? [] : (PRIMARY_NODES[viewStage()] || []);
   for (const [id, home] of nodeHomes) {
     if (wanted.includes(id)) continue;
     const el = document.getElementById(id);
@@ -527,6 +745,11 @@ function placePrimary(step) {
       target.appendChild(el);
     }
   }
+  if (viewStage() !== 'spec' || isLockedView()) {
+    const panel = $('#spec-edit-panel');
+    if (panel) panel.hidden = true;
+    state.specEditing = false;
+  }
 }
 function livingEl(tag, text, className) {
   const el = document.createElement(tag);
@@ -536,10 +759,38 @@ function livingEl(tag, text, className) {
 }
 function livingList(body, heading, items, className) {
   if (!items.length) return;
-  body.appendChild(livingEl('h3', heading));
+  body.appendChild(livingEl('h3', heading, `section-heading ${className || ''}`));
   const ul = livingEl('ul', null, className);
   for (const item of items) ul.appendChild(livingEl('li', item));
   body.appendChild(ul);
+}
+// Every living post shows its sections, always, with honest empty text instead
+// of quietly omitting what is assumed or still open.
+function livingSection(body, heading, items, className, emptyText) {
+  body.appendChild(livingEl('h3', heading, `section-heading ${className}`));
+  if (!items.length) { body.appendChild(livingEl('p', emptyText, 'section-empty')); return; }
+  const ul = livingEl('ul', null, className);
+  for (const item of items) ul.appendChild(livingEl('li', item));
+  body.appendChild(ul);
+}
+// Sections for a stage: the latest AI entry's meta.sections when the server
+// sends them, falling back per list to the coach context already on the page.
+function sectionsFor(stage) {
+  const lists = contextLists();
+  const entries = (state.thread?.entries || []).filter((e) => e.stage === stage && e.meta?.sections);
+  const sec = entries.length ? entries[entries.length - 1].meta.sections : {};
+  const clean = (v) => (Array.isArray(v) ? v.map((t) => String(t ?? '').trim()).filter(Boolean) : []);
+  return {
+    established: clean(sec.established).length ? clean(sec.established) : lists.confirmed,
+    assumptions: clean(sec.assumptions).length ? clean(sec.assumptions) : lists.assumptions,
+    openQuestions: clean(sec.openQuestions).length ? clean(sec.openQuestions) : lists.open,
+  };
+}
+function postSections(body, stage, { established = false } = {}) {
+  const sec = sectionsFor(stage);
+  if (established) livingSection(body, 'Established requirements', sec.established, 'list-established', 'Nothing established yet. Say what you would like to make, or attach what you already have.');
+  livingSection(body, 'Assumptions', sec.assumptions, 'list-assumptions', 'No assumptions right now. If the AI is unsure about something, it will say so here instead of guessing quietly.');
+  livingSection(body, 'Open questions', sec.openQuestions, 'list-open', 'No open questions right now.');
 }
 // What is established, assumed and still open, from the coach sidebar and the
 // assessment of what the reader brought. One list each, duplicates removed.
@@ -572,30 +823,6 @@ function changedSpecLines() {
   const latest = revisions[revisions.length - 1];
   const previous = revisions[revisions.length - 2];
   return new Set(lineDiff(previous.body, latest.body).filter((l) => l.kind === 'added').map((l) => l.line));
-}
-function specPost(body, spec, { changed = new Set(), compact = false } = {}) {
-  const dl = livingEl('dl', null, 'living-spec');
-  const add = (term, value, line) => {
-    if (!value) return;
-    dl.appendChild(livingEl('dt', term));
-    const dd = livingEl('dd', value);
-    if (line && changed.has(line)) {
-      dd.className = 'changed';
-      dd.appendChild(livingEl('span', 'Changed', 'changed-badge'));
-    }
-    dl.appendChild(dd);
-  };
-  add('What we are making', spec.title, `Title: ${spec.title}`);
-  add('Who it is for', spec.for_whom, `For: ${spec.for_whom}`);
-  add('The moment', spec.moment, `Moment: ${spec.moment}`);
-  if (!compact) add('How it should look', spec.look, `Look: ${spec.look}`);
-  for (const b of compact ? [] : spec.behaviors || []) {
-    add('What it does', `When ${b.when}, then ${b.then}.`, `When ${b.when || ''} -> ${b.then || ''} (${b.id || 'b?'})`);
-  }
-  if (!compact && spec.words_to_include?.length) add('Words to include', spec.words_to_include.join(' / '));
-  if (!compact && spec.out_of_scope?.length) add('Leave out', spec.out_of_scope.join(' / '));
-  body.appendChild(dl);
-  if (changed.size) body.appendChild(livingEl('p', 'Lines marked Changed are new in the latest revision of this post.', 'hint'));
 }
 const TIER_WORDS = {
   fast: 'Fast. Quicker and lighter, and it usually uses less of the budget.',
@@ -644,83 +871,123 @@ function estimateLine(tierValue) {
 function renderLivingPost() {
   const post = $('#living-post');
   if (!post || !state.projectId || state.step === 'start') return;
-  const stage = stageOf(state.step) || 'see';
+  const stage = viewStage();
+  const locked = isLockedView();
   const project = state.project || {};
   const spec = project.spec || {};
   post.dataset.stage = stage;
+  post.dataset.locked = locked ? 'true' : 'false';
   const body = $('#living-body');
   body.textContent = '';
   body.className = 'living-body';
   const kicker = $('#living-kicker');
   const title = $('#living-title');
-  const lists = contextLists();
   if (stage === 'see') {
-    kicker.textContent = 'See it! · the post';
-    title.textContent = 'What would you like to make?';
-    body.appendChild(livingEl('p', 'Say it in your own words in the comment box, talk instead of typing, or attach what you already have. The AI replies in the comments and tells you when we are ready to move on. First names only.'));
-    if (state.coach?.opener && !(state.thread?.entries || []).length && !lists.open.length) body.appendChild(livingEl('p', state.coach.opener));
-    livingList(body, 'What we have established', lists.confirmed, 'list-established');
-    livingList(body, 'Assumptions so far (not facts yet)', lists.assumptions, 'list-assumptions');
-    livingList(body, 'Still to talk about', lists.open, 'list-open');
-    if (state.coach?.done) body.appendChild(livingEl('p', 'We are ready to move forward. Press Spec it! below and the plan post will already be written from this conversation.', 'living-ready'));
-    else if (state.coach?.canFinish) body.appendChild(livingEl('p', 'That is enough to write the plan whenever you are ready. Keep commenting to add more, or press Spec it! below.', 'living-ready'));
-  } else if (stage === 'spec') {
-    kicker.textContent = 'Spec it! · the living plan';
-    title.textContent = spec.title || 'Your plan so far';
-    if (spec.title || (spec.behaviors || []).length) {
-      body.appendChild(livingEl('p', 'This plan was written from everything we have discussed. Comment below to change it, and this post updates.'));
-      specPost(body, spec, { changed: changedSpecLines() });
+    kicker.textContent = 'ORIGINAL VISION';
+    title.textContent = spec.title || 'What would you like to make?';
+    const entries = (state.thread?.entries || []).filter((e) => e.stage === 'see');
+    // The original vision is the reader's first See entry: a 'post' when the coach
+    // recorded it, a 'comment' on later paths. Either way it opens the See post.
+    const firstYou = entries.find((e) => e.author === 'you' && (e.kind === 'post' || e.kind === 'comment'));
+    const answers = (project.see?.answers || []).filter(Boolean);
+    if (firstYou || answers.length) {
+      body.appendChild(livingEl('p', 'You', 'post-author'));
+      body.appendChild(livingEl('p', firstYou ? firstYou.body : answers.join(' ')));
     } else {
-      body.appendChild(livingEl('p', 'Your plan will appear here, written from the conversation. Comment below with what you would like to make, or attach what you already have, and the AI will draft it in this post.'));
+      body.appendChild(livingEl('p', 'Say it in your own words in the comment box, talk instead of typing, paste something long, or attach what you already have. The AI replies in the conversation below. First names only.'));
+      if (state.coach?.opener) body.appendChild(livingEl('p', state.coach.opener));
     }
-    livingList(body, 'Assumptions in this plan (not facts yet)', lists.assumptions, 'list-assumptions');
-    livingList(body, 'Unresolved questions', lists.open, 'list-open');
-    if (!lists.assumptions.length && !lists.open.length && (lists.confirmed.length || spec.title)) {
-      body.appendChild(livingEl('p', 'No open assumptions or unresolved questions right now. If the AI is unsure about something, it will say so here instead of guessing quietly.', 'hint'));
+    const attachments = entries.filter((e) => e.kind === 'attachment' || e.meta?.importId);
+    for (const a of attachments) {
+      body.appendChild(livingEl('p', `\u{1F4CE} ${a.meta?.fileName || a.meta?.source || 'Attachment'} \u2713`, 'thread-attach'));
     }
-    body.appendChild(livingEl('p', project.specComplete
-      ? 'When this looks right, press Spend it! below. Nothing is spent by moving on.'
-      : 'The plan is not complete yet. Comment below and the AI will fill in the missing parts with you.', 'living-ready'));
+    postSections(body, 'see', { established: true });
+    if (!locked && state.coach?.done) body.appendChild(livingEl('p', 'We are ready to move forward. Press Spec it! below and the specification post will already be written from this conversation.', 'living-ready'));
+    else if (!locked && state.coach?.canFinish) body.appendChild(livingEl('p', 'That is enough to write the specification whenever you are ready. Keep commenting to add more, or press Spec it! below.', 'living-ready'));
+  } else if (stage === 'spec') {
+    const rev = Math.max(1, Number(state.thread?.specRev || 0)
+      || Math.max(0, ...(state.thread?.entries || []).filter((e) => e.kind === 'revision').map((e) => Number(e.specRev || 0))));
+    kicker.textContent = `LIVING SPECIFICATION \u00B7 V${rev}`;
+    title.textContent = spec.title || 'Your specification so far';
+    if (spec.title || (spec.behaviors || []).length) {
+      const summary = [spec.for_whom && `For ${spec.for_whom}.`, spec.moment && `The moment: ${spec.moment}.`, spec.look && `How it should look: ${spec.look}.`].filter(Boolean).join(' ');
+      if (summary) body.appendChild(livingEl('p', summary));
+      if (!locked) {
+        const edit = livingEl('button', state.specEditing ? 'Close specification editor' : 'Edit specification', 'edit-spec');
+        edit.type = 'button';
+        edit.setAttribute('aria-expanded', String(Boolean(state.specEditing)));
+        edit.addEventListener('click', () => {
+          state.specEditing = !state.specEditing;
+          const panel = $('#spec-edit-panel');
+          if (state.specEditing && !state.specFormDirty) fillSpecForm(state.project?.spec || {});
+          if (panel) panel.hidden = !state.specEditing;
+          renderLivingPost();
+          if (state.specEditing) $('#spec-title-input')?.focus();
+        });
+        body.appendChild(edit);
+      }
+      const changed = changedSpecLines();
+      body.appendChild(livingEl('h3', 'Requirements', 'section-heading'));
+      const reqs = (spec.behaviors || []).filter((b) => b.when || b.then);
+      if (!reqs.length) body.appendChild(livingEl('p', 'No requirements yet. Comment below and the AI will draft them with you.', 'section-empty'));
+      else {
+        const ul = livingEl('ul', null, 'list-requirements');
+        for (const b of reqs) {
+          const li = livingEl('li', `When ${b.when}, then ${b.then}.`);
+          if (changed.has(`When ${b.when || ''} -> ${b.then || ''} (${b.id || 'b?'})`)) {
+            li.className = 'changed';
+            li.appendChild(livingEl('span', 'Changed', 'changed-badge'));
+          }
+          ul.appendChild(li);
+        }
+        body.appendChild(ul);
+      }
+      if (spec.words_to_include?.length) body.appendChild(livingEl('p', `Words to include: ${spec.words_to_include.join(' / ')}`));
+      if (spec.out_of_scope?.length) body.appendChild(livingEl('p', `Leave out: ${spec.out_of_scope.join(' / ')}`));
+      body.appendChild(livingEl('p', 'Rules this build follows: one page, works offline, can\'t connect to other websites, saves nothing, no logins, no uploads.', 'hint'));
+    } else {
+      body.appendChild(livingEl('p', 'Your specification will appear here, written from the conversation. Comment below with what you would like to make, or attach what you already have, and the AI will draft it in this post.'));
+      body.appendChild(livingEl('h3', 'Requirements', 'section-heading'));
+      body.appendChild(livingEl('p', 'No requirements yet.', 'section-empty'));
+    }
+    postSections(body, 'spec');
+    if (!locked) body.appendChild(livingEl('p', project.specComplete
+      ? 'When this looks right, press Send it! below. Nothing is spent by moving on.'
+      : 'The specification is not complete yet. Comment below and the AI will fill in the missing parts with you.', 'living-ready'));
   } else if (stage === 'spend') {
-    kicker.textContent = 'Spend it! · your choice, your budget';
-    title.textContent = spec.title ? `Build "${spec.title}"?` : 'Ready to build?';
-    body.appendChild(livingEl('p', 'Pick Fast or Best, set the most one try can use, then press Send it. Nothing spends on the build until you press it.'));
-    // The model choice leads the post so both engine cards are on the first
-    // phone screen: the plan recap and the explanations sit behind one
-    // disclosure, and the estimate rides inside the form, right under the
-    // cards it prices and above the budget it informs. Nothing is removed.
-    const recap = livingEl('details', null, 'spend-recap');
-    recap.appendChild(livingEl('summary', 'The plan so far, and what the AI gets'));
-    if (spec.title) specPost(recap, spec, { compact: true });
-    recap.appendChild(livingEl('p', 'The AI gets your plan and what you brought in. It can only change this one gift page, never your device, files, or other projects.', 'hint'));
-    recap.appendChild(livingEl('p', 'Not sure about Fast, Best or the estimate? Ask in the comments below. The reply is grounded in your plan and these figures, and asking spends nothing on the build itself; the reply has its own small cost, shown by the comment box before you send.', 'hint'));
-    body.appendChild(recap);
-    body.appendChild(livingEl('h3', 'Your model options'));
-    document.querySelector('#living-estimate')?.remove();
-    const estimate = livingEl('p', estimateLine(spendTier()), 'living-ready');
-    estimate.id = 'living-estimate';
-    estimate.setAttribute('data-money', '');
-    const spendFieldset = document.querySelector('form[data-spend] fieldset');
-    if (spendFieldset) spendFieldset.insertAdjacentElement('afterend', estimate);
-    else body.appendChild(estimate);
-    const queued = state.thread?.queued || state.send?.queued || [];
-    if (queued.length) livingList(body, 'Queued comments the next build will apply', queued.map((c) => `"${c.body}"${c.queueStatus === 'deferred' ? ' (deferred from the last build; still queued)' : ''}`), 'list-queued');
-    if (state.applyProposalEntryId) {
-      body.appendChild(livingEl('p', 'You selected a discussed plan revision: pressing Send it applies it as the plan for this build. Discussing it spent nothing on the build.', 'living-ready'));
+    kicker.textContent = 'SPECIFICATION READY FOR BUILD';
+    title.textContent = spec.title || 'Ready to build?';
+    const summary = [spec.for_whom && `For ${spec.for_whom}.`, spec.moment && `The moment: ${spec.moment}.`, spec.look && `How it should look: ${spec.look}.`].filter(Boolean).join(' ');
+    if (summary) body.appendChild(livingEl('p', summary));
+    if (!locked) {
+      body.appendChild(livingEl('p', 'Pick Fast or Best, set the most one try can use, then press Spend it! by the comment box. Nothing spends on the build until you press it.'));
+      body.appendChild(livingEl('h3', 'Engine selection and estimates', 'section-heading'));
+      document.querySelector('#living-estimate')?.remove();
+      const estimate = livingEl('p', estimateLine(spendTier()), 'living-ready');
+      estimate.id = 'living-estimate';
+      estimate.setAttribute('data-money', '');
+      const spendFieldset = document.querySelector('form[data-spend] fieldset');
+      if (spendFieldset) spendFieldset.insertAdjacentElement('afterend', estimate);
+      else body.appendChild(estimate);
+      const queued = state.thread?.queued || state.send?.queued || [];
+      if (queued.length) livingList(body, 'Queued comments the next build will apply', queued.map((c) => `"${c.body}"${c.queueStatus === 'deferred' ? ' (deferred from the last build; still queued)' : ''}`), 'list-queued');
+      if (state.applyProposalEntryId) {
+        body.appendChild(livingEl('p', 'You selected a discussed plan revision: pressing Spend it! applies it as the plan for this build. Discussing it spent nothing on the build.', 'living-ready'));
+      }
+      body.appendChild(livingEl('p', 'The AI gets your specification and what you attached. It can only change this one gift page, never your device, files, or other projects. Not sure about Fast, Best or the estimate? Ask in the conversation below; asking spends nothing on the build itself, and the reply has its own small cost, shown by the comment box before you send.', 'hint'));
     }
+    postSections(body, 'spend');
   } else {
     const planEntry = state.thread?.buildPlan?.text ? { body: state.thread.buildPlan.text, proposed: state.thread.buildPlan.proposed, proposalSummary: state.thread.buildPlan.proposalSummary } : null;
     const progress = state.thread?.progress;
-    kicker.textContent = state.step === 'give' ? 'Build it! · share it' : 'Build it! · the build post';
+    kicker.textContent = 'ACTUAL BUILD PLAN';
     title.textContent = spec.title || 'Your build';
     if (project.currentVersion && !progress) {
-      body.appendChild(livingEl('p', state.step === 'give'
-        ? `Version ${project.currentVersion} is at the top of this post, exactly as the person you share it with will see it. Make your share link below when you are happy; no need to go anywhere else.`
-        : `Version ${project.currentVersion} is ready at the top of this post. Try it yourself: looking right and working right are not the same thing. Comment below to request a change, or share it when you are happy.`, 'living-ready'));
+      body.appendChild(livingEl('p', `Version ${project.currentVersion} is ready at the top of this post, exactly as the person you share it with will see it. Try it yourself: looking right and working right are not the same thing. Comment below to request a change, or share it when you are happy.`, 'living-ready'));
     }
     if (planEntry) {
       body.appendChild(livingEl('p', planEntry.proposed
-        ? 'A proposed revision of the implementation plan, from our discussion. It is not the plan yet: select it in the comments and authorize a build to apply it.'
+        ? 'A proposed revision of the implementation plan, from our discussion. It is not the plan yet: select it in the conversation and authorize a build to apply it.'
         : "The coding agent's actual implementation plan, the same text it builds from, including every queued comment it applies or defers. Ask about it below; discussing it never starts or changes a build."));
       if (planEntry.proposed && planEntry.proposalSummary?.what) {
         body.appendChild(livingEl('p', `What would change: ${planEntry.proposalSummary.what}`, 'proposal-what'));
@@ -748,8 +1015,7 @@ function renderLivingPost() {
       const events = progress.events || [];
       if (events.length) livingList(body, 'Latest steps from the agent', events.slice(-8).map((e) => `${FORUM_EVENT[e.kind] || 'Step'}: ${e.text}`), 'agent-steps');
     }
-    // Queued comments are not listed again here: the plan above names them verbatim and
-    // each one is a thread entry below with its queue badge (dedupe, Dec 11).
+    postSections(body, 'build');
   }
   renderFixCard();
 }
@@ -774,7 +1040,7 @@ function fixBudget() {
 function renderFixCard() {
   const card = $('#fix-card');
   if (!card) return;
-  const ready = state.step === 'try' && Boolean(state.project?.currentVersion);
+  const ready = viewStage() === 'build' && !isLockedView() && Boolean(state.project?.currentVersion);
   card.hidden = !ready;
   if (!ready) return;
   const bestOnly = Boolean(state.project?.bundle);
@@ -791,7 +1057,7 @@ function renderFixCard() {
   $('#fix-card-cost').textContent = `Estimate, not a charge: a typical ${tierValue === 'best' ? 'Best' : 'Fast'} fix uses about ${money(typical ?? 100_000)}${tierValue === 'fast' && est ? ` (based on ${est.basis})` : " (the server's typical figure for that choice)"}, out of your per-person budget for everything here. The exact amount shows in your tries after it runs. Nothing is spent until you approve.`;
   if (fixBudget()) $('#fix-card-cost').textContent += ` Maximum for this fix: $${centsUp(fixBudget())}.`;
   $('#fix-card-note').textContent = bestOnly
-    ? `This version was built with Best, so a fix uses Best too.${state.pendingFix ? ` Your comment: "${state.pendingFix}" Approve the fix here.` : ' Comment below what to change, then approve the fix here.'} Or build again with your own budget from the buttons above.`
+    ? `This version was built with Best, so a fix uses Best too.${state.pendingFix ? ` Your comment: "${state.pendingFix}" Approve the fix here.` : ' Comment below what to change, then approve the fix here.'} Comment below to change it instead.`
     : state.pendingFix
       ? `Your comment: "${state.pendingFix}" Pick Fast or Best, then approve the fix.`
       : 'Comment below what to change. Your comment becomes the fix request, and you approve it here before anything is spent.';
@@ -799,22 +1065,6 @@ function renderFixCard() {
   $('#fix-card-fresh').hidden = (state.project?.fixesSinceConfirm || 0) < 2;
 }
 for (const r of $$('input[name="fix-tier"]')) r.addEventListener('change', () => { state.fixTier = r.value; state.fixTierTouched = true; renderFixCard(); });
-
-// ------------------------------------------------------------------ skins
-
-function applySkin(skin) {
-  document.documentElement.dataset.skin = skin;
-  const toggle = $('[data-skin-toggle]');
-  toggle.setAttribute('aria-pressed', String(skin === 'terminal'));
-  toggle.textContent = skin === 'terminal' ? 'Workshop view' : 'Terminal view';
-  $('.term').hidden = skin !== 'terminal';
-  try { localStorage.setItem('i7-skin', skin); } catch {}
-}
-$('[data-skin-toggle]').addEventListener('click', async () => {
-  const next = document.documentElement.dataset.skin === 'terminal' ? 'forum' : 'terminal';
-  applySkin(next);
-  if (state.projectId) { try { await api('PATCH', `/api/projects/${state.projectId}`, { skin: next }); } catch {} }
-});
 
 // ------------------------------------------------------------------ Turnstile
 
@@ -867,10 +1117,8 @@ $('#start-button').addEventListener('click', async () => {
     const token = await turnstileToken('turnstile-session', 'session');
     const result = await api('POST', '/api/session', { turnstileToken: token, adult });
     if (!result.adult) { $('#disclosures').hidden = true; $('#under18').hidden = false; announce('Live AI building here is for adults.'); return; }
-    const skin = document.documentElement.dataset.skin || 'forum';
-    const project = await api('POST', '/api/projects', { skin });
+    const project = await api('POST', '/api/projects', { skin: 'forum' });
     state.projectId = project.id;
-    term('$ new project');
     go('see');
   } catch (error) {
     if (error.status === 403 && error.data?.error === 'turnstile') {
@@ -881,20 +1129,8 @@ $('#start-button').addEventListener('click', async () => {
 
 $('#resume-button').addEventListener('click', () => openProject(state.resumeId));
 
-// ------------------------------------------------------------------ see
+// ------------------------------------------------------------------ privacy screening, as you type
 
-function renderSee() {
-  const answers = state.project?.see?.answers || [];
-  for (let i = 0; i < 3; i++) { const input = $(`#q${i}`); if (!input.value && answers[i]) input.value = answers[i]; }
-  showQuestion(state.seeIndex);
-}
-function showQuestion(i) {
-  state.seeIndex = i;
-  for (const q of $$('.question')) q.hidden = Number(q.dataset.q) !== i;
-  $('#see-back').hidden = i === 0;
-  $('#see-next').textContent = i === 2 ? 'On to the plan' : 'Next';
-  if ($('#see-more')?.open) $(`#q${i}`).focus();
-}
 function livePrivacy(input, out) {
   const check = () => {
     const result = screenText(input.value);
@@ -903,45 +1139,8 @@ function livePrivacy(input, out) {
   input.addEventListener('input', check);
   return check;
 }
-for (let i = 0; i < 3; i++) livePrivacy($(`#q${i}`), $(`#q${i}-privacy`));
-$('#see-back').addEventListener('click', () => showQuestion(Math.max(0, state.seeIndex - 1)));
-$('#see-next').addEventListener('click', async () => {
-  const err = $('#see-error');
-  clearError(err);
-  const input = $(`#q${state.seeIndex}`);
-  if (!input.value.trim()) return showError(err, 'Give this one a quick answer first.');
-  if (!screenText(input.value).ok) return showError(err, 'That looks like private information. Keep private stuff private. Use a nickname or make up the details.');
-  if (state.seeIndex < 2) return showQuestion(state.seeIndex + 1);
-  try {
-    await api('PUT', `/api/projects/${state.projectId}/see`, { answers: [0, 1, 2].map((i) => $(`#q${i}`).value.trim()) });
-    await refreshProject();
-    term('$ see: 3 answers saved');
-    go('spec');
-  } catch (error) { showError(err, error); }
-});
-for (let i = 0; i < 3; i++) $(`#q${i}`).addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); $('#see-next').click(); } });
 
 // ------------------------------------------------------------------ spec
-
-function renderStarters() {
-  const box = $('#starters');
-  if (box.childElementCount) return;
-  for (const starter of STARTERS) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'starter';
-    const title = document.createElement('span'); title.textContent = starter.label; button.appendChild(title);
-    if (starter.note) { const note = document.createElement('small'); note.textContent = starter.note; button.appendChild(note); }
-    button.addEventListener('click', async () => {
-      fillSpecForm(starter.spec);
-      await saveSpec();
-      announce('Draft plan filled in. Comment below to change it, or press Spend it! when it looks right.');
-      renderLivingPost();
-      $('#thread-input').focus();
-    });
-    box.appendChild(button);
-  }
-}
 
 function behaviorRow(b, i) {
   const li = document.createElement('li');
@@ -966,22 +1165,6 @@ function fillSpecForm(spec = {}) {
   const list = $('#behaviors');
   list.textContent = '';
   (spec.behaviors?.length ? spec.behaviors : [{ id: 'b1', when: '', then: '' }]).forEach((b, i) => list.appendChild(behaviorRow(b, i)));
-  renderDraftText(spec);
-}
-// The plan so far as plain text beside the form, so it reads (and is read aloud) without opening each field.
-function renderDraftText(spec) {
-  const box = $('#spec-draft');
-  const title = String(spec.title || '').trim();
-  const behaviors = (spec.behaviors || []).filter((b) => (b.when || '').trim() || (b.then || '').trim());
-  box.hidden = !title && behaviors.length === 0;
-  $('#spec-draft-title').textContent = title;
-  const ul = $('#spec-draft-list');
-  ul.textContent = '';
-  for (const b of behaviors) {
-    const li = document.createElement('li');
-    li.textContent = `When ${(b.when || '').trim()}: ${(b.then || '').trim()}`;
-    ul.appendChild(li);
-  }
 }
 function readSpecForm() {
   const lines = (v) => v.split('\n').map((s) => s.trim()).filter(Boolean);
@@ -1013,36 +1196,30 @@ function dropSpecDraft(field) {
   delete d[field];
   try { localStorage.setItem(SPEC_DRAFT_KEY, JSON.stringify(d)); } catch {}
 }
-$('#coach-input').addEventListener('input', () => keepSpecDraft({ coachInput: $('#coach-input').value }));
 // Unsent composer words on Spec survive a refresh too, in the same draft slot.
 $('#thread-input').addEventListener('input', () => { if (state.step === 'spec') keepSpecDraft({ coachInput: $('#thread-input').value }); });
-// Puts back what only this browser had, then waits on a coach turn that was already sent. Nothing is sent again.
+// Puts back what only this browser had: unsent manual edits and composer words.
+// Nothing is sent again; a turn already running is waited on, not repeated.
 async function restoreSpec() {
   const d = loadSpecDraft(state.projectId);
-  if (d?.spec && JSON.stringify(d.spec) !== JSON.stringify(state.project?.spec || null)) { fillSpecForm(d.spec); saveSpecSoon(); }
+  if (d?.spec && JSON.stringify(d.spec) !== JSON.stringify(state.project?.spec || null)) {
+    fillSpecForm(d.spec); state.specFormDirty = true; saveSpecSoon();
+  }
   if (d?.coachInput && !$('#thread-input').value) { $('#thread-input').value = d.coachInput; updateLimitNote($('#thread-input')); }
-  // The saved conversation (adopted feedback) comes back with the draft, in the same render as the back line.
-  await renderFeedback();
   $('#spec-restored').hidden = false;
   let status = null;
   try { status = await api('GET', `/api/projects/${state.projectId}/status`); } catch { return; }
   if (!['queued', 'running'].includes(status?.status)) return;
-  $('#coach-send').disabled = true;
-  const wait = $('#coach-slow');
-  try {
-    await pollUntilDone({ slowEl: wait });
-    await refreshProject();
-    // Only the conversation: the plan form may have been edited while this waited.
-    if (state.step === 'spec') { renderCoach(); renderLivingPost(); }
-    loadThread().catch(() => null);
-  } finally { $('#coach-send').disabled = false; }
+  await pollUntilDone();
+  await refreshProject().catch(() => null);
+  loadThread().catch(() => null);
 }
 let saveTimer = null;
 function saveSpecSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(() => saveSpec().catch(() => {}), 600); }
 $('#spec-form').addEventListener('input', () => {
   const spec = readSpecForm();
+  state.specFormDirty = true;
   keepSpecDraft({ spec });
-  renderDraftText(spec);
   const flagged = !screenText(JSON.stringify(spec)).ok;
   $('#spec-privacy').textContent = flagged ? 'That looks like private information. Keep private stuff private. Use a nickname or make up the details.' : '';
   if (!flagged) saveSpecSoon();
@@ -1055,96 +1232,12 @@ async function saveSpec() {
   const result = await api('PUT', `/api/projects/${state.projectId}/spec`, { spec: sent });
   if (JSON.stringify(loadSpecDraft(state.projectId)?.spec) === JSON.stringify(sent)) dropSpecDraft('spec');
   state.approval = null;
+  state.specFormDirty = false;
   await refreshProject();
+  renderHeader();
+  renderLivingPost();
   return result;
 }
-
-function renderCoach() {
-  const log = $('#coach-log');
-  log.textContent = '';
-  for (const turn of state.project?.coach || []) {
-    const li = document.createElement('li');
-    li.className = turn.role === 'coach' ? 'from-coach' : 'from-reader';
-    const who = document.createElement('strong'); who.textContent = turn.role === 'coach' ? 'AI coach: ' : 'You: ';
-    const text = document.createElement('span'); text.textContent = turn.text;
-    li.append(who, text);
-    const cost = turn.role === 'coach' ? replyCostText(turn) : '';
-    if (cost) { const small = document.createElement('small'); small.className = 'reply-cost'; small.textContent = cost; li.appendChild(small); }
-    if (turn.questions?.length) { const ul = document.createElement('ul'); for (const q of turn.questions) { const qi = document.createElement('li'); qi.textContent = q; ul.appendChild(qi); } li.appendChild(ul); }
-    if (turn.takes?.length) {
-      const ul = document.createElement('ul');
-      for (const t of turn.takes) {
-        const ti = document.createElement('li');
-        const name = document.createElement('strong'); name.textContent = t.name;
-        const summary = document.createElement('span'); summary.textContent = ` ${t.summary}`;
-        ti.append(name, summary); ul.appendChild(ti);
-      }
-      li.appendChild(ul);
-    }
-    log.appendChild(li);
-  }
-  const left = state.project?.turnsLeft ?? 6;
-  $('#coach-turns').textContent = `${left} of 6 coach questions left.`;
-  $('#coach-cap').hidden = left > 0;
-  $('#coach-send').disabled = left <= 0;
-}
-function renderSpec() {
-  renderStarters();
-  if (state.project?.spec) fillSpecForm(state.project.spec); else if (!$$('#behaviors li').length) fillSpecForm({});
-  renderCoach();
-  renderLivingPost();
-}
-livePrivacy($('#coach-input'), $('#coach-privacy'));
-async function sendCoach(message) {
-  const err = $('#coach-error');
-  clearError(err);
-  if (!message.trim()) return showError(err, 'Say something to the coach first.');
-  if (!screenText(message).ok) return showError(err, 'That looks like private information. Keep private stuff private. Use a nickname or make up the details.');
-  try {
-    $('#coach-send').disabled = true;
-    term('$ coach: asking the AI coach');
-    await api('POST', `/api/projects/${state.projectId}/spec-turn`, { message, turn: (state.project?.coachTurns ?? 0) + 1 });
-    $('#coach-input').value = '';
-    updateLimitNote($('#coach-input'));
-    dropSpecDraft('coachInput');
-    const status = await pollUntilDone({ slowEl: $('#coach-slow') });
-    await refreshProject();
-    renderSpec();
-    if (status.status !== 'done') showError(err, status.message || "Well, that didn't work. Let's see if we can figure out why.");
-    else announce('The coach answered.');
-  } catch (error) {
-    if (error.data?.error === 'turn_cap') { $('#coach-cap').hidden = false; }
-    showError(err, error);
-  } finally { $('#coach-send').disabled = (state.project?.turnsLeft ?? 0) <= 0; loadThread().catch(() => null); showStageBudget(); }
-}
-$('#coach-send').addEventListener('click', () => sendCoach($('#coach-input').value));
-$('#cap-review').addEventListener('click', () => { $('#spec-more').open = true; $('#spec-form').scrollIntoView(); });
-$('#cap-simplify').addEventListener('click', () => { $$('#behaviors li').slice(1).forEach((li) => li.remove()); saveSpecSoon(); $('#spec-more').open = true; $('#spec-form').scrollIntoView(); });
-$('#cap-stop').addEventListener('click', () => { location.href = 'guide.html'; });
-$('#spec-fix-words').addEventListener('click', () => {
-  const words = $('#correction-input').value.trim();
-  if (words) sendCoach(`What you got wrong: ${words}`); else $('#thread-input').focus();
-});
-$('#spec-nothing').addEventListener('click', async () => {
-  const err = $('#spec-error');
-  try {
-    await saveSpec();
-    if (!state.project.specComplete) return showError(err, 'The plan is missing something. Fill in every part first.');
-    showSendPage();
-  } catch (error) { showError(err, error); }
-});
-
-// ------------------------------------------------------------------ approve and build
-
-function specView(dl, spec) {
-  dl.textContent = '';
-  const add = (term, value) => { const dt = document.createElement('dt'); dt.textContent = term; const dd = document.createElement('dd'); dd.textContent = value; dl.append(dt, dd); };
-  add('Title', spec.title); add('For', spec.for_whom); add('The moment', spec.moment); add('Look', spec.look);
-  for (const b of spec.behaviors || []) add(`Check ${b.id}`, `When ${b.when}, then ${b.then}.`);
-  if (spec.words_to_include?.length) add('Words to include', spec.words_to_include.join(' / '));
-  if (spec.out_of_scope?.length) add('Leave out', spec.out_of_scope.join(' / '));
-}
-function tier() { return spendTier(); }
 
 // ------------------------------------------------------------------ waiting (status polling)
 
@@ -1188,7 +1281,6 @@ function pollUntilDone({ onTick = () => {}, slowEl = null } = {}) {
   }).finally(() => { clearTimeout(slowTimer); if (slowEl) slowEl.hidden = true; });
 }
 // Best builds: every line comes from a real engine event (CONTRACT v3 section 7). Text is set with textContent only.
-const TERM_EVENT = { plan: '> plan', read: '> read', write: '> write', run: '> run', fix: '> fix', done: '\u2713', error: '\u2717' };
 const FORUM_EVENT = { plan: 'Planning', read: 'Read', write: 'Wrote', run: 'Ran', test: 'Checked', fix: 'Fixing', done: 'Done', error: 'Stopped' };
 function showEvents(events) {
   const list = $('#send-events');
@@ -1200,7 +1292,6 @@ function showEvents(events) {
     if (seen.has(key)) continue;
     seen.add(key);
     const text = String(e.text || '');
-    term(e.kind === 'test' ? text : `${TERM_EVENT[e.kind] || '>'} ${text}`.trim());
     const li = document.createElement('li');
     li.dataset.kind = String(e.kind);
     li.textContent = `${FORUM_EVENT[e.kind] || 'Step'}: ${text}`;
@@ -1209,7 +1300,6 @@ function showEvents(events) {
 }
 async function waitForBuild({ stay = false } = {}) {
   $('form[data-spend]').hidden = true;
-  $('#spend-try').hidden = true;
   $('#send-failed').hidden = true;
   $('#send-status').textContent = '';
   state.eventsSeen = new Set();
@@ -1221,28 +1311,20 @@ async function waitForBuild({ stay = false } = {}) {
   // read so the Build post lists every real step, not most of them.
   try { showEvents((await api('GET', `/api/projects/${state.projectId}/status`)).events); } catch {}
   await refreshProject();
-  await renderSend().catch(() => null);
   showStageBudget();
-  loadThread().catch(() => null);
-  // A fallback to a different AI needs a fresh approval; the next approve names that provider.
+  await loadThread().catch(() => null);
   state.provider = status.errorCode === 'reapprove' && status.reapprove ? status.reapprove.provider : undefined;
   $('form[data-spend]').hidden = false;
   if (status.status === 'done' || status.status === 'check_pending') {
-    if (status.kind !== 'agent_build') {
-      term('$ checking safety rules: passed');
-      term('$ writing gift.html');
-    }
-    term('$ waiting for you');
-    announce('Done. Your gift is at the top of the post: try it, comment to change it, or share it.');
-    // A reader who already tried it and moved on to sharing stays there: the
-    // build finishing late must not yank them back and hide the share controls.
-    if (state.step !== 'give') go('try');
+    announce('Done. Your gift is at the top of the Build post: try it, comment to change it, or share it.');
+    if (!isLockedView() && viewStage() !== 'build') go('try');
+    else { renderTry(); renderGive(); renderLivingPost(); }
     return;
   }
-  // A stopped build returns to the Spend post, where the reason and the retry live.
-  if (state.step !== 'send') go('send', { focus: false });
-  await renderSend();
-  term(`$ stopped: ${status.status}`);
+  // A stopped build: the reason and the retry live in whichever stage is active
+  // now (Spend for a new authorization, Build for a fix), never in locked history.
+  if (!isLockedView() && activeStage() === 'spend') showSendPage({ focus: false });
+  else if (!isLockedView()) { placePrimary(); renderLivingPost(); }
   $('#send-status').textContent = "Well, that didn't work. Let's see if we can figure out why.";
   $('#send-message').textContent = status.message || "Well, that didn't work. Let's see if we can figure out why.";
   $('#send-failed').hidden = false;
@@ -1297,7 +1379,7 @@ async function renderDebrief() {
   const box = $('[data-debrief]');
   const job = state.project?.job;
   const ended = state.projectId && job && SEND_KINDS.includes(job.kind) && ENDED.includes(job.status);
-  if (!ended || state.step === 'start') { box.hidden = true; return; }
+  if (!ended || state.step === 'start' || viewStage() !== 'build') { box.hidden = true; return; }
   box.hidden = false;
   if (state.debriefFor === state.projectId) return;
   try {
@@ -1329,8 +1411,13 @@ $('#debrief-get').addEventListener('click', async () => {
     showError($('#debrief-error'), error);
   } finally { button.disabled = false; }
 });
-$('#send-retry').addEventListener('click', () => showSendPage());
-$('#send-simplify').addEventListener('click', () => { go('spec'); $('#thread-input').focus(); });
+$('#send-retry').addEventListener('click', () => { if (activeStage() === 'spend') showSendPage(); else returnToActive(); });
+$('#send-simplify').addEventListener('click', () => {
+  returnToActive();
+  const input = $('#thread-input');
+  if (!input.value) { input.value = 'Please simplify the specification so it can build: '; updateLimitNote(input); }
+  input.focus();
+});
 $('#send-check').addEventListener('click', () => waitForBuild());
 
 // ------------------------------------------------------------------ try
@@ -1392,13 +1479,10 @@ function renderTry() {
   if (!p) return;
   $('#gift-stage').hidden = !p.currentVersion;
   if (giftFrame().getAttribute('src') !== p.rawUrl) setGiftSrc(p.rawUrl);
-  // The approved plan stays on screen in both skins. Titles can hold HTML, so it's text only.
-  $('#try-plan-title').textContent = p.spec?.title || '';
-  specView($('#try-spec'), p.spec || {});
   $('#gift-note').hidden = true;
   const pending = $('#try-pending');
   pending.hidden = p.moderation !== 'pending' && p.moderation !== 'hosting_restricted';
-  pending.textContent = p.moderation === 'pending' ? 'Safety check pending. You can try your gift now. Sharing and download open up once the check runs.' : 'Download only for this one. You can download it, but it can\'t get a share link.';
+  pending.textContent = p.moderation === 'pending' ? 'Safety check pending. You can try your gift now. Sharing opens up once the check runs.' : 'Export only for this one. You can export it from the top of the page, but it can\'t get a share link.';
   $('#try-recheck').hidden = p.moderation !== 'pending';
   const checks = $('#checks');
   checks.textContent = '';
@@ -1411,65 +1495,24 @@ function renderTry() {
     yi.setAttribute('aria-describedby', text.id); yes.append(yi, ' Did this work?');
     const no = document.createElement('button'); no.type = 'button'; no.className = 'link'; no.textContent = 'Not yet';
     no.setAttribute('aria-describedby', text.id);
-    no.addEventListener('click', () => { yi.checked = false; $('#fix-tapped').value = b.when; $('#fix-expected').value = b.then; const input = $('#thread-input'); if (!input.value) { input.value = `When ${b.when}, I expected: ${b.then}. That did not happen.`; updateLimitNote(input); } input.focus(); input.scrollIntoView({ block: 'center' }); });
+    no.addEventListener('click', () => { yi.checked = false; const input = $('#thread-input'); if (!input.value) { input.value = `When ${b.when}, I expected: ${b.then}. That did not happen.`; updateLimitNote(input); } input.focus(); input.scrollIntoView({ block: 'center' }); });
     li.append(text, yes, no);
     checks.appendChild(li);
-  }
-  const versions = $('#versions');
-  versions.textContent = '';
-  for (const v of p.versions || []) {
-    const li = document.createElement('li');
-    const label = document.createElement('span');
-    label.textContent = `Version ${v.n}${v.summary === 'fix' ? ' (a fix)' : ''}${v.n === p.currentVersion ? ', the one you see now' : ''}`;
-    li.appendChild(label);
-    if (v.n !== p.currentVersion) {
-      const back = document.createElement('button'); back.type = 'button'; back.textContent = `Go back to version ${v.n}`;
-      back.addEventListener('click', async () => { await api('POST', `/api/projects/${state.projectId}/revert/${v.n}`); await refreshProject(); renderTry(); announce(`Back to version ${v.n}.`); });
-      li.appendChild(back);
-    }
-    versions.appendChild(li);
   }
   $('#build-status').textContent = p.currentVersion
     ? `Build status: version ${p.currentVersion} is ready to try at the top of this post.${p.job ? ` Last job: ${p.job.kind}, ${STATUS_WORDS[p.job.status] || p.job.status}.` : ''}`
     : 'Build status: no version yet.';
-  fillBuildTries();
-  $('#fresh').hidden = (p.fixesSinceConfirm || 0) < 2;
   renderFixCard();
-  const fixEst = state.thread?.estimate;
-  $('#fix-cost').textContent = `Estimate, not a charge: a typical fix uses about ${money(fixEst?.fastFixTypicalMicros ?? state.config?.expected?.fast ?? 100_000)} (${fixEst ? `based on ${fixEst.basis}` : "the server's typical Fast figure"}), out of your per-person budget for everything here. The exact amount shows in your tries after it runs.`;
 }
-// Per-try cost where the server links a job to what it charged (the /send turns, chargedMicros). A fix try is
-// the comment-to-revise path, so its cost is the cost of that comment's revision. No linkage, no invented number.
-async function fillBuildTries() {
-  const list = $('#build-tries');
-  if (!list || !state.projectId) return;
-  let data;
-  try { data = await api('GET', `/api/projects/${state.projectId}/send`); } catch { return; }
-  state.send = data;
-  renderFixCard();
-  list.textContent = '';
-  if (!data.turns?.length) { const li = document.createElement('li'); li.textContent = 'No tries yet, so nothing spent on building.'; list.appendChild(li); return; }
-  for (const t of data.turns) {
-    const li = document.createElement('li');
-    li.textContent = `${t.tier === 'best' ? 'Best' : 'Fast'} ${t.operation === 'fix' ? 'fix (from your comment)' : t.operation}: this try cost you ${money(t.chargedMicros ?? t.usedMicros)} of the ${money(t.budgetMicros)} you allowed, ${STATUS_WORDS[t.status] || t.status}${t.version ? `, version ${t.version}` : ''}.`;
-    list.appendChild(li);
-  }
-}
-for (const id of ['fix-tapped', 'fix-expected', 'fix-got']) livePrivacy($(`#${id}`), $('#fix-privacy'));
-// A fix is approved in the Build post (or, for readers who opened it, the detailed
-// form under the hood). Either way the tier comes from the post's always-visible
-// picker, so a Best version never dead-ends on a Fast approval the server refuses.
-async function askFix(freshStart, { report: given = null, errEl = null } = {}) {
-  const err = errEl || $('#fix-error');
+async function askFix(freshStart, { report = null, errEl = null } = {}) {
+  const err = errEl || $('#fix-card-error');
   clearError(err);
-  const report = given || { tapped: $('#fix-tapped').value.trim(), expected: $('#fix-expected').value.trim(), got: $('#fix-got').value.trim() };
-  if (!report.tapped || !report.expected || !report.got) return showError(err, 'Comment below what to change first, or fill in what you did, what you expected, and what actually happened.');
+  if (!report?.tapped || !report?.expected || !report?.got) return showError(err, 'Comment below what to change first, then approve the fix here.');
   try {
     const budgetMicros = fixBudget();
     if (!budgetMicros) throw new Error('Reload to check the cost before approving a fix.');
     const approval = await api('POST', `/api/projects/${state.projectId}/approve`, { ...reviewedPlan(), expectedSourceVersion: state.project.currentVersion, budgetMicros, tier: fixTier(), operation: 'fix', provider: state.provider });
     const token = await turnstileToken('turnstile-fix', 'build');
-    term('$ asking the AI to fix it');
     await api('POST', `/api/projects/${state.projectId}/fix`, { ...report, error: state.lastGiftError, tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, freshStart, applyProposalEntryId: state.applyProposalEntryId || undefined });
     state.pendingFix = null;
     state.applyProposalEntryId = null;
@@ -1478,8 +1521,6 @@ async function askFix(freshStart, { report: given = null, errEl = null } = {}) {
     await waitForBuild();
   } catch (error) { showError(err, error); }
 }
-$('#fix-button').addEventListener('click', () => askFix(false));
-$('#fresh-button').addEventListener('click', () => askFix(true));
 $('#fix-approve').addEventListener('click', () => askFix(false, {
   report: { tapped: 'I tried the gift', expected: 'It works the way the plan says', got: state.pendingFix || '' },
   errEl: $('#fix-card-error'),
@@ -1488,27 +1529,27 @@ $('#fix-card-fresh').addEventListener('click', () => askFix(true, {
   report: { tapped: 'I tried the gift', expected: 'It works the way the plan says', got: state.pendingFix || 'The last fixes did not land. Start fresh from the plan.' },
   errEl: $('#fix-card-error'),
 }));
-$('#try-spend').addEventListener('click', () => showSendPage());
 $('#try-good').addEventListener('click', async () => {
   try { await api('POST', `/api/projects/${state.projectId}/confirm`, { works: true }); } catch {}
-  go('give');
+  renderGive();
+  $('#share-before').scrollIntoView({ block: 'center' });
+  $('#share-button')?.focus();
 });
 $('#try-recheck').addEventListener('click', async () => {
   try { await api('POST', `/api/projects/${state.projectId}/recheck`, {}); await pollUntilDone({ slowEl: $('#recheck-slow') }); } catch {}
   await refreshProject(); renderTry(); showStageBudget(); loadThread().catch(() => null);
 });
 
-// ------------------------------------------------------------------ give
+// ------------------------------------------------------------------ share (in the Build post)
 
 function renderGive() {
   const share = state.project?.share;
-  $('#gift-stage').hidden = !state.project?.currentVersion;
+  const hasVersion = Boolean(state.project?.currentVersion);
+  $('#gift-stage').hidden = !hasVersion;
   if (state.project?.rawUrl && giftFrame().getAttribute('src') !== state.project.rawUrl) setGiftSrc(state.project.rawUrl);
-  $('#give-plan-title').textContent = state.project?.spec?.title || '';
-  $('#share-before').hidden = Boolean(share && state.shareShown);
-  $('#share-after').hidden = !(share && state.shareShown);
+  $('#share-before').hidden = !hasVersion || Boolean(share && state.shareShown);
+  $('#share-after').hidden = !hasVersion || !(share && state.shareShown);
 }
-$('#share-back').addEventListener('click', () => go('try'));
 $('#share-button').addEventListener('click', async () => {
   const err = $('#share-error');
   clearError(err);
@@ -1534,56 +1575,10 @@ $('#disable-share').addEventListener('click', async () => {
   if (!state.share) return;
   try { await api('POST', `/api/shares/${state.share.shareId}/disable`, { manageCode: state.share.manageCode }); $('#share-off').hidden = false; announce('This link is off now.'); } catch (error) { showError($('#share-error'), error); }
 });
-$('#download-button').addEventListener('click', async () => {
-  const err = $('#download-error');
-  clearError(err);
-  const response = await fetch(`/api/projects/${state.projectId}/download`, { credentials: 'same-origin' });
-  if (!response.ok) { let m = 'That download didn\'t work.'; try { m = (await response.json()).message; } catch {} return showError(err, m); }
-  const blob = await response.blob();
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  // A Best (bundle) version downloads as a zip of its files; a Fast one as its single page.
-  a.download = (response.headers.get('content-type') || '').startsWith('application/zip') ? 'gift.zip' : 'gift.html';
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-});
-$('#keep-button').addEventListener('click', async () => {
-  try {
-    const { recoveryCode } = await api('POST', `/api/projects/${state.projectId}/keep`, {});
-    const box = $('#keep-code'); box.textContent = `Your recovery code: ${recoveryCode}. Write it down. It's the only way to ask for this copy back.`; box.hidden = false;
-  } catch (error) { showError($('#share-error'), error); }
-});
-$('#delete-button').addEventListener('click', () => { $('#delete-confirm').hidden = false; $('#delete-yes').focus(); });
-$('#delete-no').addEventListener('click', () => { $('#delete-confirm').hidden = true; });
-$('#delete-yes').addEventListener('click', async () => {
-  await api('DELETE', `/api/projects/${state.projectId}`);
-  state.project = null; state.projectId = null;
-  history.replaceState(null, '', location.pathname);
-  go('start');
-  announce('Deleted from the live site.');
-});
-for (const b of $$('.export-button')) b.addEventListener('click', () => {
-  const text = exportText({ see: state.project?.see, spec: state.project?.spec });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' }));
-  a.download = 'build-it-yourself.md';
-  document.body.appendChild(a); a.click(); a.remove();
-});
-
-for (const b of $$('.start-over')) b.addEventListener('click', async () => {
-  state.project = null; state.projectId = null; state.approval = null; state.shareShown = false;
-  for (let i = 0; i < 3; i++) $(`#q${i}`).value = '';
-  fillSpecForm({});
-  try { const p = await api('POST', '/api/projects', { skin: document.documentElement.dataset.skin }); state.projectId = p.id; await refreshProject(); go('see'); }
-  catch { go('start'); }
-});
-
 
 // ------------------------------------------------------------------ stage budgets (See, Spec and Send)
-// Search results, pasted feedback and model drafts are third-party text: every piece goes in with textContent.
+// Search results and model drafts are third-party text: every piece goes in with textContent.
 
-const DRAFT_LABEL = "Model output, review required. It can't approve or change anything.";
-const FEEDBACK_LABEL = 'Pasted from another chat. Treat it as a suggestion.';
 // Sub-cent honesty (adapted from See it. Spec it. Send it. app/pages.js toFixed(4) dollars, commit 74a2649,
 // Apache-2.0; see VENDORED.md): a real charge under ten cents shows four decimals instead of rounding to $0.00,
 // and a nonzero amount too small for four decimals says so instead of claiming zero.
@@ -1603,15 +1598,6 @@ const centsUp = (m) => (Math.ceil(Math.max(0, Number(m) || 0) / 10_000) / 100).t
 // One reply's own cost, from the job linkage the server stored on the message. No linkage, no
 // number. Tokens are the provider's counts or plainly unavailable; a figure that includes a
 // try charged at its reserve says approximate; pending money is named, never folded in.
-function replyCostText(m) {
-  if (!m || m.costMicros === undefined || m.costMicros === null) return '';
-  const tokens = m.tokens && (m.tokens.inputTokens !== null || m.tokens.outputTokens !== null)
-    ? ` · ${(m.tokens.inputTokens ?? 0).toLocaleString('en-US')} tokens in, ${(m.tokens.outputTokens ?? 0).toLocaleString('en-US')} tokens out${m.tokensComplete === false ? ' (some tries did not report tokens)' : ''}`
-    : ' · token count unavailable';
-  const pending = m.pendingMicros > 0 ? ` · up to ${money(m.pendingMicros)} still settling` : '';
-  const approx = m.approximate ? ' (approximate: includes a try charged at the reserved amount)' : '';
-  return ` this reply cost ${money(m.costMicros)}${approx}${tokens}${pending}`;
-}
 const pid = () => state.projectId;
 
 // One cost rendering for every refresh path (Track C): stage breakdown with labeled
@@ -1620,15 +1606,17 @@ const pid = () => state.projectId;
 // precision, so a real charge never reads as $0.00.
 function renderCosts(b) {
   if (!b) return;
-  const person = b.person ? ` That is part of your ${money(b.person.capMicros)} per-person budget for everything here; ${moneyDown(b.person.remainingMicros)} of that is left.` : '';
-  for (const el of $$('[data-see-budget]')) el.textContent = `AI help used in See it!: ${money(b.see.usedMicros)} of the ${money(b.see.capMicros)} See it! stage cap.${person}`;
-  for (const el of $$('[data-spec-budget]')) el.textContent = `AI help used in Spec it!: ${money(b.spec.usedMicros)} of the ${money(b.spec.capMicros)} Spec it! stage cap.${person}`;
+  const personLeft = b.person && b.person.remainingMicros !== null && b.person.remainingMicros !== undefined
+    ? moneyDown(b.person.remainingMicros) : null;
   const line = $('#thread-costs');
   if (!line) return;
   const pending = (m) => (m > 0 ? ` (+ ${money(m)} still settling)` : '');
+  // Every token figure the provider reported, or plainly unavailable: silence would read as
+  // zero. Cached and thinking tokens show only when reported and nonzero.
+  const tok = (n) => Number(n).toLocaleString('en-US');
   const tokens = b.tokens && (b.tokens.inputTokens !== null || b.tokens.outputTokens !== null)
-    ? `${(b.tokens.inputTokens ?? 0).toLocaleString('en-US')} tokens in, ${(b.tokens.outputTokens ?? 0).toLocaleString('en-US')} out${b.tokensComplete === false ? ' (some calls did not report tokens)' : ''}`
-    : '';
+    ? `${tok(b.tokens.inputTokens ?? 0)} tokens in${b.tokens.cachedTokens ? ` (${tok(b.tokens.cachedTokens)} cached)` : ''}, ${tok(b.tokens.outputTokens ?? 0)} out${b.tokens.thoughtTokens ? ` (${tok(b.tokens.thoughtTokens)} thinking)` : ''}${b.tokensComplete === false ? ' (some calls did not report tokens)' : ''}`
+    : 'Token count unavailable';
   // The same figures, as chips in the composer (Dec 11 visual round): every
   // stage, denominator, pending amount and the total stays on screen, in two
   // compact rows instead of a paragraph. Text is set with textContent only.
@@ -1643,16 +1631,21 @@ function renderCosts(b) {
     chip('Spent so far', 'cost-chip-label'),
     chip(`See it! ${money(b.see.settledMicros)}${pending(b.see.pendingMicros)} of ${money(b.see.capMicros)}`),
     chip(`Spec it! ${money(b.spec.settledMicros)}${pending(b.spec.pendingMicros)} of ${money(b.spec.capMicros)}`),
-    chip(`Build it! ${money(b.send.settledMicros)}${pending(b.send.pendingMicros)}`),
+    // Costs by stage means all four stages: Spend discussion is its own figure, never folded
+    // into Build. An older payload without the split falls back to the combined Send figure.
+    ...(b.spend && b.build ? [
+      chip(`Spend it! ${money(b.spend.settledMicros)}${pending(b.spend.pendingMicros)}`),
+      chip(`Build it! ${money(b.build.settledMicros)}${pending(b.build.pendingMicros)}`),
+    ] : [chip(`Build it! ${money(b.send.settledMicros)}${pending(b.send.pendingMicros)}`)]),
   );
   if (b.debrief.settledMicros > 0 || b.debrief.pendingMicros > 0) {
     line.appendChild(chip(`debrief ${money(b.debrief.settledMicros)}${pending(b.debrief.pendingMicros)} (paid by the site)`));
   }
   line.appendChild(chip(`Total settled ${money(b.settledMicros)}${pending(b.pendingMicros)}`
-    + (b.person ? ` of your ${money(b.person.capMicros)} budget, ${moneyDown(b.person.remainingMicros)} left` : ''), 'cost-chip-total'));
-  if (tokens) line.appendChild(chip(tokens));
+    + (b.person ? ` of your ${money(b.person.capMicros)} budget${personLeft ? `, ${personLeft} left` : ''}` : ''), 'cost-chip-total'));
+  line.appendChild(chip(tokens));
   summaryMoney = `${money(b.settledMicros)} spent${b.pendingMicros > 0 ? ` (+${money(b.pendingMicros)} settling)` : ''}`
-    + (b.person ? ` · ${moneyDown(b.person.remainingMicros)} left` : '');
+    + (personLeft ? ` · ${personLeft} left` : '');
   renderComposerSummary();
 }
 async function showStageBudget() {
@@ -1674,159 +1667,34 @@ async function runHelper(path, body) {
   return pollUntilDone();
 }
 
-// ---- See: the Vision Quest coach (Issue 4's interview, in this app's clothes)
+// ---- See context: the coach state behind the post's sections (no coach interface;
+// the conversation is the thread, the sections are in the living post)
 
 async function renderSeeStage() {
   showStageBudget();
-  for (const box of $$('.search-box[data-stage="see"]')) renderSearch(box);
+  fetchSearch('see').then(() => renderResearch()).catch(() => null);
   if (!pid()) return;
   try { await loadQuestCoach(); } catch {}
 }
 async function loadQuestCoach() {
   state.coach = await api('GET', `/api/projects/${pid()}/quest-coach`);
-  renderQuestCoach();
-}
-function coachBubble(role, text, meta = null) {
-  const log = $('#quest-coach-log');
-  const li = document.createElement('li');
-  li.className = role === 'user' ? 'me' : 'ai';
-  li.textContent = text;
-  const cost = role === 'assistant' ? replyCostText(meta) : '';
-  if (cost) { const small = document.createElement('small'); small.className = 'reply-cost'; small.textContent = cost; li.appendChild(small); }
-  log.appendChild(li);
-}
-function renderQuestCoach() {
-  const c = state.coach;
-  if (!c) return;
-  const log = $('#quest-coach-log');
-  log.textContent = '';
-  coachBubble('assistant', c.opener);
-  for (const m of c.messages) coachBubble(m.role, m.content, m);
-  log.scrollTop = log.scrollHeight;
-  $('#quest-coach-ask').hidden = c.done;
-  $('#quest-coach-finish').hidden = !c.canFinish;
-  $('#quest-coach-done').hidden = !c.done;
-  renderCoachSidebar(c);
   renderLivingPost();
 }
-// The sidebar renders only what the coach view already carries: the project's own records and the ledger's
-// budget block. Rendering it never calls anything.
-function renderCoachSidebar(c) {
-  const s = c.sidebar;
-  const openCount = s.assumptions.filter((a) => a.status === 'open').length;
-  $('#coach-side-summary').textContent = `${s.confirmed.length} confirmed, ${openCount} ${openCount === 1 ? 'assumption' : 'assumptions'}, ${s.unanswered.length} still to talk about. ${money(c.budget.usedMicros)} of the ${money(c.budget.capMicros)} See it! stage cap used.`;
-  const fill = (id, items, empty, make) => {
-    const ul = $(id); ul.textContent = '';
-    if (!items.length) { const li = document.createElement('li'); li.textContent = empty; ul.appendChild(li); return; }
-    for (const item of items) ul.appendChild(make(item));
-  };
-  fill('#coach-confirmed', s.confirmed, 'Nothing confirmed yet.', (item) => {
-    const li = document.createElement('li');
-    li.textContent = `${item.label}: ${item.value} `;
-    const src = document.createElement('span'); src.className = 'hint';
-    src.textContent = item.source === 'import' ? '(from what you brought)' : item.source === 'reader' ? '(you settled this)' : '(from the conversation)';
-    li.appendChild(src);
-    return li;
-  });
-  fill('#coach-assumptions', s.assumptions, 'None so far.', (a) => {
-    const li = document.createElement('li');
-    const text = document.createElement('span');
-    text.textContent = a.status === 'confirmed' ? `${a.value || a.text} (you said that's right)` : a.status === 'rejected' ? `${a.text} (you said no)` : a.text;
-    li.appendChild(text);
-    if (a.status === 'open') {
-      const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'link'; yes.textContent = "That's right";
-      yes.addEventListener('click', () => correctAssumption(a.id, 'confirm'));
-      const fix = document.createElement('button'); fix.type = 'button'; fix.className = 'link'; fix.textContent = 'Fix it';
-      fix.addEventListener('click', () => {
-        const input = document.createElement('input'); input.maxLength = 1000; input.value = a.text; input.setAttribute('aria-label', 'Your corrected version');
-        const save = document.createElement('button'); save.type = 'button'; save.className = 'link'; save.textContent = 'Save';
-        save.addEventListener('click', () => { if (input.value.trim()) correctAssumption(a.id, 'confirm', input.value.trim()); });
-        li.replaceChildren(text, input, save);
-        input.focus();
-      });
-      const no = document.createElement('button'); no.type = 'button'; no.className = 'link'; no.textContent = 'Not right';
-      no.addEventListener('click', () => correctAssumption(a.id, 'reject'));
-      li.append(' ', yes, ' ', fix, ' ', no);
-    }
-    return li;
-  });
-  fill('#coach-open', s.unanswered, 'Nothing. The coach has what it needs.', (a) => {
-    const li = document.createElement('li'); li.textContent = a.question; return li;
-  });
-  fill('#coach-imported', s.imported.sources, 'Nothing brought in yet.', (i) => {
-    const li = document.createElement('li'); li.textContent = `${i.source} (${i.kind})`; return li;
-  });
-  if (s.imported.hasAssessment) {
-    const li = document.createElement('li');
-    li.textContent = `The check settled ${s.imported.settled.length} ${s.imported.settled.length === 1 ? 'thing' : 'things'} and left ${s.imported.openCount} open.`;
-    $('#coach-imported').appendChild(li);
-  }
-  $('#coach-budget').textContent = c.person.remainingMicros === null || c.person.remainingMicros === undefined
-    ? `AI help for See it!: ${money(c.budget.usedMicros)} of the ${money(c.budget.capMicros)} See it! stage cap used.`
-    : `AI help for See it!: ${money(c.budget.usedMicros)} of the ${money(c.budget.capMicros)} See it! stage cap used. You have ${moneyDown(c.person.remainingMicros)} left of your per-person budget for everything here.`;
-}
-async function correctAssumption(id, action, text) {
-  const err = $('#quest-coach-error');
-  clearError(err);
-  try {
-    state.coach = await api('POST', `/api/projects/${pid()}/quest-coach/correct`, { id, action, ...(text ? { text } : {}) });
-    renderQuestCoach();
-    announce('Saved. The coach will go with that.');
-  } catch (error) { showError(err, error); }
-}
-livePrivacy($('#quest-coach-input'), $('#quest-coach-privacy'));
 livePrivacy($('#thread-input'), $('#thread-privacy'));
-let coachBusy = false;
-async function sendCoachMessage() {
-  const err = $('#quest-coach-error');
-  clearError(err);
-  const input = $('#quest-coach-input');
-  const text = input.value.trim();
-  if (!text || coachBusy) return;
-  coachBusy = true;
-  $('#quest-coach-send').disabled = true;
-  try {
-    term('$ see: coach turn');
-    const status = await runHelper(`/api/projects/${pid()}/quest-coach`, { message: text });
-    if (status.status !== 'done') return showError(err, status.message || "Well, that didn't work. Let's see if we can figure out why.");
-    input.value = '';
-    updateLimitNote(input);
-    await loadQuestCoach();
-    $('#quest-coach-input').focus();
-  } catch (error) { showError(err, error); }
-  finally { coachBusy = false; $('#quest-coach-send').disabled = false; loadThread().catch(() => null); showStageBudget(); }
-}
-$('#quest-coach-send').addEventListener('click', sendCoachMessage);
-$('#quest-coach-input').addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); sendCoachMessage(); } });
+// Fallback only, until POST /thread/advance is live: turn the See conversation
+// into the context the specification is written from.
 async function finishCoach() {
-  const err = $('#quest-coach-error');
+  const err = $('#thread-error');
   clearError(err);
-  $('#quest-coach-finish').disabled = true;
   try {
-    term('$ see: turning the conversation into the plan answers');
     const status = await runHelper(`/api/projects/${pid()}/quest-coach/finish`, {});
     if (status.status !== 'done') { showError(err, status.message || "Well, that didn't work. Let's see if we can figure out why."); return false; }
     await loadQuestCoach();
     await refreshProject();
-    announce('Done. Your answers are saved and the plan post has them.');
+    announce('Done. Your answers are saved and the specification post has them.');
     return true;
   } catch (error) { showError(err, error); return false; }
-  finally { $('#quest-coach-finish').disabled = false; loadThread().catch(() => null); showStageBudget(); }
-}
-$('#quest-coach-finish').addEventListener('click', finishCoach);
-$('#see-download').addEventListener('click', () => download(`/api/projects/${pid()}/see.md`, 'see.md').catch((e) => showError($('#quest-coach-error'), e)));
-$('#quest-on').addEventListener('click', async () => { await refreshProject(); go('spec'); });
-$('#coach-export').addEventListener('click', () => download(`/api/projects/${pid()}/export?format=zip`, 'my-project.zip').catch((e) => showError($('#quest-coach-error'), e)));
-// The sidebar collapses to its summary line. It starts collapsed on a narrow screen; the toggle works anywhere.
-$('#coach-side-toggle').addEventListener('click', () => {
-  const body = $('#coach-side-body');
-  const open = body.hidden;
-  body.hidden = !open;
-  $('#coach-side-toggle').setAttribute('aria-expanded', String(open));
-});
-if (window.matchMedia && window.matchMedia('(max-width: 40rem)').matches) {
-  $('#coach-side-body').hidden = true;
-  $('#coach-side-toggle').setAttribute('aria-expanded', 'false');
+  finally { loadThread().catch(() => null); showStageBudget(); }
 }
 // Voice: the browser's own speech recognition, behind a feature check. The words land in the same input the
 // typed path uses; nothing is recorded, uploaded, or charged. Where the browser has none, the button stays hidden
@@ -1866,142 +1734,17 @@ function attachMic(button, input) {
     try { recognition.start(); } catch { recognition = null; failed = true; button.textContent = 'Mic blocked. Type instead.'; }
   });
 }
-attachMic($('#quest-coach-mic'), $('#quest-coach-input'));
 attachMic($('#thread-mic'), $('#thread-input'));
 
-// ---- bounded search (See and Spec)
-
-async function renderSearch(box) {
-  if (!pid()) return;
-  let data;
-  try { data = await api('GET', `/api/projects/${pid()}/search?stage=${box.dataset.stage}`); } catch { return; }
-  $('.search-used', box).textContent = data.connected ? `${data.used} of ${data.max} searches used. Each one that runs is a flat ${money(data.chargeMicros ?? 2000)} charge; a failed search costs nothing.` : "Search isn't connected here, so nothing gets checked.";
-  $('.search-go', box).disabled = data.connected && data.used >= data.max;
-  const list = $('.search-results', box);
-  list.textContent = '';
-  $('.search-label', box).hidden = !data.results.length;
-  for (const s of data.results) {
-    const li = document.createElement('li');
-    const q = document.createElement('p'); q.textContent = `You searched: ${s.query}`; li.appendChild(q);
-    const ul = document.createElement('ul');
-    if (!s.results.length) { const none = document.createElement('li'); none.textContent = 'Nothing found.'; ul.appendChild(none); }
-    for (const r of s.results) {
-      const item = document.createElement('li');
-      const title = document.createElement('strong'); title.textContent = r.title;
-      const meta = document.createElement('span'); meta.textContent = ` (${r.source}${r.license ? `, ${r.license}` : ''}) `;
-      const url = document.createElement('code'); url.textContent = r.url;
-      const snippet = document.createElement('p'); snippet.textContent = r.snippet;
-      item.append(title, meta, url, snippet);
-      ul.appendChild(item);
-    }
-    li.appendChild(ul);
-    list.appendChild(li);
-  }
-}
-for (const box of $$('.search-box')) {
-  $('.search-go', box).addEventListener('click', async () => {
-    const err = $('.search-error', box);
-    clearError(err);
-    const query = $('.search-q', box).value.trim();
-    if (query.length < 3) return showError(err, 'Search for at least 3 characters.');
-    if (!screenText(query).ok) return showError(err, 'That looks like private information. Keep private stuff private. Use a nickname or make up the details.');
-    $('.search-go', box).disabled = true;
-    try {
-      term(`$ search (${box.dataset.stage}): ${query}`);
-      const status = await runHelper(`/api/projects/${pid()}/search`, { stage: box.dataset.stage, query });
-      if (status.status === 'done' && status.result && status.result.n === null) showError(err, "Search isn't connected here, so nothing was checked.");
-      else if (status.status !== 'done') showError(err, status.message || "Search didn't answer.");
-      $('.search-q', box).value = '';
-    } catch (error) { showError(err, error); } finally { $('.search-go', box).disabled = false; await renderSearch(box); showStageBudget(); }
-  });
-}
-
-// ---- Spec: the files, outside feedback and revise
+// ---- Spec stage entry: context, prior research, and the edit panel's form
 
 async function renderSpecStage() {
   showStageBudget();
+  fetchSearch('spec').then(() => renderResearch()).catch(() => null);
   if (pid()) loadQuestCoach().catch(() => {});
-  for (const box of $$('.search-box[data-stage="spec"]')) renderSearch(box);
-  renderFeedback();
+  if (!state.specFormDirty && state.project?.spec) fillSpecForm(state.project.spec);
+  renderLivingPost();
 }
-$('#spec-md').addEventListener('click', () => download(`/api/projects/${pid()}/spec.md`, 'spec.md').catch((e) => showError($('#feedback-error'), e)));
-$('#spec-prompt').addEventListener('click', async () => {
-  try {
-    const { prompt } = await api('GET', `/api/projects/${pid()}/spec/export`);
-    const box = $('#spec-prompt-text');
-    box.value = prompt; box.hidden = false; $('#spec-prompt-label').hidden = false;
-    box.focus(); box.select();
-  } catch (error) { showError($('#feedback-error'), error); }
-});
-livePrivacy($('#feedback-text'), $('#feedback-privacy'));
-async function renderFeedback() {
-  if (!pid()) return;
-  let data;
-  try { data = await api('GET', `/api/projects/${pid()}/spec/feedback`); } catch { return; }
-  state.feedback = data;
-  const list = $('#feedback-list');
-  list.textContent = '';
-  for (const r of data.rounds) {
-    const li = document.createElement('li');
-    const head = document.createElement('p'); head.textContent = `Round ${r.round}, from ${r.source}. ${FEEDBACK_LABEL}`;
-    const body = document.createElement('p'); body.className = 'pasted'; body.textContent = r.text;
-    li.append(head, body);
-    list.appendChild(li);
-  }
-  $('#feedback-save').disabled = data.rounds.length >= data.max;
-  $('#revise-button').hidden = !data.rounds.length;
-  $('#revise-button').disabled = data.revisesUsed >= data.revisesMax;
-  $('#revise-left').textContent = data.rounds.length ? `${data.revisesUsed} of ${data.revisesMax} revisions used. ${data.rounds.length} of ${data.max} rounds of feedback saved.` : '';
-}
-$('#feedback-save').addEventListener('click', async () => {
-  const err = $('#feedback-error');
-  clearError(err);
-  const source = $('#feedback-source').value.trim() || 'Another chat';
-  const text = $('#feedback-text').value;
-  if (!text.trim()) return showError(err, 'Paste what the other chat said first.');
-  if (!screenText(text).ok) return showError(err, 'That looks like private information. Keep private stuff private. Use a nickname or make up the details.');
-  try {
-    await api('POST', `/api/projects/${pid()}/spec/feedback`, { source, text });
-    $('#feedback-text').value = '';
-    updateLimitNote($('#feedback-text'));
-    announce('Feedback saved.');
-  } catch (error) { showError(err, error); }
-  renderFeedback();
-});
-function showProposal(result) {
-  state.proposal = result.proposal;
-  $('#revise-proposal').hidden = false;
-  $('#revise-proposal .draft-label').textContent = result.label || DRAFT_LABEL;
-  const list = $('#revise-changes'); list.textContent = '';
-  for (const c of result.changes || []) { const li = document.createElement('li'); li.textContent = `${c.part}: ${c.why}`; list.appendChild(li); }
-  specView($('#revise-spec'), result.proposal || {});
-}
-$('#revise-button').addEventListener('click', async () => {
-  const err = $('#feedback-error');
-  clearError(err);
-  const ids = (state.feedback?.rounds || []).slice(-3).map((r) => r.feedbackId);
-  $('#revise-button').disabled = true;
-  try {
-    term('$ spec: asking the AI to revise the plan');
-    const status = await runHelper(`/api/projects/${pid()}/spec/revise`, { feedbackIds: ids });
-    if (status.status !== 'done' || !status.result) showError(err, status.message || "Well, that didn't work. Let's see if we can figure out why.");
-    else { showProposal(status.result); announce('A revised plan is ready to review. Nothing changed yet.'); }
-  } catch (error) { showError(err, error); } finally { renderFeedback(); showStageBudget(); }
-});
-$('#revise-use').addEventListener('click', async () => {
-  if (!state.proposal) return;
-  try {
-    await api('PUT', `/api/projects/${pid()}/spec`, { spec: state.proposal });
-    state.approval = null; state.proposal = null;
-    await refreshProject();
-    fillSpecForm(state.project.spec || {});
-    $('#revise-proposal').hidden = true;
-    renderLivingPost();
-    loadThread().catch(() => null);
-    announce('Your plan now uses the revision.');
-  } catch (error) { showError($('#feedback-error'), error); }
-});
-$('#revise-keep').addEventListener('click', () => { state.proposal = null; $('#revise-proposal').hidden = true; });
 
 // ---- Send: the spending page
 
@@ -2018,8 +1761,7 @@ function showSendPage({ focus = true, tier: lean = null } = {}) {
   form.hidden = false;
   for (const el of form.querySelectorAll('input, button')) el.disabled = false;
   $('#send-failed').hidden = true;
-  $('#spend-try').hidden = !state.project?.currentVersion;
-  // The Spend post's intro already says pick, set, press Send it; the status
+  // The Spend post's intro already says pick, set, press Spend it!; the status
   // line stays empty until there is a real status to report (dedupe).
   $('#send-status').textContent = '';
 }
@@ -2077,7 +1819,6 @@ $('form[data-spend]').addEventListener('submit', async (e) => {
     const t = spendTier();
     const approval = await api('POST', `/api/projects/${pid()}/approve`, { ...reviewedPlan(), tier: t, operation: 'build', budgetMicros, provider: state.provider });
     const token = await turnstileToken('turnstile-build', 'build');
-    term(`$ send: ${t === 'best' ? 'Best' : 'Fast'}, up to ${money(budgetMicros)}`);
     await api('POST', `/api/projects/${pid()}/build`, { tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, specHash: approval.specHash, applyProposalEntryId: state.applyProposalEntryId || undefined });
     state.applyProposalEntryId = null;
     go('try');
@@ -2086,88 +1827,69 @@ $('form[data-spend]').addEventListener('submit', async (e) => {
   } catch (error) {
     if (error.data?.error === 'turnstile') showError(err, `${error.message} If you're inside the LinkedIn app, tap the menu and choose Open in browser.`);
     else showError(err, error);
-  } finally { button.disabled = false; }
+  } finally { button.disabled = false; showStageBudget(); }
 });
-$('#spend-try').addEventListener('click', async () => { await refreshProject(); go('try'); });
 
-// ------------------------------------------------------------------ CONTRACT v5: bring your own context
+// ------------------------------------------------------------------ attachments (composer only)
 
-const KIND_WORDS = { chat: 'a chat', research: 'research', spec: 'a plan', notes: 'notes' };
 const FLAG_WORDS = { key: 'a key', password: 'a password', card: 'a card number', account: 'an account number', email: 'an email address', phone: 'a phone number', ssn: 'an ID number', address: 'a street address', birthday: 'a birth date' };
 const kb = (bytes) => (bytes < 1024 ? `${bytes} bytes` : `${Math.round(bytes / 1024)} KB`);
 
+// Attachments show in the conversation as chips; the composer details hold only
+// the status, any privacy decision still needed, and the conversation picker.
 async function renderImports() {
   if (!pid()) return;
-  loadThread().catch(() => null);
   let data;
   try { data = await api('GET', `/api/projects/${pid()}/imports`); } catch { return; }
   state.imports = data;
   if (data.assessmentState?.status === 'assessing') watchAssessment();
-  const list = $('#import-list');
-  list.textContent = '';
+  const flags = $('#import-flags');
+  flags.textContent = '';
+  let needsDecision = false;
   for (const imp of data.imports) {
-    const li = document.createElement('li');
-    li.dataset.importId = imp.id;
-    const title = document.createElement('p');
-    const strong = document.createElement('strong'); strong.textContent = imp.source;
-    title.append(strong, ` (${KIND_WORDS[imp.kind] || imp.kind}, ${kb(imp.keptBytes)}${imp.fileName && imp.fileName !== imp.source ? `, from ${imp.fileName}` : ''})`);
-    li.appendChild(title);
     if (imp.trimmed) {
       const t = document.createElement('p'); t.className = 'trimmed'; t.setAttribute('data-import-trimmed', '');
-      t.textContent = imp.trimmedNote || `We kept the first ${Math.floor(imp.keptBytes / 1024)} KB of this one. The rest didn't fit.`;
-      li.appendChild(t);
+      t.textContent = `${imp.source}: ${imp.trimmedNote || `We kept the first ${Math.floor(imp.keptBytes / 1024)} KB of this one. The rest didn't fit.`}`;
+      flags.appendChild(t);
     }
     for (const flag of imp.privacy?.flags || []) {
       const f = document.createElement('p'); f.className = 'flag'; f.setAttribute('data-import-flag', flag.type);
       f.textContent = imp.confirmed
-        ? `This has what looks like ${FLAG_WORDS[flag.type] || 'something private'} (${flag.excerpt}). You said it's okay to send the rest. We'll still hide the private-looking part before anything is sent.`
-        : `This has what looks like ${FLAG_WORDS[flag.type] || 'something private'} (${flag.excerpt}). It won't go to the AI unless you say it's okay. Even then, we'll hide the private-looking part before anything is sent.`;
-      li.appendChild(f);
+        ? `${imp.source} has what looks like ${FLAG_WORDS[flag.type] || 'something private'} (${flag.excerpt}). You said it's okay to send the rest. We'll still hide the private-looking part before anything is sent.`
+        : `${imp.source} has what looks like ${FLAG_WORDS[flag.type] || 'something private'} (${flag.excerpt}). It won't go to the AI unless you say it's okay. Even then, we'll hide the private-looking part before anything is sent.`;
+      flags.appendChild(f);
     }
-    const actions = document.createElement('div'); actions.className = 'actions';
-    const kindLabel = document.createElement('label'); kindLabel.className = 'sr-only'; kindLabel.htmlFor = `kind-${imp.id}`; kindLabel.textContent = `What ${imp.source} is`;
-    const kind = document.createElement('select'); kind.id = `kind-${imp.id}`;
-    for (const [v, w] of Object.entries(KIND_WORDS)) { const o = document.createElement('option'); o.value = v; o.textContent = w[0].toUpperCase() + w.slice(1); o.selected = v === imp.kind; kind.appendChild(o); }
-    kind.addEventListener('change', () => importAction(() => api('PATCH', `/api/projects/${pid()}/imports/${imp.id}`, { kind: kind.value })));
-    actions.append(kindLabel, kind);
     if (imp.privacy?.flags?.length && !imp.confirmed) {
+      needsDecision = true;
+      const actions = document.createElement('div'); actions.className = 'actions';
       const ok = document.createElement('button'); ok.type = 'button'; ok.setAttribute('data-import-confirm', '');
       ok.textContent = "It's okay to send";
       ok.addEventListener('click', () => importAction(() => api('POST', `/api/projects/${pid()}/imports/${imp.id}/confirm`, {}), 'Ok. That one can go to the AI now, with the private-looking part hidden.'));
-      actions.appendChild(ok);
+      const del = document.createElement('button'); del.type = 'button'; del.setAttribute('data-import-delete', '');
+      del.textContent = 'Delete it instead';
+      del.setAttribute('aria-label', `Delete ${imp.source}`);
+      del.addEventListener('click', () => importAction(() => api('DELETE', `/api/projects/${pid()}/imports/${imp.id}`), 'Deleted.'));
+      actions.append(ok, del);
+      flags.appendChild(actions);
     }
-    const del = document.createElement('button'); del.type = 'button'; del.setAttribute('data-import-delete', '');
-    del.textContent = 'Delete';
-    del.setAttribute('aria-label', `Delete ${imp.source}`);
-    del.addEventListener('click', () => importAction(() => api('DELETE', `/api/projects/${pid()}/imports/${imp.id}`), 'Deleted.'));
-    actions.appendChild(del);
-    li.appendChild(actions);
-    list.appendChild(li);
   }
   const maxBytes = data.maxBytes ?? 100 * 1024;
-  $('#import-total').textContent = `${data.imports.length} of ${data.maxImports} brought in (${Math.max(0, data.maxImports - data.imports.length)} left), ${kb(data.totalBytes)} of ${kb(maxBytes)} used (${kb(Math.max(0, maxBytes - data.totalBytes))} left).`;
+  const a = state.coach?.assessment || null;
+  const assessed = a ? ` The check settled ${a.settled.length} ${a.settled.length === 1 ? 'thing' : 'things'} and left ${a.open.length + a.assumptions.length + a.conflicts.length} open.` : '';
+  $('#import-status').textContent = `${data.imports.length} of ${data.maxImports} files attached (${Math.max(0, data.maxImports - data.imports.length)} left), ${kb(data.totalBytes)} of ${kb(maxBytes)} used (${kb(Math.max(0, maxBytes - data.totalBytes))} left).${assessed}`;
   const sendable = data.imports.some((i) => i.sendable);
   const assess = $('#import-assess');
   assess.hidden = !sendable || (Boolean(data.assessedAt) && !data.changed);
-  assess.textContent = data.assessedAt ? 'Check what changed' : 'Check what you brought';
+  assess.textContent = data.assessedAt ? 'Check what changed' : 'Check what you attached';
   $('#import-assess-hint').hidden = assess.hidden;
-  renderAssessment(state.coach?.assessment || null);
-  // A flagged import needs a reader decision before it can be read. That one action
-  // opens the demoted details; everything else about imports stays in the thread.
-  if (data.imports.some((i) => i.privacy?.flags?.length && !i.confirmed)) {
-    const more = $('[data-imports]')?.closest('.under-hood');
-    if (more) more.open = true;
-  }
+  if (needsDecision) openComposerDetails();
 }
-function renderAssessment(a) {
-  const box = $('#import-result');
-  box.hidden = !a;
-  if (!a) return;
-  const parts = [`${a.settled.length} ${a.settled.length === 1 ? 'thing is' : 'things are'} already settled, with quotes from what you brought.`];
-  const asks = a.open.length + a.assumptions.length + a.conflicts.length;
-  parts.push(asks ? `${asks} ${asks === 1 ? 'question is' : 'questions are'} left for you below.` : 'Nothing is left to ask about those.');
-  if (a.conflicts.length) parts.push(`${a.conflicts.length} ${a.conflicts.length === 1 ? 'place where' : 'places where'} two of your sources disagree.`);
-  $('#import-summary').textContent = parts.join(' ');
+function openComposerDetails() {
+  const details = $('#thread-details');
+  if (details.hidden) {
+    details.hidden = false;
+    $('#thread-details-toggle').setAttribute('aria-expanded', 'true');
+  }
 }
 async function importAction(fn, said = '') {
   const err = $('#import-error');
@@ -2175,26 +1897,9 @@ async function importAction(fn, said = '') {
   try { await fn(); if (said) announce(said); } catch (error) { showError(err, error); showError($('#thread-error'), error); }
   await renderImports();
   await loadQuestCoach().catch(() => {});
-  renderLivingPost();
+  await loadThread().catch(() => null);
   showStageBudget();
 }
-livePrivacy($('#import-text'), $('#import-text-privacy'));
-$('#import-add').addEventListener('click', async () => {
-  const err = $('#import-error');
-  clearError(err);
-  const text = $('#import-text').value;
-  const source = $('#import-source').value.trim() || 'my notes';
-  if (!text.trim()) return showError(err, 'Paste some text first.');
-  $('#import-add').disabled = true;
-  try {
-    const imp = await api('POST', `/api/projects/${pid()}/imports`, { source, kind: $('#import-kind').value, text, stage: stageOf(state.step) || undefined });
-    $('#import-text').value = ''; $('#import-source').value = '';
-    term(`$ import: ${imp.source} (${kb(imp.keptBytes ?? imp.bytes)})`);
-    announce(imp.trimmed ? imp.trimmedNote : `Brought in ${imp.source}.`);
-  } catch (error) { showError(err, error); } finally { $('#import-add').disabled = false; }
-  await renderImports();
-  showStageBudget();
-});
 async function uploadFile(file) {
   const err = $('#import-error');
   clearError(err);
@@ -2203,23 +1908,28 @@ async function uploadFile(file) {
   $('#import-status').textContent = `Reading ${file.name}...`;
   const form = new FormData();
   form.append('file', file, file.name);
-  const attachStage = stageOf(state.step);
-  if (attachStage) form.append('stage', attachStage);
+  form.append('stage', activeStage());
   try {
     const response = await fetch(`/api/projects/${pid()}/imports/file`, { method: 'POST', body: form, credentials: 'same-origin' });
     let data = null;
     try { data = await response.json(); } catch {}
-    if (!response.ok) throw new Error(data?.message || "We couldn't read that file. Paste the text or save it as PDF or a doc.");
+    if (!response.ok) {
+      const error = new Error(data?.message || "We couldn't read that file. Paste the text or save it as PDF or a doc.");
+      error.status = response.status; error.data = data || {};
+      throw error;
+    }
     if (response.status === 200 && data.conversations) { showPicker(data.conversations); $('#import-status').textContent = `${data.conversations.length} conversations in that export. Pick the ones that matter.`; return; }
-    term(`$ import: ${data.source} (${kb(data.keptBytes ?? data.bytes)})`);
-    $('#import-status').textContent = data.trimmed ? data.trimmedNote : `Brought in ${data.source}.`;
+    $('#import-status').textContent = data.trimmed ? data.trimmedNote : `Brought in ${data.source}, in ${stageLabel(activeStage())}.`;
     announce($('#import-status').textContent);
-    showStageBudget(); // vision settled and/or the assessment started: refresh either way
-  } catch (error) { $('#import-status').textContent = ''; showError(err, error); showError($('#thread-error'), error); }
-  finally { $('#import-file').value = ''; }
+  } catch (error) {
+    $('#import-status').textContent = '';
+    showError(err, error); showError($('#thread-error'), error);
+    if (error.status === 409 && error.data?.error === 'stage_locked') await loadThread().catch(() => null);
+  } finally { $('#import-file').value = ''; }
   await renderImports();
   await loadQuestCoach().catch(() => {});
-  renderLivingPost();
+  await loadThread().catch(() => null);
+  showStageBudget();
 }
 function showPicker(conversations) {
   const box = $('#import-pick-list');
@@ -2231,8 +1941,7 @@ function showPicker(conversations) {
     box.appendChild(l);
   }
   $('#import-pick').hidden = false;
-  const more = $('[data-imports]')?.closest('.under-hood');
-  if (more) more.open = true;
+  openComposerDetails();
   box.querySelector('input')?.focus();
 }
 $('#import-pick-go').addEventListener('click', async () => {
@@ -2241,49 +1950,35 @@ $('#import-pick-go').addEventListener('click', async () => {
   clearError(err);
   if (!refs.length) return showError(err, 'Pick at least one conversation.');
   try {
-    const { imports } = await api('POST', `/api/projects/${pid()}/imports/pick`, { refs, stage: stageOf(state.step) || undefined });
+    const { imports } = await api('POST', `/api/projects/${pid()}/imports/pick`, { refs, stage: activeStage() });
     $('#import-pick').hidden = true;
-    $('#import-status').textContent = `Brought in ${imports.length} ${imports.length === 1 ? 'conversation' : 'conversations'}.`;
-  } catch (error) { showError(err, error); }
+    $('#import-status').textContent = `Brought in ${imports.length} ${imports.length === 1 ? 'conversation' : 'conversations'}, in ${stageLabel(activeStage())}.`;
+  } catch (error) {
+    showError(err, error);
+    if (error.status === 409 && error.data?.error === 'stage_locked') await loadThread().catch(() => null);
+  }
   await renderImports();
+  await loadThread().catch(() => null);
   showStageBudget();
 });
 $('#import-file').addEventListener('change', (e) => uploadFile(e.target.files?.[0]));
-{
-  const drop = $('#import-drop');
-  drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
-  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-  drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); uploadFile(e.dataTransfer?.files?.[0]); });
-}
 $('#import-assess').addEventListener('click', async () => {
   const err = $('#import-error');
   clearError(err);
   const button = $('#import-assess');
   button.disabled = true;
-  $('#import-status').textContent = 'Reading what you brought...';
-  term('$ see: asking the AI to read what you brought');
+  $('#import-status').textContent = 'Reading what you attached...';
   try {
     const status = await runHelper(`/api/projects/${pid()}/imports/assess`, {});
     if (status.status !== 'done') throw new Error(status.message || "Well, that didn't work. Let's see if we can figure out why.");
     await refreshProject();
     await loadQuestCoach();
-    $('#import-status').textContent = 'Done. The coach below starts from what you brought and only asks what is still open.';
+    $('#import-status').textContent = 'Done. The post above starts from what you attached and only asks what is still open.';
     announce($('#import-status').textContent);
-    if (state.step === 'spec') renderSpec();
   } catch (error) { $('#import-status').textContent = ''; showError(err, error); }
   finally { button.disabled = false; showStageBudget(); }
   await renderImports();
-});
-$('[data-export]').addEventListener('click', async () => {
-  const err = $('#export-error');
-  clearError(err);
-  const format = $('#export-format').value;
-  const include = $('#export-imports').checked ? '&include=imports' : '';
-  try {
-    await download(`/api/projects/${pid()}/export?format=${format}${include}`, `my-project.${format}`);
-    term(`$ export: ${format}, free`);
-    announce("Exported. That didn't count against your budget.");
-  } catch (error) { showError(err, error); }
+  await loadThread().catch(() => null);
 });
 
 // ------------------------------------------------------------------ boot
@@ -2293,7 +1988,6 @@ async function refreshProject() {
   state.project = await api('GET', `/api/projects/${state.projectId}`);
   return state.project;
 }
-function isReload() { return performance.getEntriesByType?.('navigation')?.[0]?.type === 'reload'; }
 async function openProject(id, { restored = false, explicit = false } = {}) {
   state.projectId = id;
   try {
@@ -2304,7 +1998,6 @@ async function openProject(id, { restored = false, explicit = false } = {}) {
     go('start');
     return;
   }
-  applySkin(state.project.skin);
   state.shareShown = Boolean(state.project.share);
   if (state.project.share) {
     state.share = null;
@@ -2312,30 +2005,19 @@ async function openProject(id, { restored = false, explicit = false } = {}) {
     $('#share-expires').textContent = new Date(state.project.share.expiresAt).toLocaleDateString();
   }
   const job = state.project.job;
-  if (state.project.step === 'send' && job?.budgeted && !['queued', 'running'].includes(job.status)) return showSendPage({ focus: false });
-  // A fresh load of a plan that's complete but not yet approved opens on Spec (where it can still be changed), not
-  // on Approve: the reader never chose to go on in this browser.
-  // Only a server step of exactly 'approve' is touched. A link to a project (#project=) opens it at its own stage,
-  // except that a refresh right after the reader was on Spec stays on Spec. A plain load of the site (a new tab, a
-  // fresh browser) goes back to Spec unless the reader had already moved on to Approve here.
-  const seen = lastStepOf(id);
-  let holdSpec = false;
-  if (restored && state.project.step === 'approve') {
-    if (explicit) holdSpec = seen === 'spec' && isReload();
-    else if (seen !== 'approve') {
-      // A plain load of a complete plan shows Approve, unless the reader had already brought outside feedback in:
-      // that means they were in the middle of the Spec conversation, so it opens there.
-      try { holdSpec = ((await api('GET', `/api/projects/${id}/spec/feedback`)).rounds || []).length > 0; } catch { holdSpec = false; }
-    }
-  }
-  const step = holdSpec ? 'spec' : state.project.step;
-  go(step, { focus: false });
-  if (restored && step === 'spec') restoreSpec().catch(() => {});
-  if (state.project.step === 'send') waitForBuild({ stay: Boolean(job?.budgeted) });
+  // The server's persisted active stage opens the project, never an inferred
+  // step: a complete specification does not move the reader into Spend, and a
+  // finished See conversation does not move them into Spec. Only the explicit
+  // advance (Spec it! / Send it! / Spend it!) changes the active stage, so a
+  // resume lands exactly where the reader left the work. GET /thread then
+  // confirms the same stage authoritatively.
+  const resumeStage = stageIndex(state.project.activeStage) >= 0 ? state.project.activeStage : null;
+  go(resumeStage ? stepForStage(resumeStage) : state.project.step, { focus: false });
+  if (restored && (resumeStage === 'spec' || (!resumeStage && ['spec', 'approve'].includes(state.project.step)))) restoreSpec().catch(() => {});
+  if (job && ['queued', 'running'].includes(job.status) && SEND_KINDS.includes(job.kind)) waitForBuild();
 }
 
 async function boot() {
-  try { applySkin(localStorage.getItem('i7-skin') === 'terminal' ? 'terminal' : 'forum'); } catch { applySkin('forum'); }
   state.config = await api('GET', '/api/config');
   $('#sample-frame').src = `${state.config.giftOrigin}/raw/sample`;
   if (inAppBrowser()) $('#inapp').hidden = false;
@@ -2355,10 +2037,8 @@ async function boot() {
     if (session.session && session.adult) {
       const forceNew = new URLSearchParams(location.search).get('new') === '1';
       if (!forceNew && session.project && session.project.step === 'see') return openProject(session.project.id);
-      const skin = document.documentElement.dataset.skin || 'forum';
-      const project = await api('POST', '/api/projects', { skin });
+      const project = await api('POST', '/api/projects', { skin: 'forum' });
       state.projectId = project.id;
-      term('$ new project');
       return go('see');
     }
     if (!session.session) {

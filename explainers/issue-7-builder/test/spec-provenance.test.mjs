@@ -7,7 +7,7 @@ import { seedSpec, applyImportedSpec, applyCoachSpec, manualSpecMeta, specIsPure
 import { randomUUID } from 'node:crypto';
 import { memoryDatabase } from '../lib/migrate.mjs';
 import { pgliteSql } from '../lib/db.mjs';
-import { startServer, waitStatus, SPEC } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, advance } from './helpers.mjs';
 
 const MANUAL = { title: 'Mine', for_whom: 'my sister', moment: 'her birthday', look: 'warm',
   behaviors: [{ id: 'b1', when: 'they tap', then: 'it opens' }], words_to_include: ['hi'], out_of_scope: [] };
@@ -100,6 +100,7 @@ test('end to end: seed after manual PUT does not flip seeded, and an imported pl
   assert.equal(seeded.spec.moment, 'her birthday dinner');
 
   // The reader replaces it with their own title only; the seeded moment is cleared by hand.
+  await advance(client, id, 'spec');
   const put = await client.put(`/api/projects/${id}/spec`, { spec: { title: 'My manual title' } });
   assert.equal(put.status, 200, JSON.stringify(put.data));
 
@@ -125,6 +126,8 @@ test('end to end: seed after manual PUT does not flip seeded, and an imported pl
 
 test('end to end: a Spec coach spec_ready draft preserves manual fields', async () => {
   const { client, id } = await fresh();
+  await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
   s.setScript([]);
   for (let i = 0; i < 3; i++) {
@@ -142,8 +145,11 @@ test('end to end: a Spec coach spec_ready draft preserves manual fields', async 
 test('end to end: an approved spec is not topped up or replaced by assessment', async () => {
   const { client, id } = await fresh();
   const spec = { ...SPEC, words_to_include: [], out_of_scope: [] };
+  await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
   const put = await client.put(`/api/projects/${id}/spec`, { spec });
   assert.equal(put.status, 200, JSON.stringify(put.data));
+  await advance(client, id, 'spend');
   const approval = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
   assert.equal(approval.status, 201, JSON.stringify(approval.data));
 

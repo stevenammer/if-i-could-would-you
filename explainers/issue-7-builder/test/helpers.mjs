@@ -57,13 +57,28 @@ export const SPEC = { title: 'Birthday Reveal for Maya', for_whom: 'Maya, my sis
   behaviors: [{ id: 'b1', when: 'they tap the box', then: 'the message shows' }, { id: 'b2', when: 'they tap seal', then: 'it hides' }],
   words_to_include: ['Happy birthday, Maya!'], out_of_scope: [] };
 
-export async function newProject(s, client = s.client()) {
+export async function advance(client, id, to) {
+  const r = await client.post(`/api/projects/${id}/thread/advance`, { to });
+  if (r.status !== 200) throw new Error(`advance ${to} ${r.status} ${JSON.stringify(r.data)}`);
+  return r.data;
+}
+
+// A project in the Spec stage with the saved SPEC, for tests that edit the plan or
+// talk to the Spec coach (newProject advances on to Spend).
+export async function specProject(s, client = s.client()) {
   const session = await client.post('/api/session', { turnstileToken: 't', adult: true });
   if (session.status !== 200) throw new Error(`session ${session.status}`);
   const { data } = await client.post('/api/projects', { skin: 'forum' });
   await client.put(`/api/projects/${data.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, data.id, 'spec');
   await client.put(`/api/projects/${data.id}/spec`, { spec: SPEC });
   return { client, id: data.id };
+}
+
+export async function newProject(s, client = s.client()) {
+  const { id } = await specProject(s, client);
+  await advance(client, id, 'spend');
+  return { client, id };
 }
 
 export async function approveAndBuild(client, id, { tier = 'fast' } = {}) {

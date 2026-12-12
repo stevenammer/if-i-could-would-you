@@ -2,7 +2,7 @@
 // case in round 10 #22 that the fake provider can drive.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, newProject, approveAndBuild, waitStatus, SPEC, HTML_OK, HTML_BAD, FAIL } from './helpers.mjs';
+import { startServer, newProject, specProject, advance, approveAndBuild, waitStatus, SPEC, HTML_OK, HTML_BAD, FAIL } from './helpers.mjs';
 
 let s;
 before(async () => { s = await startServer(); });
@@ -106,13 +106,17 @@ test('another visitor gets 404 on every project route', async () => {
 });
 
 test('incomplete specs can be saved but not approved; any edit voids the approval', async () => {
-  const { client, id } = await newProject(s);
+  const { client, id } = await specProject(s);
   assert.equal((await client.put(`/api/projects/${id}/spec`, { spec: { title: 'x', behaviors: [] } })).status, 200);
   const refused = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
   assert.ok(refused.status >= 400 && refused.status < 500);
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+  await advance(client, id, 'spend');
   const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
-  await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, title: 'Changed' } });
+  // The spec locks in Spend; a change under the approval (another writer) voids it.
+  assert.equal((await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, title: 'Changed' } })).status, 409);
+  await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1',
+    [id, JSON.stringify({ ...SPEC, title: 'Changed' })]);
   s.setScript([]);
   const b = await client.post(`/api/projects/${id}/build`, { tier: 'fast', turnstileToken: 't', approvalId: a.data.approvalId, specHash: a.data.specHash });
   assert.ok(b.status >= 400 && b.status < 500);
@@ -383,7 +387,7 @@ test('fix makes version n+1; revert keeps every version', async () => {
 });
 
 test('two simultaneous posts of the same spec turn make one job and one provider call', async () => {
-  const { client, id } = await newProject(s);
+  const { client, id } = await specProject(s);
   s.setScript([{ kind: 'sleep', ms: 150 }]);
   const [a, b] = await Promise.all([client.post(`/api/projects/${id}/spec-turn`, { message: 'hello', turn: 1 }), client.post(`/api/projects/${id}/spec-turn`, { message: 'hello', turn: 1 })]);
   assert.equal(a.status, 202); assert.equal(b.status, 202);
@@ -396,7 +400,7 @@ test('two simultaneous posts of the same spec turn make one job and one provider
 });
 
 test('spec turns: phase-aware jobs, in-flight duplicate returns the same job, capped at 6', async () => {
-  const { client, id } = await newProject(s);
+  const { client, id } = await specProject(s);
   s.setScript([{ kind: 'sleep', ms: 200 }]);
   const t1 = await client.post(`/api/projects/${id}/spec-turn`, { message: 'a birthday thing for my sister' });
   const dup = await client.post(`/api/projects/${id}/spec-turn`, { message: 'a birthday thing for my sister' });
@@ -419,7 +423,10 @@ test('spec turns: phase-aware jobs, in-flight duplicate returns the same job, ca
 });
 
 test('the privacy screen refuses card numbers in reader text', async () => {
-  const { client, id } = await newProject(s);
+  const client = s.client();
+  await client.post('/api/session', { turnstileToken: 't', adult: true });
+  const { data } = await client.post('/api/projects', { skin: 'forum' });
+  const id = data.id;
   const r = await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'card 4111 1111 1111 1111'] });
   assert.equal(r.status, 400);
   assert.equal(r.data.kind, 'card');

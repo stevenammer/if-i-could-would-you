@@ -113,6 +113,22 @@ export async function jobsUsed(sql, jobIds, opts = {}) {
   return new Map([...spend].map(([id, s]) => [id, s.usedMicros]));
 }
 
+// The Send total split into the two reader stages it serves (Dec 12 reference match: costs by
+// stage means See / Spec / Spend / Build, all four). Spend is discussion asked before any build
+// was authorized (a discuss job whose input stage is 'spend'); Build is everything else in Send
+// (builds, fixes, rechecks, Build-stage discussion, their safety checks). Same columns and
+// shape as stageSpend, and spend + build reconciles with stageSpend('send') by construction:
+// the two conditions partition the Send rows.
+export async function sendSplitSpend(sql, projectId) {
+  const spendCond = "(j.kind = 'discuss' AND j.input_json->>'stage' = 'spend')";
+  const query = (cond) => sql(`SELECT ${SPEND_COLS} ${SPEND_FROM}
+    WHERE ${PROJECT_ID_SQL} = $1 AND (${STAGE_SQL}) = 'send' AND ${cond}`, [projectId]);
+  // COALESCE: a pre-attribution row has no job joined, so the spend condition is NULL there;
+  // it belongs to Build, never to neither side.
+  const [spendRows, buildRows] = await Promise.all([query(spendCond), query(`NOT COALESCE(${spendCond}, false)`)]);
+  return { spend: shapeSpend(spendRows[0]), build: shapeSpend(buildRows[0]) };
+}
+
 // One call kind within a project, whatever stage it belongs to: the site-paid debrief, which
 // belongs to no stage and used to be attributed to nothing.
 export async function callKindSpend(sql, projectId, callKind, { payer = null } = {}) {
@@ -276,7 +292,13 @@ export function validQuestCoachReply(json) {
   const assumptions = Array.isArray(json.assumptions)
     ? json.assumptions.filter((a) => typeof a === 'string' && a.trim()).slice(0, 5).map((a) => a.trim().slice(0, 300))
     : [];
-  return { reply: json.reply.trim().slice(0, 1200), ready: Boolean(json.ready), settled, assumptions };
+  // First-response sections: what is established and what is still open, beside the
+  // assumptions above. Bounded like every other model list; absent stays absent and the
+  // thread layer fills deterministically for a first reply.
+  const bounded = (v) => (Array.isArray(v)
+    ? v.filter((a) => typeof a === 'string' && a.trim()).slice(0, 8).map((a) => a.trim().slice(0, 300)) : []);
+  return { reply: json.reply.trim().slice(0, 1200), ready: Boolean(json.ready), settled, assumptions,
+    established: bounded(json.established), openQuestions: bounded(json.openQuestions) };
 }
 
 export function validQuestExtract(json) {

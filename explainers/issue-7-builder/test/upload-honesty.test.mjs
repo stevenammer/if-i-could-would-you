@@ -203,8 +203,11 @@ test('honesty: approve refuses a stale expected hash/revision with 409, accepts 
     const { client, id } = await newProject(s);
     const view = (await client.get(`/api/projects/${id}`)).data;
     assert.ok(view.specHash, 'project view already exposes the spec hash to review against');
-    // The race: reader reviewed this hash, then the plan changed before approve.
-    await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, title: 'Changed after review' } });
+    // The race: reader reviewed this hash, then the plan changed before approve. The
+    // spec locks in Spend, so the change lands from another writer.
+    assert.equal((await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, title: 'Changed after review' } })).status, 409);
+    await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1',
+      [id, JSON.stringify({ ...SPEC, title: 'Changed after review' })]);
     const stale = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build', expectedSpecHash: view.specHash });
     assert.equal(stale.status, 409, JSON.stringify(stale.data));
     assert.equal(stale.data.error, 'spec_changed');

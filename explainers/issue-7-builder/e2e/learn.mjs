@@ -1,6 +1,8 @@
 // Playwright check of the learning loop (CONTRACT L1) on the fake provider ($0), Chromium:
 // /learn and an issue page, a Study round (Show answer, then Good) that survives a reload, the quiz, /play/sample,
-// ?start=see through the gates into See with the first coach tip, Skip and "Show the tips again", and My builds.
+// ?start=see through the gates into the See post and one composer (no coach-mark tips), locked
+// stage history, My builds, and Spec resume: a complete plan alone never moves the active
+// stage to Spend; only Send it! does.
 import { chromium, firefox } from 'playwright';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -90,60 +92,62 @@ try {
   check(await page.locator('iframe[data-gift]').getAttribute('sandbox') === 'allow-scripts', 'gift sandboxed');
   check(await page.locator(`a[href="${base}/?start=see"]`).count() === 1, 'make one yourself');
 
-  // The plain start page and ?start=see both show "Skip to the site".
+  // The plain start page and ?start=see both show the skip link.
+  const activeStage = async (pg, stage, advance) => {
+    await pg.waitForFunction((st) => document.querySelector('#living-post')?.dataset.stage === st
+      && document.querySelector('#living-post')?.dataset.locked === 'false', stage, { timeout: 15_000 });
+    if (advance) check((await pg.textContent('#thread-advance')).trim() === advance, `${stage} advance reads ${advance}`);
+  };
   await page.goto(base);
   await page.waitForSelector('[data-step="start"]:not([hidden])');
-  check(await page.getByRole('link', { name: 'Skip to the site' }).isVisible(), 'skip to the site on the start page');
-  // ?start=see: gates first, then See, with the first tip on the real control.
+  check(await page.getByRole('link', { name: 'Skip to the workshop' }).isVisible(), 'skip link on the start page');
+  // ?start=see: gates first, then the See post with the one composer. No coach-mark tips.
   await page.goto(`${base}/?start=see`);
-  check(await page.getByRole('link', { name: 'Skip to the site' }).isVisible(), 'skip to the site on ?start=see');
+  check(await page.getByRole('link', { name: 'Skip to the workshop' }).isVisible(), 'skip link on ?start=see');
   await page.locator('#disclosures').waitFor({ state: 'visible' });
   await page.getByLabel('Yes').check();
   await page.locator('#agree').check();
   await page.getByRole('button', { name: "Let's make something" }).click();
-  await page.waitForSelector('[data-step="see"]:not([hidden])');
-  const tip = page.locator('[data-coach-tip][data-coach-step="see-idea"]');
-  await tip.waitFor({ state: 'visible' });
-  check(['dialog', 'tooltip'].includes(await tip.getAttribute('role')), 'tip role');
-  check(await tip.getByRole('button', { name: 'Skip' }).count() === 1, 'tip has Skip');
-  await page.waitForTimeout(700);
-  check(await page.evaluate(() => Boolean(document.activeElement?.closest('[data-coach-tip]'))), `focus moves into the tip (${await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName)})`);
+  await activeStage(page, 'see', 'Spec it!');
+  check(await page.locator('[data-coach-tip], [data-coach-skip]').count() === 0, 'no coach-mark tips');
+  check(await page.getByRole('button', { name: 'Show the tips again' }).count() === 0, 'no tips-again button');
+  check((await page.textContent('#living-title')).trim() === 'What would you like to make?', 'See opens as an invitation post');
+  check(await page.evaluate(() => [...document.querySelectorAll('#stage-list button')].filter((b) => b.disabled).length === 3),
+    'future stages cannot be entered early');
   await page.locator('#thread-input').click();
-  await page.locator('#thread-input').pressSequentially('a birthday page for my sister Maya', { delay: 20 });
-  await tip.waitFor({ state: 'hidden' });
-  check(await page.evaluate(() => JSON.parse(localStorage.getItem('i7_coach')).index >= 1), 'typing finished tip 1');
-  await page.locator('[data-coach-tip][data-coach-step="see-context"]').waitFor({ state: 'visible' });
+  await page.locator('#thread-input').pressSequentially('a birthday page for my sister Maya. Her cards always arrive late and she should smile on the day.', { delay: 5 });
   check(await page.evaluate(() => document.activeElement?.id) === 'thread-input', 'typing kept focus in the composer');
-  await page.keyboard.press('Escape');
-  await page.locator('[data-coach-tip][data-coach-step="see-context"]').waitFor({ state: 'hidden' });
-  await page.getByRole('button', { name: 'Show the tips again' }).click();
-  await page.locator('[data-coach-tip][data-coach-step="see-idea"]').waitFor({ state: 'visible' });
-  await page.locator('[data-coach-skip]').click();
-  await page.locator('[data-coach-tip]').waitFor({ state: 'detached' });
+  await page.click('#thread-send');
+  await page.waitForFunction(() => document.querySelectorAll('#thread-list .thread-entry').length >= 2
+    && !document.querySelector('#thread-send').disabled, null, { timeout: 30_000 });
   await page.reload();
-  await page.waitForTimeout(900);
-  check(await page.locator('[data-coach-tip]').count() === 0, 'skip sticks after reload');
+  await activeStage(page, 'see', 'Spec it!');
+  await page.waitForFunction(() => document.querySelector('#thread-list').textContent.includes('birthday page for my sister Maya'),
+    null, { timeout: 15_000 });
+  check(true, 'reload resumes See with the conversation intact');
 
-  // A fresh reader: fill the first field and press Tab. The tip moves on even when Tab scrolls the page, and a reload
-  // resumes at that tip, not from the start.
+  // A fresh reader: comment in See, advance to Spec, and a reload resumes at Spec
+  // (the persisted active stage), with See locked behind it.
   const fresh = await (await browser.newContext()).newPage();
   await fresh.goto(`${base}/?start=see`);
   await fresh.locator('#disclosures').waitFor({ state: 'visible' });
   await fresh.getByLabel('Yes').check();
   await fresh.locator('#agree').check();
   await fresh.getByRole('button', { name: "Let's make something" }).click();
-  await fresh.waitForSelector('[data-step="see"]:not([hidden])');
-  const tipText = async () => { const t = fresh.locator('[data-coach-tip]:visible').first(); return (await t.count()) ? (await t.innerText()).replace(/\s+/g, ' ').trim() : ''; };
-  await fresh.locator('[data-coach-tip]').first().waitFor({ state: 'visible' });
-  const firstTip = await tipText();
-  await fresh.locator('[data-coach="see-idea"]').fill('A little star game for my brother Sam on his birthday');
-  await fresh.keyboard.press('Tab');
-  await fresh.waitForFunction((t) => { const e = [...document.querySelectorAll('[data-coach-tip]')].find((x) => x.getClientRects().length); return e && e.innerText.replace(/\s+/g, ' ').trim() !== t; }, firstTip, { timeout: 10_000 });
-  const secondTip = await tipText();
+  await activeStage(fresh, 'see', 'Spec it!');
+  await fresh.fill('#thread-input', 'A little star game for my brother Sam on his birthday. He should laugh when the stars pop.');
+  await fresh.click('#thread-send');
+  await fresh.waitForFunction(() => document.querySelectorAll('#thread-list .thread-entry').length >= 2
+    && !document.querySelector('#thread-send').disabled, null, { timeout: 30_000 });
+  await fresh.click('#thread-advance');
+  await activeStage(fresh, 'spec', 'Send it!');
   await fresh.reload();
-  await fresh.waitForSelector('[data-step="see"]:not([hidden])');
-  await fresh.locator('[data-coach-tip]:visible').first().waitFor({ timeout: 10_000 });
-  check((await tipText()) === secondTip, 'a reload resumes at the second tip');
+  await activeStage(fresh, 'spec', 'Send it!');
+  await fresh.click('#stage-list button[aria-label^="See it! Locked"]');
+  await fresh.waitForSelector('#locked-banner:not([hidden])');
+  check(!(await fresh.isVisible('#thread-composer')), 'completed See is locked after a reload');
+  await fresh.click('#locked-return');
+  await activeStage(fresh, 'spec', 'Send it!');
   await fresh.close();
 
   // My builds: the project just started is listed, Resume goes back to it.
@@ -153,24 +157,19 @@ try {
   const resume = await page.locator('#builds li a', { hasText: 'Resume' }).getAttribute('href');
   check(/^\/#project=[0-9a-f-]{36}$/.test(resume), 'resume link');
   await page.locator('#builds li a', { hasText: 'Resume' }).click();
-  await page.waitForSelector('[data-step="see"]:not([hidden])', { timeout: 10_000 });
-  check(await page.locator('#q0').inputValue() !== null, 'resumed at See');
+  await activeStage(page, 'see', 'Spec it!');
+  check(true, 'resumed at See');
   // Someone else can't open it.
   const stranger = await (await browser.newContext()).newPage();
   await stranger.goto(`${base}${resume}`);
   await stranger.waitForTimeout(1200);
-  check(await stranger.locator('[data-step="see"]:not([hidden])').count() === 0, 'a stranger cannot open it');
+  check(await stranger.evaluate(() => document.querySelector('#living-post')?.dataset.stage !== 'see'
+    || document.querySelector('#thread-box').hidden), 'a stranger cannot open it');
   await stranger.close();
 
   // A refresh during Spec comes back to Spec, conversation and draft plan intact, with one line. Nothing is re-sent.
-  await page.click('#see-more summary');
-  await page.fill('#q0', 'my sister Maya');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.fill('#q1', 'her birthday');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.fill('#q2', 'a little reveal with a message');
-  await page.getByRole('button', { name: 'On to the plan' }).click();
-  await page.waitForSelector('[data-step="spec"]:not([hidden])');
+  await page.click('#thread-advance');
+  await activeStage(page, 'spec', 'Send it!');
   check(await page.locator('#spec-restored').isHidden(), 'no restore line on the way in');
   const turnPosts = [];
   page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/thread/comment')) turnPosts.push(r.url()); });
@@ -179,48 +178,67 @@ try {
   await page.waitForFunction(() => document.querySelector('#thread-send').disabled);
   check(turnPosts.length === 1, 'one coach turn sent');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('[data-step="spec"]:not([hidden])');
-  check((await page.locator('#spec-restored').textContent()) === "You're back where you left off.", 'restore line');
-  await page.locator('#spec-restored').waitFor({ state: 'visible' });
+  await activeStage(page, 'spec', 'Send it!');
   await page.waitForFunction(() => document.querySelector('#thread-list').textContent.includes('Nice idea'), null, { timeout: 20_000 });
   check(turnPosts.length === 1, 'the coach turn is not sent again after a reload');
   // Plan edits and unsent composer words from the last moment before a refresh come back too.
-  await page.click('#spec-more summary');
+  await page.click('.edit-spec');
+  await page.waitForSelector('#spec-edit-panel:not([hidden])');
   await page.fill('#spec-title-input', 'Kept through a refresh');
+  await page.fill('#spec-for', 'my sister Maya');
+  await page.fill('#spec-moment', 'her birthday');
+  await page.fill('#spec-look', 'warm and simple');
+  await page.fill('#behaviors li:first-child .b-when', 'Maya taps the gift');
+  await page.fill('#behaviors li:first-child .b-then', 'a birthday message appears');
+  await page.fill('#spec-words', 'Happy birthday, Maya!');
   await page.fill('#thread-input', 'not sent yet');
+  await page.waitForTimeout(1200); // let the spec autosave land
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('[data-step="spec"]:not([hidden])');
-  await page.waitForFunction(() => document.querySelector('#spec-title-input').value === 'Kept through a refresh');
+  await activeStage(page, 'spec', 'Send it!');
+  await page.locator('#spec-restored').waitFor({ state: 'visible', timeout: 15_000 });
+  check((await page.locator('#spec-restored').textContent()) === "You're back where you left off.", 'restore line');
+  await page.waitForFunction(() => document.querySelector('#living-title').textContent.includes('Kept through a refresh'));
   check(await page.inputValue('#thread-input') === 'not sent yet', 'unsent composer words come back');
   check((await page.textContent('#thread-list')).includes('Nice idea'), 'conversation intact in the comments');
   check(turnPosts.length === 1, 'nothing re-sent');
   await page.waitForTimeout(900);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.querySelector('#spec-title-input').value === 'Kept through a refresh');
+  await activeStage(page, 'spec', 'Send it!');
+  await page.waitForFunction(() => document.querySelector('#living-title').textContent.includes('Kept through a refresh'));
   // The Start page doesn't flash while a resume link finds its project.
   check(await page.locator('[data-step="start"]').isHidden(), 'no Start flash on reload');
   // A complete plan doesn't move a refresh on to Spend: the reader hasn't chosen to go on.
-  await page.click('#spec-more summary');
-  await page.getByRole('button', { name: /A surprise reveal/ }).click();
-  await page.waitForFunction(() => document.querySelector('#behaviors .b-then')?.value);
+  await page.click('.edit-spec');
+  await page.waitForSelector('#spec-edit-panel:not([hidden])');
+  await page.fill('#spec-for', 'my sister Maya');
+  await page.fill('#spec-moment', 'her birthday');
+  await page.fill('#spec-look', 'warm and simple');
+  await page.fill('#behaviors li:first-child .b-when', 'Maya taps the gift');
+  await page.fill('#behaviors li:first-child .b-then', 'a birthday message appears');
+  await page.fill('#spec-words', 'Happy birthday, Maya!');
   await page.waitForTimeout(1200);
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('[data-step="spec"]:not([hidden])');
-  check(await page.locator('[data-step="send"]:not([hidden])').count() === 0 && await page.locator('[data-step="see"]:not([hidden])').count() === 0, 'a complete plan still reloads onto Spec');
+  await activeStage(page, 'spec', 'Send it!');
+  check(await page.evaluate(() => document.querySelector('#living-post')?.dataset.stage === 'spec'),
+    'a complete plan still reloads onto Spec');
   check((await page.locator('#spec-restored').textContent()) === "You're back where you left off.", 'restore line with a complete plan');
-  // A fresh browser (cookies only, nothing remembered) on the plain site opens the Spend post for a
-  // complete plan; a link to the project opens it at its own stage (Spend for a complete plan).
+  // A fresh browser (cookies only, nothing remembered) opens at the persisted active
+  // stage: Spec, even with a complete plan. Only Send it! moves on to Spend.
   const projectId = /#project=([0-9a-f-]{36})/.exec(page.url())[1];
   const cookies = (await page.context().storageState()).cookies;
   const freshCtx = await browser.newContext(); await freshCtx.addCookies(cookies);
   const fresh2 = await freshCtx.newPage();
   await fresh2.goto(`${base}/`);
-  await fresh2.locator('[data-step="send"]').waitFor({ state: 'visible', timeout: 8000 });
-  check(await fresh2.locator('[data-step="spec"]:not([hidden])').count() === 0, 'a plain load of a complete plan shows the Spend post');
+  await activeStage(fresh2, 'spec', 'Send it!');
+  check(true, 'a plain load of a complete plan shows the Spec post, not Spend');
   const linked = await freshCtx.newPage();
   await linked.goto(`${base}/#project=${projectId}`);
-  await linked.locator('[data-step="send"]').waitFor({ state: 'visible', timeout: 8000 });
-  check(await linked.locator('[data-step="spec"]:not([hidden])').count() === 0, 'a project link opens at its own stage');
+  await activeStage(linked, 'spec', 'Send it!');
+  check(true, 'a project link opens at its active stage');
+  await fresh2.click('#thread-advance');
+  await activeStage(fresh2, 'spend', 'Spend it!');
+  check(await fresh2.locator('#stage-list button[aria-label^="Spec it! Locked"]').count() === 1,
+    'Send it! locks Spec behind Spend');
   await freshCtx.close();
 
   check(errors.length === 0, `no page errors: ${errors.join(' | ')}`);

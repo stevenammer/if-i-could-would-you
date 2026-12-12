@@ -215,22 +215,13 @@ test('the privacy screen blocks a pasted secret in a coach answer before any job
   assert.equal(v.messages.length, 0);
 });
 
-test('voice is the browser\u2019s own recognition, and the sidebar collapses: static pins', () => {
+test('voice is the browser\u2019s own recognition in the one composer: static pins', () => {
   const app = read('app.mjs');
   const html = read('index.html');
-  const css = read('app.css');
   assert.match(app, /webkitSpeechRecognition/);
   assert.match(app, /SpeechRecognition/);
-  assert.match(html, /id="quest-coach-mic" hidden/, 'the mic button ships hidden and is only shown where recognition exists');
+  assert.match(html, /id="thread-mic"[^>]*hidden/, 'the composer mic ships hidden and is only shown where recognition exists');
   assert.doesNotMatch(app, /MediaRecorder/, 'no recording or upload path was added');
   assert.doesNotMatch(app, /transcribe/, 'no transcription service is called');
-  assert.match(html, /id="coach-side-toggle"[^>]*aria-expanded/);
-  assert.match(html, /id="coach-side-summary"/);
-  assert.match(html, /id="coach-confirmed"/);
-  assert.match(html, /id="coach-assumptions"/);
-  assert.match(app, /matchMedia\('\(max-width: 40rem\)'\)/, 'the sidebar starts collapsed on a narrow screen');
-  assert.match(css, /\.coach-wrap \{ display: grid/);
-  assert.match(css, /@media \(max-width: 40rem\) \{[^@]*\.coach-wrap \{ grid-template-columns: minmax\(0, 1fr\); \}/, 'one column on a narrow screen');
-  assert.doesNotMatch(html, /quest-answer|quest-options|quest-next/, 'the static questionnaire form is gone from the page');
-  assert.match(html, /talk it through with the coach/, 'the long-way entry opens the coach');
+  assert.doesNotMatch(html, /quest-coach-mic|coach-side|quest-box|coach-box/, 'legacy coach interfaces are gone');
 });
