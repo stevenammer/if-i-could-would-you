@@ -1,0 +1,18 @@
+[
+  [ 'api', 'nft', 'nodejs22.x' ],
+  [ 'build-background', 'nft', 'nodejs22.x' ],
+  [ 'build-fix', 'nft', 'nodejs22.x' ],
+  [ 'purge-scheduled', 'nft', 'nodejs22.x' ],
+  [ 'report', 'nft', 'nodejs22.x' ],
+  [ 'session', 'nft', 'nodejs22.x' ],
+  [ 'share', 'nft', 'nodejs22.x' ],
+  [ 'spec-turn', 'nft', 'nodejs22.x' ]
+]
+api.zip worker ['lib/extract-worker.mjs'] matches old provider hash False SHA-256 98ebc5a197e5fe8fc7d50336c31d8352b4c1b8a3c59cc5a72ccea04bced97d64
+build-background.zip worker ['lib/extract-worker.mjs'] matches old provider hash False SHA-256 452eb4016a5a02303dd1b5757bfb452bad3b5df43d191533fe19ccc65538d0c6
+build-fix.zip worker ['lib/extract-worker.mjs'] matches old provider hash False SHA-256 e9df05f6371ddeb6371b0cfa59ead909a5e3ce02cfefde0599777eb3ad69c933
+purge-scheduled.zip worker ['lib/extract-worker.mjs'] matches old provider hash False SHA-256 11731912a6db83595d1e2f3b8cd62e0df90614a3a4953839c0af4d31f57daa72
+report.zip worker ['lib/extract-worker.mjs'] matches old provider hash False SHA-256 315ec2a5213eaf096f29d8b76257b1ee6f50813ecf697dc5120a0dd52d110505
+session.zip worker ['lib/extract-worker.mjs'] matches old provider hash False SHA-256 4108ef5407d313017ff1b326d6fe95bd729fc1589c10ca65869ad6659d724821
+share.zip worker ['lib/extract-worker.mjs'] matches old provider hash False SHA-256 b0f21148218fcf3226acc893263b964dad79d758d74ba515e977c7c1a69d3d56
+spec-turn.zip worker ['lib/extract-worker.mjs'] matches old provider hash False SHA-256 58ebdfa49008b16fb870914e440d92b11cc7ca048a420d9a3251f1afdb985602

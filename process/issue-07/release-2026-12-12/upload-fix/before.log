@@ -1,0 +1,18 @@
+[
+  [ 'api', 'nft', 'nodejs22.x' ],
+  [ 'build-background', 'nft', 'nodejs22.x' ],
+  [ 'build-fix', 'nft', 'nodejs22.x' ],
+  [ 'purge-scheduled', 'nft', 'nodejs22.x' ],
+  [ 'report', 'nft', 'nodejs22.x' ],
+  [ 'session', 'nft', 'nodejs22.x' ],
+  [ 'share', 'nft', 'nodejs22.x' ],
+  [ 'spec-turn', 'nft', 'nodejs22.x' ]
+]
+api.zip worker [] matches old provider hash True SHA-256 1b6e31d0caf4fa1fb39e1d302ad3ed67f00ad1e22125b727f64dcf50d7f6639e
+build-background.zip worker [] matches old provider hash True SHA-256 199f70bea184222031fd38180682b697e0940b9c0e38942faa8cfe602f687608
+build-fix.zip worker [] matches old provider hash True SHA-256 46dcf971d30406a7c0e85386502b5021d7b183e6a5ed544f9b75a701d6c43b99
+purge-scheduled.zip worker [] matches old provider hash True SHA-256 cc240ed20c1bc7b4527a512cf904fc67f171285f5383dbf9adb508288a0777e6
+report.zip worker [] matches old provider hash True SHA-256 9598614ebaf006c50f2ca08e4bc98b170f6c25dc2763587795c412440bd1985f
+session.zip worker [] matches old provider hash True SHA-256 93be13f755488d0b53fcdde2c5ff478c42c1ba64ab153c351e40b910ebb189c4
+share.zip worker [] matches old provider hash True SHA-256 16e3bcd854716b0dbeb5e3a8a04d007721cf0f0950e16dba8eece4c11d71c351
+spec-turn.zip worker [] matches old provider hash True SHA-256 58ae31c5ce2ceac93bc6b4f872618f0e38b1c26cea1ce2816185ddfbfb6ff9d7

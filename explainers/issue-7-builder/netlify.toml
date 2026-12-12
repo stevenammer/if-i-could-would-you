@@ -6,12 +6,23 @@
   command = "node build.mjs"
   publish = "dist"
 
+[build.environment]
+  NODE_VERSION = "22.23.5"
+
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
   # CONTRACT v5: file extraction runs in a worker thread (lib/extract-worker.mjs), which esbuild can't see through
   # new Worker(url), so the worker and the parsers it imports ship as files.
-  included_files = ["lib/**/*.mjs", "node_modules/fflate/**", "node_modules/unpdf/**", "node_modules/parse5/**", "node_modules/entities/**"]
+  # The build resolves globs from the builder directory. CLI deployments can repackage
+  # from the Git root, so both bases must carry the worker and its parser dependencies.
+  included_files = [
+    "lib/**/*.mjs",
+    "node_modules/fflate/**", "node_modules/unpdf/**", "node_modules/parse5/**", "node_modules/entities/**",
+    "explainers/issue-7-builder/lib/**/*.mjs",
+    "explainers/issue-7-builder/node_modules/fflate/**", "explainers/issue-7-builder/node_modules/unpdf/**",
+    "explainers/issue-7-builder/node_modules/parse5/**", "explainers/issue-7-builder/node_modules/entities/**",
+  ]
   external_node_modules = ["unpdf", "fflate", "parse5"]
 
 # The build worker (netlify/functions/build-background.mjs) is a background function: the -background name suffix AND

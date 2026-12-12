@@ -1,0 +1,10 @@
+old 1b6e31d0caf4fa1fb39e1d302ad3ed67f00ad1e22125b727f64dcf50d7f6639e
+[extract] {"event":"worker_not_found","code":"worker_error","ext":"txt","bytes":23025,"candidates":["/tmp/i7-zip/netlify/functions/extract-worker.mjs","/tmp/i7-zip/netlify/functions/lib/extract-worker.mjs","/tmp/i7-zip/netlify/functions/explainers/issue-7-builder/lib/extract-worker.mjs","/tmp/i7-zip/netlify/extract-worker.mjs","/tmp/i7-zip/netlify/lib/extract-worker.mjs","/tmp/i7-zip/netlify/explainers/issue-7-builder/lib/extract-worker.mjs","/tmp/i7-zip/extract-worker.mjs","/tmp/i7-zip/lib/extract-worker.mjs","/tmp/i7-zip/explainers/issue-7-builder/lib/extract-worker.mjs","/tmp/extract-worker.mjs","/tmp/lib/extract-worker.mjs","/tmp/explainers/issue-7-builder/lib/extract-worker.mjs","/extract-worker.mjs","/lib/extract-worker.mjs","/explainers/issue-7-builder/lib/extract-worker.mjs","release/lib/extract-worker.mjs","release/explainers/issue-7-builder/lib/extract-worker.mjs","release/extract-worker.mjs"]}
+multipart text/plain 400 - 0
+fixed 98ebc5a197e5fe8fc7d50336c31d8352b4c1b8a3c59cc5a72ccea04bced97d64
+multipart text/plain 201 - 23024
+attachment count 1 assessment assessed context true
+multipart blank 201 - 23024
+attachment count 1 assessment assessed context true
+multipart application/octet-stream 201 - 23024
+attachment count 1 assessment assessed context true

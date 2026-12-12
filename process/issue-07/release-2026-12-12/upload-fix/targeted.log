@@ -1,0 +1,861 @@
+TAP version 13
+# Subtest: attach at See and Spend: entries land in that stage, tally updates
+ok 1 - attach at See and Spend: entries land in that stage, tally updates
+  ---
+  duration_ms: 4233.303939
+  type: 'test'
+  ...
+# Subtest: CAMO attached at Spec: assessed, in the packet, Spec coach turn runs with it
+ok 2 - CAMO attached at Spec: assessed, in the packet, Spec coach turn runs with it
+  ---
+  duration_ms: 507.437311
+  type: 'test'
+  ...
+# Subtest: living-spec PDF attached at Build reaches the next build packet
+ok 3 - living-spec PDF attached at Build reaches the next build packet
+  ---
+  duration_ms: 846.873759
+  type: 'test'
+  ...
+# Subtest: confirming a privacy-flagged import triggers the assessment
+ok 4 - confirming a privacy-flagged import triggers the assessment
+  ---
+  duration_ms: 154.534746
+  type: 'test'
+  ...
+# Subtest: Spend estimate grows with what was brought in, labeled with its basis
+ok 5 - Spend estimate grows with what was brought in, labeled with its basis
+  ---
+  duration_ms: 243.304082
+  type: 'test'
+  ...
+# Subtest: extOf: the last extension wins, case folds, and the length bound is 12
+ok 6 - extOf: the last extension wins, case folds, and the length bound is 12
+  ---
+  duration_ms: 4.156545
+  type: 'test'
+  ...
+# Subtest: extOf: the dispatch sets hold the extensions the dispatcher branches on
+ok 7 - extOf: the dispatch sets hold the extensions the dispatcher branches on
+  ---
+  duration_ms: 0.445528
+  type: 'test'
+  ...
+# Subtest: dispatch: an image extension or an image mime returns an image without reading the bytes
+ok 8 - dispatch: an image extension or an image mime returns an image without reading the bytes
+  ---
+  duration_ms: 2.277233
+  type: 'test'
+  ...
+# Subtest: dispatch: the last extension decides, so a text file named .pdf goes down the PDF path
+ok 9 - dispatch: the last extension decides, so a text file named .pdf goes down the PDF path
+  ---
+  duration_ms: 117.678791
+  type: 'test'
+  ...
+# Subtest: dispatch: an unknown extension is rescued by a text mime and refused without one
+ok 10 - dispatch: an unknown extension is rescued by a text mime and refused without one
+  ---
+  duration_ms: 1.028205
+  type: 'test'
+  ...
+# Subtest: dispatch: no extension and no mime sniffs the bytes, and binary bytes get the generic refusal
+ok 11 - dispatch: no extension and no mime sniffs the bytes, and binary bytes get the generic refusal
+  ---
+  duration_ms: 0.767928
+  type: 'test'
+  ...
+# Subtest: dispatch: a 13 character extension falls through to the no-extension sniff
+ok 12 - dispatch: a 13 character extension falls through to the no-extension sniff
+  ---
+  duration_ms: 0.823235
+  type: 'test'
+  ...
+# Subtest: lying type: zip bytes named .txt are refused as unparseable, not read as an archive
+ok 13 - lying type: zip bytes named .txt are refused as unparseable, not read as an archive
+  ---
+  duration_ms: 3.483274
+  type: 'test'
+  ...
+# Subtest: lying type: HTML named .txt comes back raw, and text named .html comes back parsed
+ok 14 - lying type: HTML named .txt comes back raw, and text named .html comes back parsed
+  ---
+  duration_ms: 5.952724
+  type: 'test'
+  ...
+# Subtest: lying type: plain text named .docx is a parse failure, never text
+ok 15 - lying type: plain text named .docx is a parse failure, never text
+  ---
+  duration_ms: 1.212806
+  type: 'test'
+  ...
+# Subtest: lying type: a chat export named .txt is plain text, not a conversation
+ok 16 - lying type: a chat export named .txt is plain text, not a conversation
+  ---
+  duration_ms: 0.619878
+  type: 'test'
+  ...
+# Subtest: lying type: zip bytes named .json are refused as an archive, not decoded as text
+ok 17 - lying type: zip bytes named .json are refused as an archive, not decoded as text
+  ---
+  duration_ms: 1.509333
+  type: 'test'
+  ...
+# Subtest: lying type: invalid JSON named .json falls back to the raw text, and valid non-chat JSON stays raw
+ok 18 - lying type: invalid JSON named .json falls back to the raw text, and valid non-chat JSON stays raw
+  ---
+  duration_ms: 1.063969
+  type: 'test'
+  ...
+# Subtest: looksLikeText: the sample is the first 64 KB, and a NUL inside it refuses the file
+ok 19 - looksLikeText: the sample is the first 64 KB, and a NUL inside it refuses the file
+  ---
+  duration_ms: 0.766463
+  type: 'test'
+  ...
+# Subtest: looksLikeText: the replacement budget is max(2, a thousandth of the sample)
+ok 20 - looksLikeText: the replacement budget is max(2, a thousandth of the sample)
+  ---
+  duration_ms: 0.377404
+  type: 'test'
+  ...
+# Subtest: looksLikeText at the dispatcher: a NUL past 64 KB is stripped by cleaning, a NUL early is refused
+ok 21 - looksLikeText at the dispatcher: a NUL past 64 KB is stripped by cleaning, a NUL early is refused
+  ---
+  duration_ms: 4.503364
+  type: 'test'
+  ...
+# Subtest: cleanText: a BOM is stripped only at the very start
+ok 22 - cleanText: a BOM is stripped only at the very start
+  ---
+  duration_ms: 0.398719
+  type: 'test'
+  ...
+# Subtest: cleanText: newline runs collapse to exactly three, and carriage returns become newlines
+ok 23 - cleanText: newline runs collapse to exactly three, and carriage returns become newlines
+  ---
+  duration_ms: 0.219503
+  type: 'test'
+  ...
+# Subtest: cleanText: trailing spaces before a newline go, leading spaces stay, control characters go
+ok 24 - cleanText: trailing spaces before a newline go, leading spaces stay, control characters go
+  ---
+  duration_ms: 0.183499
+  type: 'test'
+  ...
+# Subtest: decodeEntities: only the five XML entities decode, and matching is case-insensitive
+ok 25 - decodeEntities: only the five XML entities decode, and matching is case-insensitive
+  ---
+  duration_ms: 0.447415
+  type: 'test'
+  ...
+# Subtest: decodeEntities: numeric references decode inside the code point range and vanish outside it
+ok 26 - decodeEntities: numeric references decode inside the code point range and vanish outside it
+  ---
+  duration_ms: 0.252113
+  type: 'test'
+  ...
+# Subtest: htmlText: a page that is only a script, only a style, or only a title has no reader text
+ok 27 - htmlText: a page that is only a script, only a style, or only a title has no reader text
+  ---
+  duration_ms: 4.858624
+  type: 'test'
+  ...
+# Subtest: htmlText: block elements are wrapped in single newlines and a br makes two
+ok 28 - htmlText: block elements are wrapped in single newlines and a br makes two
+  ---
+  duration_ms: 0.559125
+  type: 'test'
+  ...
+# Subtest: htmlText: malformed and misnested markup still gives up its text in order
+ok 29 - htmlText: malformed and misnested markup still gives up its text in order
+  ---
+  duration_ms: 2.197055
+  type: 'test'
+  ...
+# Subtest: htmlText: template, svg, iframe and noscript content is not reader text
+ok 30 - htmlText: template, svg, iframe and noscript content is not reader text
+  ---
+  duration_ms: 3.124732
+  type: 'test'
+  ...
+# Subtest: htmlText: link text is kept, the href and image alt text never surface
+ok 31 - htmlText: link text is kept, the href and image alt text never surface
+  ---
+  duration_ms: 1.637289
+  type: 'test'
+  ...
+# Subtest: htmlText: comments are not reader text, and HTML entities decode the full HTML set
+ok 32 - htmlText: comments are not reader text, and HTML entities decode the full HTML set
+  ---
+  duration_ms: 2.886571
+  type: 'test'
+  ...
+# Subtest: htmlText: deep nesting does not overflow the stack, and pre formatting is not preserved
+ok 33 - htmlText: deep nesting does not overflow the stack, and pre formatting is not preserved
+  ---
+  duration_ms: 210.241703
+  type: 'test'
+  ...
+# Subtest: markdown: front matter is reader text and comes back untouched
+ok 34 - markdown: front matter is reader text and comes back untouched
+  ---
+  duration_ms: 2.717107
+  type: 'test'
+  ...
+# Subtest: plain text: entities are not decoded outside the formats that decode them
+ok 35 - plain text: entities are not decoded outside the formats that decode them
+  ---
+  duration_ms: 0.397857
+  type: 'test'
+  ...
+# Subtest: empty: an empty file and a whitespace-only file both fail with the empty message
+ok 36 - empty: an empty file and a whitespace-only file both fail with the empty message
+  ---
+  duration_ms: 1.510888
+  type: 'test'
+  ...
+# Subtest: xmlText: every tag becomes exactly one space
+ok 37 - xmlText: every tag becomes exactly one space
+  ---
+  duration_ms: 4.155202
+  type: 'test'
+  ...
+# Subtest: xmlText: CDATA content survives with its angle brackets, and only the five entities decode
+ok 38 - xmlText: CDATA content survives with its angle brackets, and only the five entities decode
+  ---
+  duration_ms: 0.486214
+  type: 'test'
+  ...
+# Subtest: docxText: paragraphs, breaks and tabs land in document order
+ok 39 - docxText: paragraphs, breaks and tabs land in document order
+  ---
+  duration_ms: 5.812519
+  type: 'test'
+  ...
+# Subtest: docxText: a docx with no document.xml is a parse failure, and entry limits count the whole archive
+ok 40 - docxText: a docx with no document.xml is a parse failure, and entry limits count the whole archive
+  ---
+  duration_ms: 4.01776
+  type: 'test'
+  ...
+# Subtest: docx through the dispatcher: the stored text is the cleaned text
+ok 41 - docx through the dispatcher: the stored text is the cleaned text
+  ---
+  duration_ms: 0.949336
+  type: 'test'
+  ...
+# Subtest: odtText: repeated spaces are capped at 50, headings and paragraphs end lines, entities decode
+ok 42 - odtText: repeated spaces are capped at 50, headings and paragraphs end lines, entities decode
+  ---
+  duration_ms: 8.243133
+  type: 'test'
+  ...
+# Subtest: readZip: exactly the entry limit is allowed, one more is a bomb
+ok 43 - readZip: exactly the entry limit is allowed, one more is a bomb
+  ---
+  duration_ms: 8.204032
+  type: 'test'
+  ...
+# Subtest: readZip: inflated bytes are counted cumulatively across wanted entries
+ok 44 - readZip: inflated bytes are counted cumulatively across wanted entries
+  ---
+  duration_ms: 2.131758
+  type: 'test'
+  ...
+# Subtest: readZip: entries nobody wants still count toward the declared size, and only wanted entries come back
+ok 45 - readZip: entries nobody wants still count toward the declared size, and only wanted entries come back
+  ---
+  duration_ms: 3.502316
+  type: 'test'
+  ...
+# Subtest: isZip: more than four bytes, PK, and a third byte of 3 or 5; the fourth byte is not checked
+ok 46 - isZip: more than four bytes, PK, and a third byte of 3 or 5; the fourth byte is not checked
+  ---
+  duration_ms: 0.364203
+  type: 'test'
+  ...
+# Subtest: zip branch: a zip with no readable conversations is unsupported, wherever the bytes hide
+ok 47 - zip branch: a zip with no readable conversations is unsupported, wherever the bytes hide
+  ---
+  duration_ms: 5.439359
+  type: 'test'
+  ...
+# Subtest: zip branch: conversations.json is found in a subfolder, and a docx-shaped zip stays on the docx path
+ok 48 - zip branch: conversations.json is found in a subfolder, and a docx-shaped zip stays on the docx path
+  ---
+  duration_ms: 2.489506
+  type: 'test'
+  ...
+# Subtest: rtfText: a file that does not start as RTF is a parse failure
+ok 49 - rtfText: a file that does not start as RTF is a parse failure
+  ---
+  duration_ms: 0.600482
+  type: 'test'
+  ...
+# Subtest: rtfText: paragraphs become newlines and skip groups end at the closing brace
+ok 50 - rtfText: paragraphs become newlines and skip groups end at the closing brace
+  ---
+  duration_ms: 0.24594
+  type: 'test'
+  ...
+# Subtest: rtfText: unicode escapes eat their fallback characters, and hex bytes read as Windows-1252
+ok 51 - rtfText: unicode escapes eat their fallback characters, and hex bytes read as Windows-1252
+  ---
+  duration_ms: 3.362128
+  type: 'test'
+  ...
+# Subtest: chatExport: refs are sanitized, deduplicated, and capped at 64 characters
+ok 52 - chatExport: refs are sanitized, deduplicated, and capped at 64 characters
+  ---
+  duration_ms: 0.823002
+  type: 'test'
+  ...
+# Subtest: chatExport: titles are cleaned, capped at 120, and defaulted when empty
+ok 53 - chatExport: titles are cleaned, capped at 120, and defaulted when empty
+  ---
+  duration_ms: 0.592509
+  type: 'test'
+  ...
+# Subtest: chatExport: the title cap can split a surrogate pair (SUSPECTED)
+ok 54 - chatExport: the title cap can split a surrogate pair (SUSPECTED)
+  ---
+  duration_ms: 3.000451
+  type: 'test'
+  ...
+# Subtest: chatExport: the ChatGPT chain follows current_node, drops other roles and branches
+ok 55 - chatExport: the ChatGPT chain follows current_node, drops other roles and branches
+  ---
+  duration_ms: 3.801517
+  type: 'test'
+  ...
+# Subtest: chatExport: non-string parts are filtered, the text fallback is used, and a parent cycle terminates
+ok 56 - chatExport: non-string parts are filtered, the text fallback is used, and a parent cycle terminates
+  ---
+  duration_ms: 0.385029
+  type: 'test'
+  ...
+# Subtest: chatExport: without a current node the first-child chain from the root is used
+ok 57 - chatExport: without a current node the first-child chain from the root is used
+  ---
+  duration_ms: 0.468036
+  type: 'test'
+  ...
+# Subtest: chatExport: Claude content parts keep only text, empty messages drop, empty conversations stay
+ok 58 - chatExport: Claude content parts keep only text, empty messages drop, empty conversations stay
+  ---
+  duration_ms: 0.339721
+  type: 'test'
+  ...
+# Subtest: chatExport: mixed shapes are not a chat export, and the conversation cap is inclusive
+ok 59 - chatExport: mixed shapes are not a chat export, and the conversation cap is inclusive
+  ---
+  duration_ms: 0.388652
+  type: 'test'
+  ...
+# Subtest: worker: a plain file round-trips with its result shape intact
+ok 60 - worker: a plain file round-trips with its result shape intact
+  ---
+  duration_ms: 195.414887
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":3}
+# [extract] {"event":"extract_failed","code":"empty","ext":"txt","bytes":0}
+# Subtest: worker: error codes cross the boundary unchanged
+ok 61 - worker: error codes cross the boundary unchanged
+  ---
+  duration_ms: 302.781656
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"zip_bomb","ext":"docx","bytes":172}
+# Subtest: worker: a zip bomb inside the worker answers zip_bomb, not a crash
+ok 62 - worker: a zip bomb inside the worker answers zip_bomb, not a crash
+  ---
+  duration_ms: 133.878647
+  type: 'test'
+  ...
+# Subtest: worker: maxConversations reaches the worker and caps the conversations that come back
+ok 63 - worker: maxConversations reaches the worker and caps the conversations that come back
+  ---
+  duration_ms: 135.706361
+  type: 'test'
+  ...
+# Subtest: paste: 102_399 bytes and exactly 102_400 bytes are stored whole; the cap counts bytes, not characters
+ok 64 - paste: 102_399 bytes and exactly 102_400 bytes are stored whole; the cap counts bytes, not characters
+  ---
+  duration_ms: 5045.554985
+  type: 'test'
+  ...
+# Subtest: paste: a JSON body over the 1 MB read limit is refused 413 before the route checks the text at all
+ok 65 - paste: a JSON body over the 1 MB read limit is refused 413 before the route checks the text at all
+  ---
+  duration_ms: 48.763699
+  type: 'test'
+  ...
+# Subtest: imports: the shared total fills exactly, then a paste is stored empty; a partial fit keeps only what fits
+ok 66 - imports: the shared total fills exactly, then a paste is stored empty; a partial fit keeps only what fits
+  ---
+  duration_ms: 2095.822668
+  type: 'test'
+  ...
+# Subtest: imports: the count cap is the count alone, and the 409 carries the limit
+ok 67 - imports: the count cap is the count alone, and the 409 carries the limit
+  ---
+  duration_ms: 550.95942
+  type: 'test'
+  ...
+# Subtest: paste: at the cap, a bad kind and an oversized text are still 400, both before the count is consulted
+ok 68 - paste: at the cap, a bad kind and an oversized text are still 400, both before the count is consulted
+  ---
+  duration_ms: 499.12428
+  type: 'test'
+  ...
+# Subtest: duplicates: the same paste twice stores two imports, and the same conversation picked twice stores two
+ok 69 - duplicates: the same paste twice stores two imports, and the same conversation picked twice stores two
+  ---
+  duration_ms: 433.798614
+  type: 'test'
+  ...
+# Subtest: pick: duplicate, too many, overlong and non-string refs are 400, and validation runs before the lookup
+ok 70 - pick: duplicate, too many, overlong and non-string refs are 400, and validation runs before the lookup
+  ---
+  duration_ms: 39.247539
+  type: 'test'
+  ...
+# Subtest: pick: the count cap counts imports already stored (8 plus 3 is refused, 8 plus 2 fits exactly)
+ok 71 - pick: the count cap counts imports already stored (8 plus 3 is refused, 8 plus 2 fits exactly)
+  ---
+  duration_ms: 535.683376
+  type: 'test'
+  ...
+# Subtest: pick: exactly 10 conversations from one export all store
+ok 72 - pick: exactly 10 conversations from one export all store
+  ---
+  duration_ms: 229.002821
+  type: 'test'
+  ...
+# Subtest: chat exports: only the first 500 conversations are offered, and the 501st cannot be picked
+ok 73 - chat exports: only the first 500 conversations are offered, and the 501st cannot be picked
+  ---
+  duration_ms: 427.714028
+  type: 'test'
+  ...
+# Subtest: chat exports: a conversation longer than 100 KB is trimmed in pending and picked at exactly the cap
+ok 74 - chat exports: a conversation longer than 100 KB is trimmed in pending and picked at exactly the cap
+  ---
+  duration_ms: 461.421666
+  type: 'test'
+  ...
+# Subtest: files: exactly 6 MB is accepted, and 6 MB plus one byte is 413
+ok 75 - files: exactly 6 MB is accepted, and 6 MB plus one byte is 413
+  ---
+  duration_ms: 796.088029
+  type: 'test'
+  ...
+# Subtest: files: the body cap fires on a padded form and on a non-form body, before parsing or type checks
+ok 76 - files: the body cap fires on a padded form and on a non-form body, before parsing or type checks
+  ---
+  duration_ms: 136.283221
+  type: 'test'
+  ...
+# Subtest: files: session, adulthood and ownership run before the size checks, and size runs before the file is read
+ok 77 - files: session, adulthood and ownership run before the size checks, and size runs before the file is read
+  ---
+  duration_ms: 192.990888
+  type: 'test'
+  ...
+# Subtest: files: a bad kind and an overlong source on an upload are 400, and nothing is stored
+ok 78 - files: a bad kind and an overlong source on an upload are 400, and nothing is stored
+  ---
+  duration_ms: 311.743169
+  type: 'test'
+  ...
+# Subtest: files: an image at the import cap is refused 409 and no vision call is made
+ok 79 - files: an image at the import cap is refused 409 and no vision call is made
+  ---
+  duration_ms: 731.860885
+  type: 'test'
+  ...
+# Subtest: privacy: a labeled password needs a value of four characters (three is not flagged, four is)
+ok 80 - privacy: a labeled password needs a value of four characters (three is not flagged, four is)
+  ---
+  duration_ms: 0.991199
+  type: 'test'
+  ...
+# Subtest: privacy: a labeled account number needs six digits (five is not flagged, six is)
+ok 81 - privacy: a labeled account number needs six digits (five is not flagged, six is)
+  ---
+  duration_ms: 0.785846
+  type: 'test'
+  ...
+# Subtest: privacy: findings stop at 50, however much more the text holds
+ok 82 - privacy: findings stop at 50, however much more the text holds
+  ---
+  duration_ms: 5.782588
+  type: 'test'
+  ...
+# Subtest: privacy: flags are worked out on the kept text, so a secret past the trim point is not flagged
+ok 83 - privacy: flags are worked out on the kept text, so a secret past the trim point is not flagged
+  ---
+  duration_ms: 1129.936239
+  type: 'test'
+  ...
+# Subtest: privacy: a secret in the source label is refused as private_info, and the length check runs first
+ok 84 - privacy: a secret in the source label is refused as private_info, and the length check runs first
+  ---
+  duration_ms: 129.489589
+  type: 'test'
+  ...
+# Subtest: delete: frees both the count and the bytes; an import id from a sibling project is 404 everywhere
+ok 85 - delete: frees both the count and the bytes; an import id from a sibling project is 404 everywhere
+  ---
+  duration_ms: 1649.801992
+  type: 'test'
+  ...
+# Subtest: delete mid-flow: the assessment loses its only sendable import, and the export calls a deleted import removed
+ok 86 - delete mid-flow: the assessment loses its only sendable import, and the export calls a deleted import removed
+  ---
+  duration_ms: 353.33932
+  type: 'test'
+  ...
+# Subtest: assess: a project with no imports at all is 409 nothing_to_assess and makes no call
+ok 87 - assess: a project with no imports at all is 409 nothing_to_assess and makes no call
+  ---
+  duration_ms: 21.988975
+  type: 'test'
+  ...
+# Subtest: assess: a provider failure settles one full reserve against the See stage, so the retry is refused by the stage cap
+ok 88 - assess: a provider failure settles one full reserve against the See stage, so the retry is refused by the stage cap
+  ---
+  duration_ms: 208.329659
+  type: 'test'
+  ...
+# Subtest: assess: the sixth check is 409 assess_cap, and nothing_to_assess is still checked first
+ok 89 - assess: the sixth check is 409 assess_cap, and nothing_to_assess is still checked first
+  ---
+  duration_ms: 426.80691
+  type: 'test'
+  ...
+# Subtest: assessment checks: settled, open and assumption lists are capped, and a quote needs three characters
+ok 90 - assessment checks: settled, open and assumption lists are capped, and a quote needs three characters
+  ---
+  duration_ms: 1.213849
+  type: 'test'
+  ...
+# Subtest: privacy: a password longer than the old capture limit is masked in full, not just its first 128 characters
+ok 91 - privacy: a password longer than the old capture limit is masked in full, not just its first 128 characters
+  ---
+  duration_ms: 0.655838
+  type: 'test'
+  ...
+# Subtest: paste: 201 with the contract shape; bad input is 400; the 11th is 409 import_cap; the total is trimmed visibly
+ok 92 - paste: 201 with the contract shape; bad input is 400; the 11th is 409 import_cap; the total is trimmed visibly
+  ---
+  duration_ms: 3920.53643
+  type: 'test'
+  ...
+# Subtest: privacy flags: keys, passwords, cards, emails, phones flagged with 4-character excerpts; unconfirmed never reach a provider
+ok 93 - privacy flags: keys, passwords, cards, emails, phones flagged with 4-character excerpts; unconfirmed never reach a provider
+  ---
+  duration_ms: 355.104742
+  type: 'test'
+  ...
+# Subtest: ownership: every import and export route is 401 without a session, 403 under 18, 404 for someone else
+ok 94 - ownership: every import and export route is 401 without a session, 403 under 18, 404 for someone else
+  ---
+  duration_ms: 253.336595
+  type: 'test'
+  ...
+# Subtest: files: txt, md, docx, pdf, rtf, html, odt, csv and json are read as text; source defaults to the file name
+ok 95 - files: txt, md, docx, pdf, rtf, html, odt, csv and json are read as text; source defaults to the file name
+  ---
+  duration_ms: 1637.62178
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+# [extract] {"event":"extract_failed","code":"parse","ext":"pdf","bytes":19,"errorName":"InvalidPDFException","errorCode":null,"errorMessage":"Invalid PDF structure."}
+# [extract] {"event":"extract_failed","code":"zip_bomb","ext":"docx","bytes":61532}
+# [extract] {"event":"extract_failed","code":"zip_bomb","ext":"zip","bytes":94899}
+# Subtest: files: unknown types, damaged files, empty files and zip bombs are plain 400s; over 6 MB is 413; never a 500
+ok 96 - files: unknown types, damaged files, empty files and zip bombs are plain 400s; over 6 MB is 413; never a 500
+  ---
+  duration_ms: 2954.999167
+  type: 'test'
+  ...
+# [extract] {"event":"worker_timeout","code":"timeout","ext":"txt","bytes":5}
+# Subtest: extraction bounds: a lying zip is stopped by counted bytes; the worker has a time limit; nothing runs
+ok 97 - extraction bounds: a lying zip is stopped by counted bytes; the worker has a time limit; nothing runs
+  ---
+  duration_ms: 54.909008
+  type: 'test'
+  ...
+# Subtest: chat exports: ChatGPT and Claude json or zip answer 200 with conversations and store nothing; pick stores one import each
+ok 98 - chat exports: ChatGPT and Claude json or zip answer 200 with conversations and store nothing; pick stores one import each
+  ---
+  duration_ms: 614.65883
+  type: 'test'
+  ...
+# Subtest: an image is read by one vision call charged to See and kept only as text
+ok 99 - an image is read by one vision call charged to See and kept only as text
+  ---
+  duration_ms: 324.473859
+  type: 'test'
+  ...
+# Subtest: assessment: 202 import_assess under the See cap; status and GET /quest carry the result; the quest asks only what is open
+ok 100 - assessment: 202 import_assess under the See cap; status and GET /quest carry the result; the quest asks only what is open
+  ---
+  duration_ms: 253.415931
+  type: 'test'
+  ...
+# Subtest: the assessment is under the See cap: refused 402 stage_cap before any call when it would pass it
+ok 101 - the assessment is under the See cap: refused 402 stage_cap before any call when it would pass it
+  ---
+  duration_ms: 3792.140335
+  type: 'test'
+  ...
+# Subtest: assessment checks: unquoted claims become inferred, disagreements become conflicts, unknown ids are dropped
+ok 102 - assessment checks: unquoted claims become inferred, disagreements become conflicts, unknown ids are dropped
+  ---
+  duration_ms: 1.525643
+  type: 'test'
+  ...
+# Subtest: autofill follows the guide order and stops at the first open step and before playback
+ok 103 - autofill follows the guide order and stops at the first open step and before playback
+  ---
+  duration_ms: 3.582508
+  type: 'test'
+  ...
+# Subtest: a conflict between two imports is asked as pick one or say something else; see.md lists what was brought, never its text
+ok 104 - a conflict between two imports is asked as pick one or say something else; see.md lists what was brought, never its text
+  ---
+  duration_ms: 433.332854
+  type: 'test'
+  ...
+# Subtest: export at any point: md and zip, free, with every file, CONTINUE_IN_ANOTHER_AI.md, flagged values masked
+ok 105 - export at any point: md and zip, free, with every file, CONTINUE_IN_ANOTHER_AI.md, flagged values masked
+  ---
+  duration_ms: 250.26506
+  type: 'test'
+  ...
+# Subtest: round trip: export, play in another AI, import the reply, and Spec starts from the plan that came back
+ok 106 - round trip: export, play in another AI, import the reply, and Spec starts from the plan that came back
+  ---
+  duration_ms: 681.681916
+  type: 'test'
+  ...
+# Subtest: Send and budget show prep spend: what See and Spec actually spent
+ok 107 - Send and budget show prep spend: what See and Spec actually spent
+  ---
+  duration_ms: 315.335557
+  type: 'test'
+  ...
+# Subtest: the 30-call limit says steps, not money; the spending limit keeps its words
+ok 108 - the 30-call limit says steps, not money; the spending limit keeps its words
+  ---
+  duration_ms: 0.576341
+  type: 'test'
+  ...
+# Subtest: helpers: trimming never splits a character; redaction masks every flagged value
+ok 109 - helpers: trimming never splits a character; redaction masks every flagged value
+  ---
+  duration_ms: 0.591654
+  type: 'test'
+  ...
+# Subtest: a settled conflict about a guide step answers it, and the settled steps after it fill in
+ok 110 - a settled conflict about a guide step answers it, and the settled steps after it fill in
+  ---
+  duration_ms: 1.366139
+  type: 'test'
+  ...
+# Subtest: prefill: every settled guide step, text or choice, is in GET /quest and changeable, even past steps nobody settled
+ok 111 - prefill: every settled guide step, text or choice, is in GET /quest and changeable, even past steps nobody settled
+  ---
+  duration_ms: 295.533817
+  type: 'test'
+  ...
+# Subtest: prefill: an assessment settling every text and choice step prefills all of them; they fill in for real after playback
+ok 112 - prefill: an assessment settling every text and choice step prefills all of them; they fill in for real after playback
+  ---
+  duration_ms: 328.40439
+  type: 'test'
+  ...
+# Subtest: money adds up: after prep and several Send turns, remaining = cap - prep charged - send charged, on /send and /budget
+ok 113 - money adds up: after prep and several Send turns, remaining = cap - prep charged - send charged, on /send and /budget
+  ---
+  duration_ms: 4334.160476
+  type: 'test'
+  ...
+# Subtest: hostile labels, file names and quotes never leave a raw tag in any exported file (see, spec, context, turns, CONTINUE)
+ok 114 - hostile labels, file names and quotes never leave a raw tag in any exported file (see, spec, context, turns, CONTINUE)
+  ---
+  duration_ms: 1175.698911
+  type: 'test'
+  ...
+# Subtest: auto-assess: importing then looking at See starts the check with no button hunt; state goes assessing to assessed
+ok 115 - auto-assess: importing then looking at See starts the check with no button hunt; state goes assessing to assessed
+  ---
+  duration_ms: 222.531147
+  type: 'test'
+  ...
+# Subtest: auto-assess: a privacy-flagged import is confirm-gated, explicitly not yet read, and assessed only after confirm
+ok 116 - auto-assess: a privacy-flagged import is confirm-gated, explicitly not yet read, and assessed only after confirm
+  ---
+  duration_ms: 187.971774
+  type: 'test'
+  ...
+# Subtest: auto-assess: cap refusal is persisted, explicit state, not silence (assessment count and See budget)
+ok 117 - auto-assess: cap refusal is persisted, explicit state, not silence (assessment count and See budget)
+  ---
+  duration_ms: 3916.35634
+  type: 'test'
+  ...
+# Subtest: auto-assess on import: the POST starts the check and GET /imports reports assessmentState, no See view needed
+ok 118 - auto-assess on import: the POST starts the check and GET /imports reports assessmentState, no See view needed
+  ---
+  duration_ms: 148.077435
+  type: 'test'
+  ...
+# Subtest: auto-assess on import: a privacy-flagged paste starts nothing and says awaiting_confirmation in both responses
+ok 119 - auto-assess on import: a privacy-flagged paste starts nothing and says awaiting_confirmation in both responses
+  ---
+  duration_ms: 39.558417
+  type: 'test'
+  ...
+# Subtest: pdf: a valid PDF extracts its text through extractFile, plain and compressed
+ok 120 - pdf: a valid PDF extracts its text through extractFile, plain and compressed
+  ---
+  duration_ms: 3767.662581
+  type: 'test'
+  ...
+# Subtest: pdf: the route stores a valid PDF as an import; docx, txt and md still read as before
+ok 121 - pdf: the route stores a valid PDF as an import; docx, txt and md still read as before
+  ---
+  duration_ms: 1293.040972
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"parse","ext":"pdf","bytes":19,"errorName":"InvalidPDFException","errorCode":null,"errorMessage":"Invalid PDF structure."}
+# Subtest: pdf: a damaged PDF refuses plainly and never tells the reader to save it as PDF
+ok 122 - pdf: a damaged PDF refuses plainly and never tells the reader to save it as PDF
+  ---
+  duration_ms: 276.974217
+  type: 'test'
+  ...
+# Subtest: pdf: the extracted text reaches the coach (the import assessment quotes the PDF)
+ok 123 - pdf: the extracted text reaches the coach (the import assessment quotes the PDF)
+  ---
+  duration_ms: 451.827147
+  type: 'test'
+  ...
+# Subtest: pdf: extraction works from the bundled function shape, not just the source tree
+ok 124 - pdf: extraction works from the bundled function shape, not just the source tree
+  ---
+  duration_ms: 394.758117
+  type: 'test'
+  ...
+# Subtest: honesty: a ~23 KB plan extracts end to end as .txt and as .md, whole
+ok 125 - honesty: a ~23 KB plan extracts end to end as .txt and as .md, whole
+  ---
+  duration_ms: 496.88799
+  type: 'test'
+  ...
+# Subtest: honesty: a PDF extracts as .pdf, extensionless, and renamed .txt/.md (magic beats the name)
+ok 126 - honesty: a PDF extracts as .pdf, extensionless, and renamed .txt/.md (magic beats the name)
+  ---
+  duration_ms: 1325.596845
+  type: 'test'
+  ...
+# Subtest: honesty: plain text that merely starts with %PDF- still reads as text under a text name
+ok 127 - honesty: plain text that merely starts with %PDF- still reads as text under a text name
+  ---
+  duration_ms: 99.755426
+  type: 'test'
+  ...
+# Subtest: honesty: a damaged PDF is a parse failure with the real error logged, never "unsupported"
+ok 128 - honesty: a damaged PDF is a parse failure with the real error logged, never "unsupported"
+  ---
+  duration_ms: 196.107391
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"parse","ext":null,"bytes":16,"errorName":"InvalidPDFException","errorCode":null,"errorMessage":"Invalid PDF structure."}
+# [extract] {"event":"extract_failed","code":"parse","ext":null,"bytes":16,"errorName":"InvalidPDFException","errorCode":null,"errorMessage":"Invalid PDF structure."}
+# [extract] {"event":"extract_failed","code":"parse","ext":"bin","bytes":16,"errorName":"InvalidPDFException","errorCode":null,"errorMessage":"Invalid PDF structure."}
+# Subtest: honesty: extensionless damaged PDF and PDF-MIME garbage say damaged, not unsupported
+ok 129 - honesty: extensionless damaged PDF and PDF-MIME garbage say damaged, not unsupported
+  ---
+  duration_ms: 595.102358
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"parse","ext":"md","bytes":8}
+# Subtest: honesty: binary bytes under .md/.txt are damaged-or-mislabeled, not "can't read .md files yet"
+ok 130 - honesty: binary bytes under .md/.txt are damaged-or-mislabeled, not "can't read .md files yet"
+  ---
+  duration_ms: 109.4971
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"parse","ext":"txt","bytes":122}
+# Subtest: honesty: zip bytes under a text name are refused as the archive they are
+ok 131 - honesty: zip bytes under a text name are refused as the archive they are
+  ---
+  duration_ms: 112.220592
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"parse","ext":"docx","bytes":23}
+# [extract] {"event":"extract_failed","code":"parse","ext":"zip","bytes":16}
+# Subtest: honesty: .docx without zip magic is damaged; extensionless docx by MIME reads
+ok 132 - honesty: .docx without zip magic is damaged; extensionless docx by MIME reads
+  ---
+  duration_ms: 351.28333
+  type: 'test'
+  ...
+# [extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":3}
+# Subtest: honesty: a truly unknown format is still unsupported, in those words
+ok 133 - honesty: a truly unknown format is still unsupported, in those words
+  ---
+  duration_ms: 121.658936
+  type: 'test'
+  ...
+# Subtest: honesty: a worker that throws is worker_error with the real error logged, never masked
+ok 134 - honesty: a worker that throws is worker_error with the real error logged, never masked
+  ---
+  duration_ms: 76.405923
+  type: 'test'
+  ...
+# Subtest: honesty: a worker that exits silently and a missing worker file are worker_error, logged
+ok 135 - honesty: a worker that exits silently and a missing worker file are worker_error, logged
+  ---
+  duration_ms: 113.075069
+  type: 'test'
+  ...
+# Subtest: honesty: worker resolution finds the worker in every deployed bundle shape
+ok 136 - honesty: worker resolution finds the worker in every deployed bundle shape
+  ---
+  duration_ms: 5.08405
+  type: 'test'
+  ...
+# Subtest: honesty: extractCore dispatch classes at the unit level
+ok 137 - honesty: extractCore dispatch classes at the unit level
+  ---
+  duration_ms: 143.046221
+  type: 'test'
+  ...
+# Subtest: honesty: the Spec coach prompt no longer mandates takes when confirmed context exists
+ok 138 - honesty: the Spec coach prompt no longer mandates takes when confirmed context exists
+  ---
+  duration_ms: 1.054146
+  type: 'test'
+  ...
+# Subtest: honesty: approve refuses a stale expected hash/revision with 409, accepts the reviewed plan
+ok 139 - honesty: approve refuses a stale expected hash/revision with 409, accepts the reviewed plan
+  ---
+  duration_ms: 3804.178523
+  type: 'test'
+  ...
+1..139
+# tests 139
+# suites 0
+# pass 139
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 114536.090623

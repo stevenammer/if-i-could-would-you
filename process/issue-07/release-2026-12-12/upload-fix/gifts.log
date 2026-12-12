@@ -1,0 +1,3 @@
+[ [ 'raw', 'nft', 'nodejs22.x' ], [ 'wrapper', 'nft', 'nodejs22.x' ] ]
+raw.zip worker [] matches old provider hash True SHA-256 cc10cf915db47771734534b8c2aed15be75e3ca6d7c51332e91b05fad1653be2
+wrapper.zip worker [] matches old provider hash True SHA-256 35309a470166867ade07f7d2d8e3242bffe9b57540ee724af7fb77c2eb98a568

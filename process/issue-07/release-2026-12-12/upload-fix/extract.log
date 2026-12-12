@@ -1,0 +1,7 @@
+old text/plain 23025 false worker_error 0 worker_not_found
+fixed text/plain 23025 true ok 23024 no error
+Complete normalized text match true
+fixed empty MIME 23025 true ok 23024 no error
+Complete normalized text match true
+fixed text/markdown 21 true ok 21 no error
+fixed application/pdf 20198 true ok 7745 no error
