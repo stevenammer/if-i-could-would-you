@@ -11,7 +11,7 @@ import { pgliteSql } from '../lib/db.mjs';
 import { assembleContext as assembleFromContext } from '../lib/context.mjs';
 import { buildRequest, coachRequest, questCoachRequest, assessmentBlock } from '../lib/prompts.mjs';
 import { emptyCoach, areaKeyFor, coveredKeys, sidebarView } from '../lib/coach.mjs';
-import { startServer, waitStatus, SPEC } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, advance } from './helpers.mjs';
 
 const CAMO_PATH = new URL('./fixtures/CAMO_FINAL_IMPORT.txt', import.meta.url);
 const camo = existsSync(CAMO_PATH) ? readFileSync(CAMO_PATH, 'utf8') : null;
@@ -282,6 +282,7 @@ test('end to end: PUT /spec records a manual revision and a cleared seeded field
   const seeded = (await client.get(`/api/projects/${id}/spec.json`)).data;
   assert.equal(seeded.spec.moment, 'her birthday dinner');
   const cleared = { ...seeded.spec, moment: '' };
+  await advance(client, id, 'spec');
   const put = await client.put(`/api/projects/${id}/spec`, { spec: cleared });
   assert.equal(put.status, 200, JSON.stringify(put.data));
   assert.ok(Number.isInteger(put.data.specRev));

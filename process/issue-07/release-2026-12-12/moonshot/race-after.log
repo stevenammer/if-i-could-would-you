@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: advance is sequential only: skip, backwards and spend->build are refused
+ok 1 - advance is sequential only: skip, backwards and spend->build are refused
+  ---
+  duration_ms: 8687.328549
+  type: 'test'
+  ...
+# Subtest: spec->spend with an incomplete spec is refused
+ok 2 - spec->spend with an incomplete spec is refused
+  ---
+  duration_ms: 72.65063
+  type: 'test'
+  ...
+# Subtest: future and completed stage comments are rejected; absent stage is the active one
+ok 3 - future and completed stage comments are rejected; absent stage is the active one
+  ---
+  duration_ms: 466.109844
+  type: 'test'
+  ...
+# Subtest: spec edit after spend is rejected, as are see writes and spec turns
+ok 4 - spec edit after spend is rejected, as are see writes and spec turns
+  ---
+  duration_ms: 349.955493
+  type: 'test'
+  ...
+# Subtest: import stage mismatch is rejected; absent stage lands in the active stage
+ok 5 - import stage mismatch is rejected; absent stage lands in the active stage
+  ---
+  duration_ms: 463.767085
+  type: 'test'
+  ...
+# Subtest: first AI responses carry established / assumptions / openQuestions sections
+ok 6 - first AI responses carry established / assumptions / openQuestions sections
+  ---
+  duration_ms: 1094.37567
+  type: 'test'
+  ...
+# Subtest: export contains thread.md with sections, budget.json, transcripts and revisions
+ok 7 - export contains thread.md with sections, budget.json, transcripts and revisions
+  ---
+  duration_ms: 670.876826
+  type: 'test'
+  ...
+# Subtest: stage race: reject a stale spec after Spend commits
+ok 8 - stage race: reject a stale spec after Spend commits
+  ---
+  duration_ms: 6791.45246
+  type: 'test'
+  ...
+# Subtest: stage race: reject a stale imports after Spend commits
+ok 9 - stage race: reject a stale imports after Spend commits
+  ---
+  duration_ms: 193.896521
+  type: 'test'
+  ...
+# Subtest: stage race: reject a stale thread/comment after Spend commits
+ok 10 - stage race: reject a stale thread/comment after Spend commits
+  ---
+  duration_ms: 275.878818
+  type: 'test'
+  ...
+# Subtest: stage race: a pending Spec reply cannot outlive advancement
+ok 11 - stage race: a pending Spec reply cannot outlive advancement
+  ---
+  duration_ms: 129.729279
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40629.057011

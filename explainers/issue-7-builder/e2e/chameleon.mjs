@@ -47,7 +47,8 @@ try {
   await page.click('#start-button');
   await page.waitForSelector('#living-post');
   check((await page.textContent('#living-title')).trim() === 'What would you like to make?', 'See opens as an invitation post');
-  check(!(await page.isVisible('#q0')), 'no question form as the primary experience');
+  check(await page.locator('#q0, #coach-input, #quest-coach-input').count() === 0, 'no legacy question/coach form exists');
+  check((await page.textContent('#thread-advance')).trim() === 'Spec it!' && await page.isVisible('#export-all'), 'advance reads Spec it! and header Export all is present');
   await noOverflow('See');
 
   // Attach the camo import through the composer.
@@ -57,7 +58,7 @@ try {
   check(true, 'attachment lands in the comments');
   await page.waitForFunction(() => document.querySelector('#thread-list').textContent.includes('Read what you brought'), null, { timeout: 30_000 });
   check(true, 'auto-assessment of the attachment lands live in the thread');
-  await page.waitForFunction(() => document.querySelector('#thread-tally').textContent.includes('Brought in: 1 of 10'), null, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('#thread-tally').textContent.includes('Attached: 1 of 10 files'), null, { timeout: 15_000 });
   check((await page.textContent('#thread-tally')).includes('left'), `attachment capacity visible: ${await page.textContent('#thread-tally')}`);
 
   // One comment in the reader's own words. The coach acknowledges and is ready,
@@ -65,22 +66,32 @@ try {
   await page.fill('#thread-input', 'Build the garden painting game from the file I attached. It is for my friend, just because. The old version had no painting and that falls flat. She should smile when she paints herself into the garden and hides from the seeker.');
   await page.click('#thread-send');
   await page.waitForFunction(() => !document.querySelector('#thread-send').disabled
-    && document.querySelector('#living-body').textContent.includes('enough to write the plan'), null, { timeout: 30_000 });
+    && /enough to write the specification|ready to move forward/.test(document.querySelector('#living-body').textContent), null, { timeout: 30_000 });
   const thread = await page.textContent('#thread-list');
   check(thread.includes('garden painting game'), 'reader comment in the thread');
   check(/this reply cost \$0\.\d{4}/.test(thread), 'AI reply carries its own settled cost');
-  check((await page.textContent('#living-body')).includes('What we have established'), 'post acknowledges what is established');
+  check((await page.textContent('#living-body')).includes('Established requirements'), 'post acknowledges what is established');
+  check((await page.textContent('#living-body')).includes('Assumptions') && (await page.textContent('#living-body')).includes('Open questions'), 'assumptions and open questions sections always shown');
   check((await page.textContent('#thread-costs')).includes('Total settled'), 'stage and total spending visible');
   await page.screenshot({ path: join(shots, 'chameleon-see.png'), fullPage: true });
 
   // Spec it!: the plan post is already populated, assumptions visible, no form.
   await page.click('#thread-advance');
-  await page.waitForSelector('[data-step="spec"]:not([hidden])');
-  await page.waitForFunction(() => document.querySelector('#living-body').textContent.includes('What we are making'), null, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('#living-post')?.dataset.stage === 'spec', null, { timeout: 15_000 });
+  await page.waitForFunction(() => document.querySelector('#living-kicker').textContent.includes('LIVING SPECIFICATION')
+    && document.querySelector('#living-body').textContent.includes('Requirements'), null, { timeout: 15_000 });
   const specBody = await page.textContent('#living-body');
-  check(specBody.includes('written from everything we have discussed'), 'Spec post already written from the conversation');
-  check(/Assumptions|Unresolved questions|No open assumptions/.test(specBody), 'assumptions and unresolved questions visible in the post');
-  check(!(await page.isVisible('#spec-form')), 'spec form demoted, never required');
+  check(specBody.includes('Requirements') && specBody.includes('Assumptions') && specBody.includes('Open questions'),
+    'Spec post already written from the conversation, with its sections');
+  check((await page.textContent('#thread-advance')).trim() === 'Send it!', 'Spec advance reads Send it!');
+  check(!(await page.isVisible('#spec-form')), 'spec editor closed, never required');
+  // See is now locked history: read-only, no composer, Return restores Spec.
+  await page.click('#stage-list button[data-state="done"]');
+  await page.waitForSelector('#locked-banner:not([hidden])');
+  check(!(await page.isVisible('#thread-composer')), 'completed See has no composer');
+  await page.click('#locked-return');
+  await page.waitForFunction(() => document.querySelector('#living-post')?.dataset.stage === 'spec'
+    && document.querySelector('#living-post')?.dataset.locked === 'false', null, { timeout: 15_000 });
   await noOverflow('Spec');
 
   // Comment to revise: the AI responds and the post updates with the change highlighted.
@@ -102,9 +113,10 @@ try {
   check((await page.textContent('#thread-list')).includes('Painting on the character'), 'revision comment in the thread');
   await page.screenshot({ path: join(shots, 'chameleon-spec.png'), fullPage: true });
 
-  // Spend it!: estimate changes with Fast/Best, nothing spends before Send it.
+  // Spend it!: estimate changes with Fast/Best, nothing spends before Spend it!
   await page.click('#thread-advance');
-  await page.waitForSelector('[data-step="send"]:not([hidden])');
+  await page.waitForFunction(() => document.querySelector('#living-post')?.dataset.stage === 'spend', null, { timeout: 15_000 });
+  check((await page.textContent('#thread-advance')).trim() === 'Spend it!', 'Spend advance is the Spend it! authorization');
   await page.waitForFunction(() => document.querySelector('#spend-budget').value !== '', null, { timeout: 10_000 });
   const fastEstimate = await page.textContent('#living-estimate');
   check(fastEstimate.includes('Fast'), `Fast estimate: ${fastEstimate}`);
@@ -118,8 +130,10 @@ try {
   // Authorize: the Build post opens with the agent plan. Comment during the build:
   // it queues, then the fix build addresses it.
   await page.fill('#spend-budget', '0.30');
-  await page.click('form[data-spend] button[type="submit"]');
-  await page.waitForSelector('[data-step="try"]:not([hidden])', { timeout: 15_000 });
+  check(!(await page.isVisible('#spend-send')), 'no second authorization button in the Spend form');
+  await page.click('#thread-advance');
+  await page.waitForFunction(() => document.querySelector('#living-post')?.dataset.stage === 'build', null, { timeout: 15_000 });
+  check(!(await page.isVisible('#thread-advance')), 'Build has no advance button');
   await page.fill('#thread-input', 'Make the seeker a little slower so painting time feels relaxed.');
   await page.click('#thread-send');
   await page.waitForFunction(() => document.querySelector('#build-status').textContent.includes('version 1 is ready'), null, { timeout: 60_000 });
@@ -148,7 +162,7 @@ try {
 
   // Share from the post.
   await page.click('#try-good');
-  await page.waitForSelector('[data-step="give"]:not([hidden])');
+  await page.waitForSelector('#share-before:not([hidden])');
   await page.click('#share-button');
   await page.waitForSelector('#share-after:not([hidden])');
   const shareUrl = (await page.textContent('#share-url')).trim();

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startServer, SPEC, waitStatus } from './helpers.mjs';
+import { startServer, SPEC, waitStatus, advance } from './helpers.mjs';
 import { goodSteps, B_INDEX } from './best-fixtures.mjs';
 import { specFileText } from '../lib/engine/openhands.mjs';
 
@@ -26,8 +26,11 @@ async function run({ spec = SPEC, steps = goodSteps(), script = [] }) {
   const client = s.client();
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'terminal' });
+  await client.put(`/api/projects/${data.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, data.id, 'spec');
   const put = await client.put(`/api/projects/${data.id}/spec`, { spec });
   if (put.status !== 200) return { refused: put };
+  await advance(client, data.id, 'spend');
   const a = await client.post(`/api/projects/${data.id}/approve`, { tier: 'best', operation: 'build' });
   const b = await client.post(`/api/projects/${data.id}/build`, { tier: 'best', turnstileToken: 't', approvalId: a.data.approvalId, specHash: a.data.specHash });
   const st = await waitStatus(client, data.id, { timeoutMs: 20_000 });

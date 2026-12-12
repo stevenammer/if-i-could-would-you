@@ -14,7 +14,7 @@ This repo is the workshop behind the newsletter. The newsletter is where you rea
 
 | Folder | What it is |
 |---|---|
-| [`issues/`](issues) | Every issue as plain text, copied from what I published on LinkedIn. |
+| [`issues/`](issues) | Newsletter issues and their artwork. |
 | [`prompts/`](prompts) | The Voice Workshop prompt from Issue 1, ready to copy, as markdown, PDF and Word. |
 | [`sites/`](sites) | The Voice Workshop Prompt web page, source and build script, ready to host yourself. Live at [if-i-could-would-you.netlify.app](https://if-i-could-would-you.netlify.app). |
 | [`explainers/`](explainers) | The interactive explainers: "what happens when you hit Send" from Issue 2 ([live](https://if-i-could-issue-2.netlify.app/send-button/)), plus the animation behind it, the drag-and-drop loop explainer from Issue 3 ([live](https://if-i-could-issue-3.netlify.app/loop/)), and from Issue 4 the Context Vision Quest ([live](https://if-i-could-issue-4.netlify.app/)), where you interview with an AI to build a context file, and a short [Wispr Flow guide](https://if-i-could-issue-4.netlify.app/wispr-flow-guide/). From Issue 5, "Be me for five minutes," a replay of the real build session ([live](https://if-i-could-issue-5.netlify.app/)), and the finished video next to the 1904 book it came from ([watch](https://if-i-could-issue-5.netlify.app/watch/)). |
@@ -31,6 +31,7 @@ This repo is the workshop behind the newsletter. The newsletter is where you rea
 5. [Issue 5](issues/issue-05.md), November 25, 2026. Bright Beginnings: my wife asked me to make a kids' book come alive, so I animated a 1904 public-domain picture book with AI agents for $0 of new spend. ([on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-5-bright-beginnings-steven-ammer-npbue/)) How it was made: [process/how-issue-5-was-made.md](process/how-issue-5-was-made.md).
 
 6. [Issue 6](issues/issue-06.md), Security. Read it [on LinkedIn](https://www.linkedin.com/pulse/i-could-would-you-issue-6-security-steven-ammer-txqne), play [Choose Your Own Adventure](https://stevenammer.github.io/if-i-could-would-you/), or open the [reader audit prompt](https://stevenammer.github.io/if-i-could-would-you/audit/).
+7. [Issue 7](issues/issue-07.md), Moonshot. [Make somebody a present](https://if-i-could-issue-7.netlify.app/) or [revisit the first six issues](https://if-i-could-issue-7.netlify.app/learn/).
 
 ## Bright Beginnings
 

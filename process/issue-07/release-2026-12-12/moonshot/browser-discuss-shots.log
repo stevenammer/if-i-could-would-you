@@ -1,0 +1,41 @@
+ok  discuss-shots: 390px See advance reads Spec it!
+ok  discuss-shots: 390px Spec advance reads Send it!
+ok  discuss-shots: 390px plan completed through comments alone
+ok  discuss-shots: 390px Spend advance is the Spend it! authorization
+ok  discuss-shots: 390px Build has no advance button
+ok  discuss-shots: 390px queued comment captured while the build is still running (status: Build status: no version yet.)
+shot build-queued-390.png (+full) composer={"micVisible":true,"micText":"Talk","placeholder":"Answer questions, correct assumptions or add something new...","sendLabel":"Post","label":"Discuss the build"}
+ok  discuss-shots: build-queued at 390px has no horizontal overflow (0)
+ok  discuss-shots: 390px Build opens with the plan post
+ok  discuss-shots: 390px pure question got a discuss reply and no proposal
+shot build-discuss-390.png (+full) composer={"micVisible":true,"micText":"Talk","placeholder":"Answer questions, correct assumptions or add something new...","sendLabel":"Post","label":"Discuss the build"}
+ok  discuss-shots: build-discuss at 390px has no horizontal overflow (0)
+ok  discuss-shots: 390px proposal summary reads first in plain words
+ok  discuss-shots: 390px technical diff starts collapsed
+ok  discuss-shots: 390px proposal diff shows the change when opened: ["+ - Discussed change, to apply only on explicit authorization: Please add a confetti feeling and make the message bigger when she taps."]
+ok  discuss-shots: 390px select affordance reads "Apply this revision in my next build"
+note 390px fix authorization button: "Approve this fix"
+shot build-proposal-390.png (+full) composer={"micVisible":true,"micText":"Talk","placeholder":"Answer questions, correct assumptions or add something new...","sendLabel":"Post","label":"Discuss the build"}
+ok  discuss-shots: build-proposal at 390px has no horizontal overflow (0)
+ok  discuss-shots: 390px selecting the proposal marks it selected in thread and post, nothing built
+ok  discuss-shots: 390px no page errors
+ok  discuss-shots: 1280px See advance reads Spec it!
+ok  discuss-shots: 1280px Spec advance reads Send it!
+ok  discuss-shots: 1280px plan completed through comments alone
+ok  discuss-shots: 1280px Spend advance is the Spend it! authorization
+ok  discuss-shots: 1280px Build has no advance button
+ok  discuss-shots: 1280px queued comment captured while the build is still running (status: Build status: no version yet.)
+ok  discuss-shots: 1280px Build opens with the plan post
+ok  discuss-shots: 1280px pure question got a discuss reply and no proposal
+shot build-discuss-1280.png (+full) composer={"micVisible":true,"micText":"Talk","placeholder":"Answer questions, correct assumptions or add something new...","sendLabel":"Post","label":"Discuss the build"}
+ok  discuss-shots: build-discuss at 1280px has no horizontal overflow (0)
+ok  discuss-shots: 1280px proposal summary reads first in plain words
+ok  discuss-shots: 1280px technical diff starts collapsed
+ok  discuss-shots: 1280px proposal diff shows the change when opened: ["+ - Discussed change, to apply only on explicit authorization: Please add a confetti feeling and make the message bigger when she taps."]
+ok  discuss-shots: 1280px select affordance reads "Apply this revision in my next build"
+note 1280px fix authorization button: "Approve this fix"
+shot build-proposal-1280.png (+full) composer={"micVisible":true,"micText":"Talk","placeholder":"Answer questions, correct assumptions or add something new...","sendLabel":"Post","label":"Discuss the build"}
+ok  discuss-shots: build-proposal at 1280px has no horizontal overflow (0)
+ok  discuss-shots: 1280px selecting the proposal marks it selected in thread and post, nothing built
+ok  discuss-shots: 1280px no page errors
+discuss-shots ok; screenshots in final-receipts/accepted/discuss-shots

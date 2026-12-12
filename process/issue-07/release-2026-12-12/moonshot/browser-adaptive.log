@@ -1,0 +1,169 @@
+ok  chromium phone: the one skin
+ok  chromium phone: no skin toggle
+ok  chromium phone: living post with Attach is primary on See
+ok  chromium phone: header Export all is present
+ok  chromium phone: no legacy import panel or paste box
+ok  chromium phone: advance reads Spec it!
+ok  chromium phone: paste is longer than the composer cap, so it imports whole
+ok  chromium phone: flag shows only a masked excerpt
+ok  chromium phone: confirm button on the flagged import
+ok  chromium phone: thread says the flagged import has not been read yet
+ok  chromium phone: privacy-flagged import never assessed before confirm
+ok  chromium phone: confirmed
+ok  chromium phone: confirming triggers the automatic assessment
+ok  chromium phone: assessment lands in the thread live, without a reload
+ok  chromium phone: docx brought in under its file name
+ok  chromium phone: chat export offers its conversations
+ok  chromium phone: picked conversation brought in
+[extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+ok  chromium phone: unknown type gets the plain answer
+ok  chromium phone: plan file recognized as a spec
+ok  chromium phone: trim shown: pasted text: We kept the first 95 KB of this one. The rest didn't fit.
+ok  chromium phone: the only model calls while bringing text in are the assessments
+ok  chromium phone: context line is plain or absent: Read and checked. The AI gets 50 of the things here. 86 did not fit and were left out whole, never cut silently.
+ok  chromium phone: composer summary carries attached capacity
+ok  chromium phone: no horizontal overflow at See with imports (390 <= 390)
+ok  chromium phone: assessment already current, no manual re-check offered
+ok  chromium phone: See post shows what the imports established, assumed and left open
+ok  chromium phone: coach is ready from the brought context in one turn
+ok  chromium phone: Export all downloads a zip
+ok  chromium phone: zip export: see.md, thread.md, spec.md, spec.json, spec-meta.json, spec-revisions.json, spec-feedback.json, context.md, coach.md, spec-coach.md, turns.md, budget.json, imports/01-pasted-text.txt, imports/02-brief.docx.txt, imports/03-ChatGPT_-Gift-for-Maya.txt, imports/04-plan-from-claude.md.txt, imports/05-pasted-text.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  chromium phone: export includes what was attached
+ok  chromium phone: flagged value never in the export
+ok  chromium phone: see.md lists what was brought
+ok  chromium phone: thread.md carries the structured sections
+ok  chromium phone: export made no model call
+ok  chromium phone: Spec advance reads Send it!
+ok  chromium phone: Spec post starts from the imported plan
+ok  chromium phone: Edit specification holds the same plan
+ok  chromium phone: no horizontal overflow at Spec (390 <= 390)
+ok  chromium phone: Spend advance is the Spend it! authorization
+ok  chromium phone: prep line: Getting ready cost $0.13. $4.87 is yours to build with.
+ok  chromium phone: Spend post estimate visible
+ok  chromium phone: no page errors
+ok  firefox desktop: the one skin
+ok  firefox desktop: no skin toggle
+ok  firefox desktop: living post with Attach is primary on See
+ok  firefox desktop: header Export all is present
+ok  firefox desktop: no legacy import panel or paste box
+ok  firefox desktop: advance reads Spec it!
+ok  firefox desktop: paste is longer than the composer cap, so it imports whole
+ok  firefox desktop: flag shows only a masked excerpt
+ok  firefox desktop: confirm button on the flagged import
+ok  firefox desktop: thread says the flagged import has not been read yet
+ok  firefox desktop: privacy-flagged import never assessed before confirm
+ok  firefox desktop: confirmed
+ok  firefox desktop: confirming triggers the automatic assessment
+ok  firefox desktop: assessment lands in the thread live, without a reload
+ok  firefox desktop: docx brought in under its file name
+ok  firefox desktop: chat export offers its conversations
+ok  firefox desktop: picked conversation brought in
+[extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+ok  firefox desktop: unknown type gets the plain answer
+ok  firefox desktop: plan file recognized as a spec
+ok  firefox desktop: trim shown: pasted text: We kept the first 95 KB of this one. The rest didn't fit.
+ok  firefox desktop: the only model calls while bringing text in are the assessments
+ok  firefox desktop: context line is plain or absent: Read and checked. The AI gets 50 of the things here. 86 did not fit and were left out whole, never cut silently.
+ok  firefox desktop: composer summary carries attached capacity
+ok  firefox desktop: assessment already current, no manual re-check offered
+ok  firefox desktop: See post shows what the imports established, assumed and left open
+ok  firefox desktop: coach is ready from the brought context in one turn
+ok  firefox desktop: Export all downloads a zip
+ok  firefox desktop: zip export: see.md, thread.md, spec.md, spec.json, spec-meta.json, spec-revisions.json, spec-feedback.json, context.md, coach.md, spec-coach.md, turns.md, budget.json, imports/01-pasted-text.txt, imports/02-brief.docx.txt, imports/03-ChatGPT_-Gift-for-Maya.txt, imports/04-plan-from-claude.md.txt, imports/05-pasted-text.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  firefox desktop: export includes what was attached
+ok  firefox desktop: flagged value never in the export
+ok  firefox desktop: see.md lists what was brought
+ok  firefox desktop: thread.md carries the structured sections
+ok  firefox desktop: export made no model call
+ok  firefox desktop: Spec advance reads Send it!
+ok  firefox desktop: Spec post starts from the imported plan
+ok  firefox desktop: Edit specification holds the same plan
+ok  firefox desktop: Spend advance is the Spend it! authorization
+ok  firefox desktop: prep line: Getting ready cost $0.13. $4.87 is yours to build with.
+ok  firefox desktop: Spend post estimate visible
+ok  firefox desktop: no page errors
+ok  chromium desktop: the one skin
+ok  chromium desktop: no skin toggle
+ok  chromium desktop: living post with Attach is primary on See
+ok  chromium desktop: header Export all is present
+ok  chromium desktop: no legacy import panel or paste box
+ok  chromium desktop: advance reads Spec it!
+ok  chromium desktop: paste is longer than the composer cap, so it imports whole
+ok  chromium desktop: flag shows only a masked excerpt
+ok  chromium desktop: confirm button on the flagged import
+ok  chromium desktop: thread says the flagged import has not been read yet
+ok  chromium desktop: privacy-flagged import never assessed before confirm
+ok  chromium desktop: confirmed
+ok  chromium desktop: confirming triggers the automatic assessment
+ok  chromium desktop: assessment lands in the thread live, without a reload
+ok  chromium desktop: docx brought in under its file name
+ok  chromium desktop: chat export offers its conversations
+ok  chromium desktop: picked conversation brought in
+[extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+ok  chromium desktop: unknown type gets the plain answer
+ok  chromium desktop: plan file recognized as a spec
+ok  chromium desktop: trim shown: pasted text: We kept the first 95 KB of this one. The rest didn't fit.
+ok  chromium desktop: the only model calls while bringing text in are the assessments
+ok  chromium desktop: context line is plain or absent: Read and checked. The AI gets 50 of the things here. 86 did not fit and were left out whole, never cut silently.
+ok  chromium desktop: composer summary carries attached capacity
+ok  chromium desktop: assessment already current, no manual re-check offered
+ok  chromium desktop: See post shows what the imports established, assumed and left open
+ok  chromium desktop: coach is ready from the brought context in one turn
+ok  chromium desktop: Export all downloads a zip
+ok  chromium desktop: zip export: see.md, thread.md, spec.md, spec.json, spec-meta.json, spec-revisions.json, spec-feedback.json, context.md, coach.md, spec-coach.md, turns.md, budget.json, imports/01-pasted-text.txt, imports/02-brief.docx.txt, imports/03-ChatGPT_-Gift-for-Maya.txt, imports/04-plan-from-claude.md.txt, imports/05-pasted-text.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  chromium desktop: export includes what was attached
+ok  chromium desktop: flagged value never in the export
+ok  chromium desktop: see.md lists what was brought
+ok  chromium desktop: thread.md carries the structured sections
+ok  chromium desktop: export made no model call
+ok  chromium desktop: Spec advance reads Send it!
+ok  chromium desktop: Spec post starts from the imported plan
+ok  chromium desktop: Edit specification holds the same plan
+ok  chromium desktop: Spend advance is the Spend it! authorization
+ok  chromium desktop: prep line: Getting ready cost $0.13. $4.87 is yours to build with.
+ok  chromium desktop: Spend post estimate visible
+ok  chromium desktop: no page errors
+ok  firefox phone: the one skin
+ok  firefox phone: no skin toggle
+ok  firefox phone: living post with Attach is primary on See
+ok  firefox phone: header Export all is present
+ok  firefox phone: no legacy import panel or paste box
+ok  firefox phone: advance reads Spec it!
+ok  firefox phone: paste is longer than the composer cap, so it imports whole
+ok  firefox phone: flag shows only a masked excerpt
+ok  firefox phone: confirm button on the flagged import
+ok  firefox phone: thread says the flagged import has not been read yet
+ok  firefox phone: privacy-flagged import never assessed before confirm
+ok  firefox phone: confirmed
+ok  firefox phone: confirming triggers the automatic assessment
+ok  firefox phone: assessment lands in the thread live, without a reload
+ok  firefox phone: docx brought in under its file name
+ok  firefox phone: chat export offers its conversations
+ok  firefox phone: picked conversation brought in
+[extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+ok  firefox phone: unknown type gets the plain answer
+ok  firefox phone: plan file recognized as a spec
+ok  firefox phone: trim shown: pasted text: We kept the first 95 KB of this one. The rest didn't fit.
+ok  firefox phone: the only model calls while bringing text in are the assessments
+ok  firefox phone: context line is plain or absent: Read and checked. The AI gets 50 of the things here. 86 did not fit and were left out whole, never cut silently.
+ok  firefox phone: composer summary carries attached capacity
+ok  firefox phone: no horizontal overflow at See with imports (390 <= 390)
+ok  firefox phone: assessment already current, no manual re-check offered
+ok  firefox phone: See post shows what the imports established, assumed and left open
+ok  firefox phone: coach is ready from the brought context in one turn
+ok  firefox phone: Export all downloads a zip
+ok  firefox phone: zip export: see.md, thread.md, spec.md, spec.json, spec-meta.json, spec-revisions.json, spec-feedback.json, context.md, coach.md, spec-coach.md, turns.md, budget.json, imports/01-pasted-text.txt, imports/02-brief.docx.txt, imports/03-ChatGPT_-Gift-for-Maya.txt, imports/04-plan-from-claude.md.txt, imports/05-pasted-text.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  firefox phone: export includes what was attached
+ok  firefox phone: flagged value never in the export
+ok  firefox phone: see.md lists what was brought
+ok  firefox phone: thread.md carries the structured sections
+ok  firefox phone: export made no model call
+ok  firefox phone: Spec advance reads Send it!
+ok  firefox phone: Spec post starts from the imported plan
+ok  firefox phone: Edit specification holds the same plan
+ok  firefox phone: no horizontal overflow at Spec (390 <= 390)
+ok  firefox phone: Spend advance is the Spend it! authorization
+ok  firefox phone: prep line: Getting ready cost $0.13. $4.87 is yours to build with.
+ok  firefox phone: Spend post estimate visible
+ok  firefox phone: no page errors
+all adaptive runs ok; screenshots in final-receipts/accepted/adaptive

@@ -1,0 +1,427 @@
+ok  desktop: see composer posts with Post
+ok  desktop: see advance reads Spec it!
+ok  desktop: four-stage stepper shown
+ok  desktop: See it! is the current stage
+ok  desktop: future stages cannot be entered early
+ok  desktop: See it! stepper state is now: ["See it! Active, viewing","now",false]
+ok  desktop: See it! is enterable
+ok  desktop: Spec it! stepper state is todo: ["Spec it! Not yet","todo",true]
+ok  desktop: Spec it! is disabled and unreachable
+ok  desktop: Spend it! stepper state is todo: ["Spend it! Not yet","todo",true]
+ok  desktop: Spend it! is disabled and unreachable
+ok  desktop: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  desktop: Build it! is disabled and unreachable
+ok  desktop: active stage line names the active stage
+ok  desktop: single composer, in the active stage only
+ok  desktop: See opens as an invitation post
+ok  desktop: See kicker
+ok  desktop: header project name and Export all
+ok  desktop: no legacy question/coach form; spec editor closed
+ok  desktop: empty thread says how to start
+ok  desktop: See post always shows its three sections
+ok  desktop: stage caps and total labeled: Spent so farSee it! $0.00 of $0.25Spec it! $0.00 of $1.00Spend it! $0.00Build it! $0.00Total settled $0.00 of your $5.00 budget, $5.00 leftToken count unavailable
+ok  desktop: reader post in the thread
+ok  desktop: coach reply carries its own settled cost in the thread
+ok  desktop: first AI response carries its structured sections
+ok  desktop: composer send stays Post
+ok  desktop: see composer posts with Post
+ok  desktop: see advance reads Spec it!
+ok  desktop: See it! stepper state is now: ["See it! Active, viewing","now",false]
+ok  desktop: See it! is enterable
+ok  desktop: Spec it! stepper state is todo: ["Spec it! Not yet","todo",true]
+ok  desktop: Spec it! is disabled and unreachable
+ok  desktop: Spend it! stepper state is todo: ["Spend it! Not yet","todo",true]
+ok  desktop: Spend it! is disabled and unreachable
+ok  desktop: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  desktop: Build it! is disabled and unreachable
+ok  desktop: See budget moved after the coach turn
+ok  desktop: attachment chip in the thread
+ok  desktop: auto-assessment of the attachment lands in the thread
+ok  desktop: import tally shown in composer details
+ok  desktop: search text stays text in the UI
+ok  desktop: hostile snippet shown literally
+ok  desktop: research labeled unchecked
+ok  desktop: search count and flat charge shown
+ok  desktop: export see.md with its sections in order
+ok  desktop: see.md names what was brought in
+ok  desktop: complete export: see.md, thread.md, spec.md, spec.json, spec-meta.json, spec-revisions.json, spec-feedback.json, context.md, coach.md, spec-coach.md, turns.md, budget.json, imports/01-notes.txt.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  desktop: spec composer posts with Post
+ok  desktop: spec advance reads Send it!
+ok  desktop: Spec post shows assumptions and open questions
+ok  desktop: spec editor closed, never required
+ok  desktop: See it! stepper state is done: ["See it! Locked","done",false]
+ok  desktop: See it! is enterable
+ok  desktop: Spec it! stepper state is now: ["Spec it! Active, viewing","now",false]
+ok  desktop: Spec it! is enterable
+ok  desktop: Spend it! stepper state is todo: ["Spend it! Not yet","todo",true]
+ok  desktop: Spend it! is disabled and unreachable
+ok  desktop: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  desktop: Build it! is disabled and unreachable
+ok  desktop: active stage line follows the explicit advance
+ok  desktop: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Spec it!
+ok  desktop: locked banner returns to the active stage: Return to Spec it!
+ok  desktop: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Spec it!.
+ok  desktop: locked section continues in the active stage: Continue in Spec it!
+ok  desktop: the one composer is not in the locked stage
+ok  desktop: exactly one composer exists in the document
+ok  desktop: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  desktop: living post is marked locked
+ok  desktop: locked See keeps its own conversation as history
+ok  desktop: spec composer posts with Post
+ok  desktop: spec advance reads Send it!
+ok  desktop: Spec research counted in Spec
+ok  desktop: long paste imports whole as an attachment in Spec
+ok  desktop: pasted instructions did not raise the budget
+ok  desktop: Spec coach reply in the thread
+ok  desktop: spec composer posts with Post
+ok  desktop: spec advance reads Send it!
+ok  desktop: Spec starts seeded from the coach conversation
+ok  desktop: manual spec edits save and show in the living post
+ok  desktop: Spec shows AI help used against its cap
+ok  desktop: spec composer posts with Post
+ok  desktop: spec advance reads Send it!
+ok  desktop: See it! stepper state is done: ["See it! Locked","done",false]
+ok  desktop: See it! is enterable
+ok  desktop: Spec it! stepper state is now: ["Spec it! Active, viewing","now",false]
+ok  desktop: Spec it! is enterable
+ok  desktop: Spend it! stepper state is todo: ["Spend it! Not yet","todo",true]
+ok  desktop: Spend it! is disabled and unreachable
+ok  desktop: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  desktop: Build it! is disabled and unreachable
+ok  desktop: spend composer posts with Post
+ok  desktop: spend advance reads Spend it!
+ok  desktop: Spend post shows Fast and Best
+ok  desktop: Spend estimate labeled with its basis: Estimate, not a charge: a typical Fast try uses about $0.11 (based on your plan plus the context packet from what you brought in (5 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  desktop: nothing spends before authorization
+ok  desktop: attachments lock once Spend starts
+ok  desktop: discussion cost explicit before sending: One AI reply: usually about $0.0323 of your budget (estimate from the size of your plan and what you brought in, not a charge); one try never costs more than $0.0737. The exact cost shows on the reply.
+ok  desktop: Spend question gets a discussion reply, no build spend
+ok  desktop: Spend discussion reply is grounded in the estimate
+ok  desktop: a pure Spend question is marked discussed, not queued
+ok  desktop: no queued comment counted for a question
+ok  desktop: spend composer posts with Post
+ok  desktop: spend advance reads Spend it!
+ok  desktop: See it! stepper state is done: ["See it! Locked","done",false]
+ok  desktop: See it! is enterable
+ok  desktop: Spec it! stepper state is done: ["Spec it! Locked","done",false]
+ok  desktop: Spec it! is enterable
+ok  desktop: Spend it! stepper state is now: ["Spend it! Active, viewing","now",false]
+ok  desktop: Spend it! is enterable
+ok  desktop: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  desktop: Build it! is disabled and unreachable
+ok  desktop: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Spend it!
+ok  desktop: locked banner returns to the active stage: Return to Spend it!
+ok  desktop: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Spend it!.
+ok  desktop: locked section continues in the active stage: Continue in Spend it!
+ok  desktop: the one composer is not in the locked stage
+ok  desktop: exactly one composer exists in the document
+ok  desktop: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  desktop: living post is marked locked
+ok  desktop: locked Spec offers no specification editor
+ok  desktop: spend composer posts with Post
+ok  desktop: spend advance reads Spend it!
+ok  desktop: spend composer posts with Post
+ok  desktop: spend advance reads Spend it!
+ok  desktop: Spend post after a resume: Spend post visible and ready
+ok  desktop: Spend post after a resume: no second authorization button in the form
+ok  desktop: Fast budget starts at its floor, rounded up to cents
+ok  desktop: budget input min and step
+ok  desktop: Fast estimate with its basis: Fast: you can allow from $0.23 to $1.00 for this try, and it stops before going over what you allow. Estimate, not a charge: a typical Fast try uses about $0.11 (based on your plan plus the context packet from what you brought in (5 KB of context)). What a try actually used shows under Your tries after it runs.
+ok  desktop: prep line: Getting ready cost $0.0780. $4.90 is yours to build with.
+ok  desktop: spend line before any turn (discussion reply counted): Spent on building and discussing so far: $0.0216. You have $4.90 left of your $5.00 per-person budget for everything here.
+ok  desktop: a refused budget shows the server message
+ok  desktop: a refused budget sent nothing
+ok  desktop: build composer posts with Post
+ok  desktop: build has no advance button
+ok  desktop: Build opens with the agent plan post
+ok  desktop: the Spend question never appears verbatim in the build plan
+ok  desktop: try shows the newest version
+ok  desktop: build status names the version
+ok  desktop: fix tier picker is always on screen in the Build post
+ok  desktop: See it! stepper state is done: ["See it! Locked","done",false]
+ok  desktop: See it! is enterable
+ok  desktop: Spec it! stepper state is done: ["Spec it! Locked","done",false]
+ok  desktop: Spec it! is enterable
+ok  desktop: Spend it! stepper state is done: ["Spend it! Locked","done",false]
+ok  desktop: Spend it! is enterable
+ok  desktop: Build it! stepper state is now: ["Build it! Active, viewing","now",false]
+ok  desktop: Build it! is enterable
+ok  desktop: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Build it!
+ok  desktop: locked banner returns to the active stage: Return to Build it!
+ok  desktop: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Build it!.
+ok  desktop: locked section continues in the active stage: Continue in Build it!
+ok  desktop: the one composer is not in the locked stage
+ok  desktop: exactly one composer exists in the document
+ok  desktop: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  desktop: living post is marked locked
+ok  desktop: completed Spend is locked; it cannot be re-entered to spend again
+ok  desktop: build composer posts with Post
+ok  desktop: build has no advance button
+ok  desktop: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Build it!
+ok  desktop: locked banner returns to the active stage: Return to Build it!
+ok  desktop: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Build it!.
+ok  desktop: locked section continues in the active stage: Continue in Build it!
+ok  desktop: the one composer is not in the locked stage
+ok  desktop: exactly one composer exists in the document
+ok  desktop: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  desktop: living post is marked locked
+ok  desktop: build composer posts with Post
+ok  desktop: build has no advance button
+ok  desktop: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Build it!
+ok  desktop: locked banner returns to the active stage: Return to Build it!
+ok  desktop: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Build it!.
+ok  desktop: locked section continues in the active stage: Continue in Build it!
+ok  desktop: the one composer is not in the locked stage
+ok  desktop: exactly one composer exists in the document
+ok  desktop: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  desktop: living post is marked locked
+ok  desktop: build composer posts with Post
+ok  desktop: build has no advance button
+ok  desktop: single composer back in Build
+ok  desktop: Build comment discussed + saved as fix request, nothing built yet
+ok  desktop: fix approval in the post names the comment
+ok  desktop: no detailed fix form exists
+ok  desktop: approval carries reviewed plan and revision
+ok  desktop: fix binds source version and spending limit
+ok  desktop: the fix landed as version 2
+ok  desktop: Best fix estimate: Estimate, not a charge: a typical Best fix uses about $0.30 (the server's typical figure for that choice), out of your per-person budget for everything here. The exact amount shows in your tries after it runs. Nothing is spent until you approve. Maximum for this fix: $1.00.
+ok  desktop: Best fix binds source version 2
+ok  desktop: Best version fix picker defaults to Best and disables Fast, no dead end
+ok  desktop: Best-only fix explained
+ok  desktop: turn 1: # Build turns
+
+- Turn 1: Fast build, budget $0.30, spent $0.02, done, version 1.
+- Turn 2: Fast fix, budget $0.29, spent $0.02, done, version 2.
+- Turn 3: Best fix, budget $1.00, spent $0.02, done, version 3.
+
+ok  desktop: turn 2 in export
+ok  desktop: turn 3 in export
+ok  desktop: export carries every gift version
+ok  desktop: budget.json: per-person cap and remainder
+ok  desktop: build composer posts with Post
+ok  desktop: build has no advance button
+ok  desktop: resume brings the Build conversation back
+ok  desktop: Spend stays locked after resume
+ok  desktop: playable gift leads the Build post, plan and thread after
+ok  desktop: share surface shows the playable gift itself, no extra navigation
+ok  desktop: playable gift leads the share surface, share controls after
+ok  desktop: share url on the gift origin: [test URL]
+ok  desktop: manage code never in the URL
+ok  desktop: no advance button once sharing is in the post itself
+ok  desktop: no page errors
+ok  phone: see composer posts with Post
+ok  phone: see advance reads Spec it!
+ok  phone: four-stage stepper shown
+ok  phone: See it! is the current stage
+ok  phone: future stages cannot be entered early
+ok  phone: See it! stepper state is now: ["See it! Active, viewing","now",false]
+ok  phone: See it! is enterable
+ok  phone: Spec it! stepper state is todo: ["Spec it! Not yet","todo",true]
+ok  phone: Spec it! is disabled and unreachable
+ok  phone: Spend it! stepper state is todo: ["Spend it! Not yet","todo",true]
+ok  phone: Spend it! is disabled and unreachable
+ok  phone: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  phone: Build it! is disabled and unreachable
+ok  phone: active stage line names the active stage
+ok  phone: single composer, in the active stage only
+ok  phone: See opens as an invitation post
+ok  phone: See kicker
+ok  phone: header project name and Export all
+ok  phone: no legacy question/coach form; spec editor closed
+ok  phone: empty thread says how to start
+ok  phone: See post always shows its three sections
+ok  phone: stage caps and total labeled: Spent so farSee it! $0.00 of $0.25Spec it! $0.00 of $1.00Spend it! $0.00Build it! $0.00Total settled $0.00 of your $5.00 budget, $5.00 leftToken count unavailable
+ok  phone: no horizontal overflow at See (390 <= 390)
+ok  phone: reader post in the thread
+ok  phone: coach reply carries its own settled cost in the thread
+ok  phone: first AI response carries its structured sections
+ok  phone: composer send stays Post
+ok  phone: see composer posts with Post
+ok  phone: see advance reads Spec it!
+ok  phone: See it! stepper state is now: ["See it! Active, viewing","now",false]
+ok  phone: See it! is enterable
+ok  phone: Spec it! stepper state is todo: ["Spec it! Not yet","todo",true]
+ok  phone: Spec it! is disabled and unreachable
+ok  phone: Spend it! stepper state is todo: ["Spend it! Not yet","todo",true]
+ok  phone: Spend it! is disabled and unreachable
+ok  phone: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  phone: Build it! is disabled and unreachable
+ok  phone: See budget moved after the coach turn
+ok  phone: attachment chip in the thread
+ok  phone: auto-assessment of the attachment lands in the thread
+ok  phone: import tally shown in composer details
+ok  phone: search text stays text in the UI
+ok  phone: hostile snippet shown literally
+ok  phone: research labeled unchecked
+ok  phone: search count and flat charge shown
+ok  phone: export see.md with its sections in order
+ok  phone: see.md names what was brought in
+ok  phone: complete export: see.md, thread.md, spec.md, spec.json, spec-meta.json, spec-revisions.json, spec-feedback.json, context.md, coach.md, spec-coach.md, turns.md, budget.json, imports/01-notes.txt.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  phone: spec composer posts with Post
+ok  phone: spec advance reads Send it!
+ok  phone: Spec post shows assumptions and open questions
+ok  phone: spec editor closed, never required
+ok  phone: See it! stepper state is done: ["See it! Locked","done",false]
+ok  phone: See it! is enterable
+ok  phone: Spec it! stepper state is now: ["Spec it! Active, viewing","now",false]
+ok  phone: Spec it! is enterable
+ok  phone: Spend it! stepper state is todo: ["Spend it! Not yet","todo",true]
+ok  phone: Spend it! is disabled and unreachable
+ok  phone: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  phone: Build it! is disabled and unreachable
+ok  phone: active stage line follows the explicit advance
+ok  phone: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Spec it!
+ok  phone: locked banner returns to the active stage: Return to Spec it!
+ok  phone: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Spec it!.
+ok  phone: locked section continues in the active stage: Continue in Spec it!
+ok  phone: the one composer is not in the locked stage
+ok  phone: exactly one composer exists in the document
+ok  phone: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  phone: living post is marked locked
+ok  phone: locked See keeps its own conversation as history
+ok  phone: spec composer posts with Post
+ok  phone: spec advance reads Send it!
+ok  phone: no horizontal overflow at Spec (390 <= 390)
+ok  phone: Spec research counted in Spec
+ok  phone: long paste imports whole as an attachment in Spec
+ok  phone: pasted instructions did not raise the budget
+ok  phone: Spec coach reply in the thread
+ok  phone: spec composer posts with Post
+ok  phone: spec advance reads Send it!
+ok  phone: Spec starts seeded from the coach conversation
+ok  phone: manual spec edits save and show in the living post
+ok  phone: Spec shows AI help used against its cap
+ok  phone: spec composer posts with Post
+ok  phone: spec advance reads Send it!
+ok  phone: See it! stepper state is done: ["See it! Locked","done",false]
+ok  phone: See it! is enterable
+ok  phone: Spec it! stepper state is now: ["Spec it! Active, viewing","now",false]
+ok  phone: Spec it! is enterable
+ok  phone: Spend it! stepper state is todo: ["Spend it! Not yet","todo",true]
+ok  phone: Spend it! is disabled and unreachable
+ok  phone: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  phone: Build it! is disabled and unreachable
+ok  phone: spend composer posts with Post
+ok  phone: spend advance reads Spend it!
+ok  phone: Spend post shows Fast and Best
+ok  phone: Spend estimate labeled with its basis: Estimate, not a charge: a typical Fast try uses about $0.11 (based on your plan plus the context packet from what you brought in (5 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  phone: nothing spends before authorization
+ok  phone: attachments lock once Spend starts
+ok  phone: discussion cost explicit before sending: One AI reply: usually about $0.0323 of your budget (estimate from the size of your plan and what you brought in, not a charge); one try never costs more than $0.0737. The exact cost shows on the reply.
+ok  phone: Spend question gets a discussion reply, no build spend
+ok  phone: Spend discussion reply is grounded in the estimate
+ok  phone: a pure Spend question is marked discussed, not queued
+ok  phone: no queued comment counted for a question
+ok  phone: spend composer posts with Post
+ok  phone: spend advance reads Spend it!
+ok  phone: See it! stepper state is done: ["See it! Locked","done",false]
+ok  phone: See it! is enterable
+ok  phone: Spec it! stepper state is done: ["Spec it! Locked","done",false]
+ok  phone: Spec it! is enterable
+ok  phone: Spend it! stepper state is now: ["Spend it! Active, viewing","now",false]
+ok  phone: Spend it! is enterable
+ok  phone: Build it! stepper state is todo: ["Build it! Not yet","todo",true]
+ok  phone: Build it! is disabled and unreachable
+ok  phone: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Spend it!
+ok  phone: locked banner returns to the active stage: Return to Spend it!
+ok  phone: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Spend it!.
+ok  phone: locked section continues in the active stage: Continue in Spend it!
+ok  phone: the one composer is not in the locked stage
+ok  phone: exactly one composer exists in the document
+ok  phone: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  phone: living post is marked locked
+ok  phone: locked Spec offers no specification editor
+ok  phone: spend composer posts with Post
+ok  phone: spend advance reads Spend it!
+ok  phone: spend composer posts with Post
+ok  phone: spend advance reads Spend it!
+ok  phone: Spend post after a resume: Spend post visible and ready
+ok  phone: Spend post after a resume: no second authorization button in the form
+ok  phone: Fast budget starts at its floor, rounded up to cents
+ok  phone: budget input min and step
+ok  phone: Fast estimate with its basis: Fast: you can allow from $0.23 to $1.00 for this try, and it stops before going over what you allow. Estimate, not a charge: a typical Fast try uses about $0.11 (based on your plan plus the context packet from what you brought in (5 KB of context)). What a try actually used shows under Your tries after it runs.
+ok  phone: prep line: Getting ready cost $0.0780. $4.90 is yours to build with.
+ok  phone: spend line before any turn (discussion reply counted): Spent on building and discussing so far: $0.0216. You have $4.90 left of your $5.00 per-person budget for everything here.
+ok  phone: no horizontal overflow at Spend (390 <= 390)
+ok  phone: a refused budget shows the server message
+ok  phone: a refused budget sent nothing
+ok  phone: build composer posts with Post
+ok  phone: build has no advance button
+ok  phone: Build opens with the agent plan post
+ok  phone: the Spend question never appears verbatim in the build plan
+ok  phone: try shows the newest version
+ok  phone: build status names the version
+ok  phone: fix tier picker is always on screen in the Build post
+ok  phone: See it! stepper state is done: ["See it! Locked","done",false]
+ok  phone: See it! is enterable
+ok  phone: Spec it! stepper state is done: ["Spec it! Locked","done",false]
+ok  phone: Spec it! is enterable
+ok  phone: Spend it! stepper state is done: ["Spend it! Locked","done",false]
+ok  phone: Spend it! is enterable
+ok  phone: Build it! stepper state is now: ["Build it! Active, viewing","now",false]
+ok  phone: Build it! is enterable
+ok  phone: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Build it!
+ok  phone: locked banner returns to the active stage: Return to Build it!
+ok  phone: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Build it!.
+ok  phone: locked section continues in the active stage: Continue in Build it!
+ok  phone: the one composer is not in the locked stage
+ok  phone: exactly one composer exists in the document
+ok  phone: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  phone: living post is marked locked
+ok  phone: completed Spend is locked; it cannot be re-entered to spend again
+ok  phone: build composer posts with Post
+ok  phone: build has no advance button
+ok  phone: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Build it!
+ok  phone: locked banner returns to the active stage: Return to Build it!
+ok  phone: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Build it!.
+ok  phone: locked section continues in the active stage: Continue in Build it!
+ok  phone: the one composer is not in the locked stage
+ok  phone: exactly one composer exists in the document
+ok  phone: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  phone: living post is marked locked
+ok  phone: build composer posts with Post
+ok  phone: build has no advance button
+ok  phone: locked banner reads Completed stage / Read-only project history: 🔒 Completed stage Read-only project history Return to Build it!
+ok  phone: locked banner returns to the active stage: Return to Build it!
+ok  phone: locked section names the active stage: 🔒 This stage is locked. Continue the conversation in Build it!.
+ok  phone: locked section continues in the active stage: Continue in Build it!
+ok  phone: the one composer is not in the locked stage
+ok  phone: exactly one composer exists in the document
+ok  phone: locked history is read-only: only Return/Continue are usable, got locked-continue, locked-return
+ok  phone: living post is marked locked
+ok  phone: build composer posts with Post
+ok  phone: build has no advance button
+ok  phone: single composer back in Build
+ok  phone: no horizontal overflow at Build (390 <= 390)
+ok  phone: Build comment discussed + saved as fix request, nothing built yet
+ok  phone: fix approval in the post names the comment
+ok  phone: no detailed fix form exists
+ok  phone: approval carries reviewed plan and revision
+ok  phone: fix binds source version and spending limit
+ok  phone: the fix landed as version 2
+ok  phone: Best fix estimate: Estimate, not a charge: a typical Best fix uses about $0.30 (the server's typical figure for that choice), out of your per-person budget for everything here. The exact amount shows in your tries after it runs. Nothing is spent until you approve. Maximum for this fix: $1.00.
+ok  phone: Best fix binds source version 2
+ok  phone: Best version fix picker defaults to Best and disables Fast, no dead end
+ok  phone: Best-only fix explained
+ok  phone: turn 1: # Build turns
+
+- Turn 1: Fast build, budget $0.30, spent $0.02, done, version 1.
+- Turn 2: Fast fix, budget $0.29, spent $0.02, done, version 2.
+- Turn 3: Best fix, budget $1.00, spent $0.02, done, version 3.
+
+ok  phone: turn 2 in export
+ok  phone: turn 3 in export
+ok  phone: export carries every gift version
+ok  phone: budget.json: per-person cap and remainder
+ok  phone: build composer posts with Post
+ok  phone: build has no advance button
+ok  phone: resume brings the Build conversation back
+ok  phone: Spend stays locked after resume
+ok  phone: playable gift leads the Build post, plan and thread after
+ok  phone: share surface shows the playable gift itself, no extra navigation
+ok  phone: playable gift leads the share surface, share controls after
+ok  phone: share url on the gift origin: [test URL]
+ok  phone: manage code never in the URL
+ok  phone: no advance button once sharing is in the post itself
+ok  phone: no page errors
+all stages runs ok; screenshots in final-receipts/accepted/stages

@@ -1,0 +1,27 @@
+ok  completeness: 390px see-empty: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+ok  completeness: 390px first response carries Established/Assumptions/Open questions
+shot first-response-390.png (+full)
+ok  completeness: 390px see: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+shot single-composer-390.png (+full)
+ok  completeness: 390px spec: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+ok  completeness: 390px spend: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+ok  completeness: 390px completed Spec is locked with no composer
+shot spec-locked-390.png (+full)
+ok  completeness: 390px build: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+ok  completeness: 390px completed Spend is locked with no composer
+shot spend-locked-390.png (+full)
+ok  completeness: 390px no page errors
+ok  completeness: 1280px see-empty: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+ok  completeness: 1280px first response carries Established/Assumptions/Open questions
+shot first-response-1280.png (+full)
+ok  completeness: 1280px see: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+shot single-composer-1280.png (+full)
+ok  completeness: 1280px spec: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+ok  completeness: 1280px spend: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+ok  completeness: 1280px completed Spec is locked with no composer
+shot spec-locked-1280.png (+full)
+ok  completeness: 1280px build: exactly one visible composer/input {"composers":1,"inputs":1,"textareas":1}
+ok  completeness: 1280px completed Spend is locked with no composer
+shot spend-locked-1280.png (+full)
+ok  completeness: 1280px no page errors
+completeness-shots ok; screenshots in final-receipts/accepted/completeness-shots

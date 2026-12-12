@@ -1,0 +1,12 @@
+built dist/ with frame-src https://if-i-could-gifts.netlify.app
+
+> issue-7-builder@0.1.0 learn:check
+> node scripts/learn-build.mjs --check
+
+issue-01: 4 lessons, 11 cards, 8 quiz
+issue-02: 5 lessons, 12 cards, 9 quiz
+issue-03: 4 lessons, 11 cards, 9 quiz
+issue-04: 4 lessons, 12 cards, 8 quiz
+issue-05: 4 lessons, 13 cards, 8 quiz
+issue-06: 4 lessons, 12 cards, 8 quiz
+dropped 1 (see learn/DROPPED.json)

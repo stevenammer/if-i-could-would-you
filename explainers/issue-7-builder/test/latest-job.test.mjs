@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startServer, SPEC, waitStatus } from './helpers.mjs';
+import { startServer, SPEC, waitStatus, advance } from './helpers.mjs';
 import { goodSteps } from './best-fixtures.mjs';
 
 let s;
@@ -23,6 +23,8 @@ test('frozen clock: after several spec turns, status right after POST /build sho
   const client = s.client();
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'forum' });
+  await client.put(`/api/projects/${data.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, data.id, 'spec');
   const turns = [];
   for (let turn = 1; turn <= 4; turn++) {
     const r = await client.post(`/api/projects/${data.id}/spec-turn`, { message: `turn ${turn}`, turn });
@@ -35,6 +37,7 @@ test('frozen clock: after several spec turns, status right after POST /build sho
   assert.equal(created.length, 1, 'every job shares one created_at');
   s.setScript([]);
   await client.put(`/api/projects/${data.id}/spec`, { spec: SPEC });
+  await advance(client, data.id, 'spend');
   const a = await client.post(`/api/projects/${data.id}/approve`, { tier: 'best', operation: 'build' });
   const b = await client.post(`/api/projects/${data.id}/build`, { tier: 'best', turnstileToken: 't', approvalId: a.data.approvalId, specHash: a.data.specHash });
   assert.equal(b.status, 202);

@@ -1,0 +1,9 @@
+clicked fix-approve
+clicked fix
+#fix-card-error Reload to check the cost before approving a fix. true
+#build-status Build status: version 1 is ready to try at the top of this post. Last job: build, done. true
+#send-status  false
+#send-message  false
+#fix-approve Approve this fix true
+[] fix-approve
+firefox: FAILED page.waitForFunction: Timeout 30000ms exceeded. |     at run (final-receipts/ff/e2e/smoke.mjs:246:16) |     at async file://final-receipts/ff/e2e/smoke.mjs:313:22

@@ -23,7 +23,7 @@ import { featuredGift, playPage } from './featured.mjs';
 import { builderHeaders, DENIED_PERMISSIONS_POLICY } from './headers.mjs';
 import { notifyReport } from './notify.mjs';
 import { createDebrief, debriefOffered, debriefView } from './debrief.mjs';
-import { appendEntrySafe, ensureBackfill, specRevisionEntry, snapshotQueued, queueSectionText, buildPlanEntry, queueResolutionEntry, queuedCount } from './thread.mjs';
+import { appendEntrySafe, ensureBackfill, specRevisionEntry, snapshotQueued, queueSectionText, buildPlanEntry, queueResolutionEntry, queuedCount, resolveActiveStage, stageStatesFor, stageLockedExtra, firstResponseSections } from './thread.mjs';
 import { loadContextPacket } from './imports.mjs';
 import { renderBuildPlan, authorizedPlanText } from './buildplan.mjs';
 
@@ -101,10 +101,18 @@ async function queueSnapshotFor(sql, project) {
 }
 async function threadBuildPlan(ctx, sql, project, { jobId, tier, operation, snapshot, planText = null, proposalEntryId = null }) {
   await ensureBackfill(sql, project).catch((e) => ctx.log?.('thread backfill failed', e?.message));
+  // The Build stage's first entry carries the same sections shape as See/Spec/Spend,
+  // disclosing the actual assumptions and open questions still on record. "None
+  // block this build" is said only when there genuinely are none recorded.
+  const priorPlan = await sql(`SELECT 1 FROM thread_entries WHERE project_id = $1 AND stage = 'build'
+    AND kind = 'revision' AND meta->>'buildPlan' = 'true' LIMIT 1`, [project.id]).catch(() => [1]);
+  const sections = priorPlan.length ? null : firstResponseSections(project, {
+    empty: { assumptions: 'No assumptions block this build.', openQuestions: 'No open questions block this build.' },
+  });
   await appendEntrySafe(sql, buildPlanEntry({
     projectId: project.id, jobId, tier, operation, specRev: Number(project.spec_rev),
     included: snapshot.included, deferred: snapshot.deferred, at: ctx.clock.now().toISOString(),
-    planText, proposalEntryId,
+    planText, proposalEntryId, sections,
   }), ctx.log);
   // A discussed proposal applied by this authorization is marked applied (append-only, like
   // queue resolutions), so it can never be applied twice and the thread shows when it landed.
@@ -151,6 +159,25 @@ export function createBuilderApp(ctx) {
     const rows = await sql('SELECT * FROM projects WHERE id = $1 AND visitor_id = $2', [id, visitor.id]);
     if (!rows.length) fail(404, 'not_found', 'This looks like a different browser. Open the link where you started.');
     return rows[0];
+  }
+  // Stage locking (Dec 12): only the active stage accepts writes; completed and future
+  // stages refuse with 409 stage_locked carrying the stage states.
+  async function requireStage(project, allowed, query = sql) {
+    const activeStage = await resolveActiveStage(query, project);
+    if (!allowed.includes(activeStage)) {
+      fail(409, 'stage_locked', 'That stage is locked. Finish the current stage first; earlier stages stay as they are.', stageLockedExtra(activeStage));
+    }
+    return activeStage;
+  }
+  // A second tab can advance while a body or an attachment is being read. Perform
+  // the last stage check under the same project lock as advance, through the write.
+  function stageWrite(project, allowed, write) {
+    return sql.transaction(async (tx) => {
+      const [fresh] = await tx('SELECT * FROM projects WHERE id = $1 AND visitor_id = $2 FOR UPDATE', [project.id, project.visitor_id]);
+      if (!fresh) fail(404, 'not_found', 'Open the project in the browser where you started.');
+      await requireStage(fresh, allowed, tx);
+      return write(tx, fresh);
+    });
   }
   function rate(request, bucket, limit, windowMs = 60_000) {
     if (!ctx.rateOk(bucket, clientIp(request, request.__ip), limit, windowMs)) fail(429, 'rate_limited', 'Slow down a little and try again in a minute.');
@@ -204,7 +231,9 @@ export function createBuilderApp(ctx) {
     const shareRows = version ? await sql('SELECT * FROM shares WHERE version_id = $1 AND disabled = false', [version.id]) : [];
     const share = shareRows[0] && new Date(shareRows[0].expires_at) > clock.now() ? shareRows[0] : null;
     const remaining = await ctx.ledger.personRemaining(visitor.id);
+    const activeStage = await resolveActiveStage(sql, project);
     return {
+      activeStage, stageStates: stageStatesFor(activeStage),
       id: project.id, skin: project.skin, see: project.see, spec: project.spec,
       specComplete: project.spec ? specComplete(project.spec) : false,
       specProblems: project.spec ? specProblems(project.spec) : ['spec'],
@@ -231,10 +260,15 @@ export function createBuilderApp(ctx) {
     const ip = clientIp(request, request.__ip);
     const day = easternDay(clock.now());
     try {
-      await query(`INSERT INTO jobs (id, project_id, visitor_id, kind, idempotency_key, tier, target_version, approval_id, spec_rev, input_json, net_hash, net48_hash, created_at, stage, budget_micros)
+      const insert = (q) => q(`INSERT INTO jobs (id, project_id, visitor_id, kind, idempotency_key, tier, target_version, approval_id, spec_rev, input_json, net_hash, net48_hash, created_at, stage, budget_micros)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13::timestamptz, $14, $15)`,
       [id, project.id, visitor.id, kind, key, tier, targetVersion, approvalId, project.spec_rev, JSON.stringify(input), ctx.netHash(ip, day), ctx.net48Hash(ip), nowIso(),
         stageOfKind(kind, stage), budgetMicros]);
+      // Assessment and vision are billed to See but may run on attachments in
+      // any stage. A coach/search job belongs to its particular active stage.
+      const steering = ['quest_coach', 'quest_extract', 'see_assist', 'spec_turn', 'spec_revise', 'search'].includes(kind);
+      if (steering) await stageWrite(project, [stageOfKind(kind, stage)], insert);
+      else await insert(query);
     } catch (error) {
       if (error?.code !== '23505') throw error;
       const rows = await query(`SELECT id FROM jobs WHERE idempotency_key = $1 AND status IN ('queued', 'running', 'done', 'check_pending')`, [key]);
@@ -323,7 +357,9 @@ export function createBuilderApp(ctx) {
     const body = await readJson(request, 4096);
     const skin = body.skin === 'terminal' ? 'terminal' : 'forum';
     const id = ctx.uuid();
-    await sql('INSERT INTO projects (id, visitor_id, skin, created_at, updated_at) VALUES ($1, $2, $3, $4::timestamptz, $4::timestamptz)', [id, visitor.id, skin, nowIso()]);
+    // New projects start persisted in See; only an advance (or a build authorization)
+    // moves them, so saving See answers never silently locks the See stage.
+    await sql("INSERT INTO projects (id, visitor_id, skin, active_stage, created_at, updated_at) VALUES ($1, $2, $3, 'see', $4::timestamptz, $4::timestamptz)", [id, visitor.id, skin, nowIso()]);
     await ctx.event('project_started', id);
     return json(201, { id });
   });
@@ -410,12 +446,13 @@ export function createBuilderApp(ctx) {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
     const body = await readJson(request, 16 * 1024);
+    await requireStage(project, ['see']);
     const answers = body.answers;
     if (!Array.isArray(answers) || answers.length !== 3 || answers.some((a) => typeof a !== 'string' || a.length > 1000)) fail(400, 'bad_request', 'Answer the three questions.');
     const see = { answers };
     for (const k of ['who', 'moment', 'idea']) if (typeof body[k] === 'string') see[k] = body[k].slice(0, 500);
     privacyCheck(see);
-    await sql('UPDATE projects SET see = $2::jsonb, updated_at = $3::timestamptz WHERE id = $1', [project.id, JSON.stringify(see), nowIso()]);
+    await stageWrite(project, ['see'], (tx) => tx('UPDATE projects SET see = $2::jsonb, updated_at = $3::timestamptz WHERE id = $1', [project.id, JSON.stringify(see), nowIso()]));
     return json(200, { ok: true });
   });
 
@@ -423,6 +460,7 @@ export function createBuilderApp(ctx) {
   // in Spec): same resend guards, turn cap, privacy screen, stage budget and job. The reader's
   // comment writes through to the thread here; the coach's reply writes through in lib/jobs.mjs.
   async function startSpecTurn(project, visitor, request, message, turnInput = undefined) {
+    await requireStage(project, ['spec']);
     const body = { message, ...(turnInput === undefined ? {} : { turn: turnInput }) };
     if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 2000) fail(400, 'bad_request', 'Say something to the coach first.');
     // A resend of a turn the server already has (the client sends its turn number) returns that turn's job.
@@ -483,6 +521,7 @@ export function createBuilderApp(ctx) {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
     const body = await readJson(request, 32 * 1024);
+    await requireStage(project, ['spec']);
     if (!body.spec || typeof body.spec !== 'object' || Array.isArray(body.spec)) fail(400, 'bad_request', 'Send the plan.');
     const spec = normalizeSpec(body.spec);
     privacyCheck(spec);
@@ -491,8 +530,7 @@ export function createBuilderApp(ctx) {
     // no automatic writer may replace, and a seeded field emptied here is tombstoned. Read and
     // written under the row lock, so a seed or coach draft landing mid-save cannot be
     // silently overwritten with stale provenance, or vice versa.
-    const rev = await sql.transaction(async (tx) => {
-      const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [project.id]))[0] || project;
+    const rev = await stageWrite(project, ['spec'], async (tx, fresh) => {
       const meta = manualSpecMeta({ existing: fresh.spec, meta: fresh.spec_meta, spec, at: nowIso() });
       // Any edit bumps the revision, which voids every earlier approval.
       const rows = await tx('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1, spec_meta = $3::jsonb, updated_at = $4::timestamptz WHERE id = $1 RETURNING spec_rev',
@@ -513,6 +551,7 @@ export function createBuilderApp(ctx) {
     const tier = body.tier === 'best' ? 'best' : body.tier === 'fast' || body.tier === undefined ? 'fast' : null;
     const operation = body.operation === 'fix' ? 'fix' : body.operation === 'build' || body.operation === undefined ? 'build' : null;
     if (!tier || !operation) fail(400, 'bad_request', 'Pick Fast or Best.');
+    await requireStage(project, ['spend', 'build']);
     // Review->approve race (Dec 11 repair): the client may name the plan it reviewed, by hash
     // (expectedSpecHash, or specHash as the build call already sends) and/or revision (expectedSpecRev /
     // specRev). A mismatch refuses with 409 instead of silently approving a plan the reader never saw;
@@ -650,12 +689,16 @@ export function createBuilderApp(ctx) {
     rate(request, 'build', 10);
     const body = await readJson(request, 8 * 1024);
     await turnstile(request, body.turnstileToken, 'build');
+    await requireStage(project, ['spend', 'build']);
     const approval = await approvalFor(project, body.approvalId, 'build');
     // An approval for an older plan is void even if it already started a job: check it before the replay below.
     checkApprovalCurrent(project, approval, body);
     // A rebuild after a page refresh reuses the job its approval started.
     const replayJobId = await replayApprovalJob(approval);
-    if (replayJobId) return json(202, { jobId: replayJobId, existing: true });
+    if (replayJobId) {
+      await sql("UPDATE projects SET active_stage = 'build', updated_at = $2::timestamptz WHERE id = $1", [project.id, nowIso()]);
+      return json(202, { jobId: replayJobId, existing: true });
+    }
     const active = await activeJob(project.id);
     if (active) {
       if (active.approval_id === approval.id) return json(202, { jobId: active.id, existing: true });
@@ -676,6 +719,8 @@ export function createBuilderApp(ctx) {
     // Whoever inserted the job enqueues it, even when a concurrent submit won the approval claim:
     // the claim winner may hold an existing-job answer and enqueue nothing, which would strand it.
     if (!job.existing) {
+      // Authorizing the build is the spend -> build advance.
+      await sql("UPDATE projects SET active_stage = 'build', updated_at = $2::timestamptz WHERE id = $1", [project.id, nowIso()]);
       await threadBuildPlan(ctx, sql, project, { jobId: job.id, tier: approval.tier, operation: 'build', snapshot, planText: artifact.planText, proposalEntryId: artifact.proposalEntryId });
       await appendEntrySafe(sql, {
         projectId: project.id, stage: 'build', kind: 'system', author: 'system', jobId: job.id, at: nowIso(),
@@ -699,8 +744,14 @@ export function createBuilderApp(ctx) {
     await turnstile(request, body.turnstileToken, 'build');
     const approval = await approvalFor(project, body.approvalId, 'fix');
     checkApprovalCurrent(project, approval, body);
+    // After the approval checks, so a mismatched approval still says so; a fix itself
+    // only runs in Build.
+    await requireStage(project, ['build']);
     const replayJobId = await replayApprovalJob(approval);
-    if (replayJobId) return json(202, { jobId: replayJobId, existing: true });
+    if (replayJobId) {
+      await sql("UPDATE projects SET active_stage = 'build', updated_at = $2::timestamptz WHERE id = $1", [project.id, nowIso()]);
+      return json(202, { jobId: replayJobId, existing: true });
+    }
     if (!project.current_version) fail(409, 'no_version', 'Build it once before you fix it.');
     if (approval.source_version !== project.current_version) {
       fail(409, 'version_changed', 'The version changed after approval. Review it and approve a new fix.');
@@ -748,6 +799,7 @@ export function createBuilderApp(ctx) {
     }
     // Same claim race as build: the inserter enqueues even when it loses the approval claim.
     if (!job.existing) {
+      await sql("UPDATE projects SET active_stage = 'build', updated_at = $2::timestamptz WHERE id = $1", [project.id, nowIso()]);
       await ensureBackfill(sql, project).catch((e) => ctx.log?.('thread backfill failed', e?.message));
       await appendEntrySafe(sql, {
         projectId: project.id, stage: 'build', kind: 'comment', author: 'you', jobId: job.id, at: nowIso(),
@@ -860,6 +912,7 @@ export function createBuilderApp(ctx) {
   on('POST', /^\/api\/projects\/([^/]+)\/revert\/(\d+)$/, async (request, [id, n]) => {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
+    await requireStage(project, ['build']);
     const rows = await sql('SELECT id, n, files FROM versions WHERE project_id = $1 AND n = $2', [project.id, Number(n)]);
     if (!rows.length) fail(404, 'not_found', 'That version is gone.');
     const active = await activeJob(project.id);
@@ -894,6 +947,7 @@ export function createBuilderApp(ctx) {
     const project = await ownProject(visitor, id);
     rate(request, 'share', 10);
     await readJson(request, 1024);
+    await requireStage(project, ['build']);
     if (await ctx.switchOn('pause_shares')) fail(423, 'shares_paused', 'New share links are paused right now. You can still download your gift.');
     const version = await currentVersion(project);
     if (!version) fail(409, 'no_version', 'Build it first.');
@@ -964,8 +1018,8 @@ export function createBuilderApp(ctx) {
   // CONTRACT.md errors: a missing session is 401, not 404. The v4 stage routes answer it that way; the v2 project routes
   // keep their 404 (api.test.mjs, round-10 acceptance fix) until that choice is settled.
   const onStage = (method, pattern, handler) => routes.push({ method, pattern, handler, sessionStatus: true });
-  const stages = registerStageRoutes({ on: onStage, json, fail, adult, ownProject, readJson, privacyCheck, activeJob, createJob, refuseIfResting, rate, ctx, agentMaxMicros, startSpecTurn });
-  registerImportRoutes({ on: onStage, json, fail, adult, ownProject, readJson, privacyCheck, createJob, refuseIfResting, rate, ctx, stages });
+  const stages = registerStageRoutes({ stageWrite, on: onStage, json, fail, adult, ownProject, readJson, privacyCheck, activeJob, createJob, refuseIfResting, rate, ctx, agentMaxMicros, startSpecTurn });
+  registerImportRoutes({ stageWrite, on: onStage, json, fail, adult, ownProject, readJson, privacyCheck, createJob, refuseIfResting, rate, ctx, stages });
 
   // ------------------------------------------------------------------ worker and admin
 

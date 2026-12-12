@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startServer, newProject, waitStatus, SPEC, HTML_BAD } from './helpers.mjs';
+import { startServer, newProject, waitStatus, SPEC, HTML_BAD, advance } from './helpers.mjs';
 import { STEPS, QUEST_MODEL_LABEL } from '../lib/quest.mjs';
 import { goodSteps } from './best-fixtures.mjs';
 import { seeAssistRequest, specReviseRequest } from '../lib/prompts.mjs';
@@ -42,6 +42,14 @@ async function freshProject(server = s) {
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'forum' });
   return { client, id: data.id };
+}
+// A project in the Spec stage with the saved SPEC (newProject ends in Spend now).
+async function specProject(server = s) {
+  const { client, id } = await freshProject(server);
+  await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
+  await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+  return { client, id };
 }
 async function spend(server = s) {
   const t = (await server.client(admin).get('/api/admin/spend')).data;
@@ -190,6 +198,7 @@ test('8.2 a search is refused 402 stage_cap once the See remainder is under its 
     assert.equal(search.data.error, 'stage_cap');
     assert.equal(s2.calls().length, before);
     // The Spec stage has its own cap, untouched.
+    await advance(client, id, 'spec');
     assert.equal((await client.post(`/api/projects/${id}/search`, { stage: 'spec', query: 'birthday card app' })).status, 202);
   } finally { await s2.close(); }
 });
@@ -325,7 +334,7 @@ test('github search adapter: the query only as a query string, results mapped th
 // ------------------------------------------------------------------ 4. spec files
 
 test('8.4 spec.json and spec.md match the saved spec and its hash; spec/export makes no provider call', async () => {
-  const { client, id } = await newProject(s);
+  const { client, id } = await specProject(s);
   s.setScript([]);
   const withArt = { ...SPEC, prior_art: [{ name: 'Card kit', url: 'https://github.com/x/card-kit', note: 'Free, MIT' }, { name: 'bad', url: 'javascript:alert(1)', note: '' }] };
   const saved = await client.put(`/api/projects/${id}/spec`, { spec: withArt });
@@ -365,9 +374,8 @@ test('8.4 spec.json and spec.md match the saved spec and its hash; spec/export m
 // ------------------------------------------------------------------ 5. feedback and revise
 
 test('8.5 feedback bounds and cap; revise is a proposal only; the 4th revise is 409; red-team pastes stay harmless', async () => {
-  const { client, id } = await newProject(s);
+  const { client, id } = await specProject(s);
   s.setScript([]);
-  const approval = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
   const before = (await client.get(`/api/projects/${id}`)).data;
   const long = await client.post(`/api/projects/${id}/spec/feedback`, { source: 'ChatGPT', text: 'x'.repeat(8001) });
   assert.equal(long.status, 400);
@@ -388,7 +396,7 @@ test('8.5 feedback bounds and cap; revise is a proposal only; the 4th revise is 
   assert.equal(s.calls().length, 0, 'feedback is free');
 
   // Other project's ids, unknown ids: 404.
-  const other = await newProject(s);
+  const other = await specProject(s);
   const theirs = await other.client.post(`/api/projects/${other.id}/spec/feedback`, { source: 'x', text: 'y' });
   assert.equal((await client.post(`/api/projects/${id}/spec/revise`, { feedbackIds: [theirs.data.feedbackId] })).status, 404);
   assert.equal((await client.post(`/api/projects/${id}/spec/revise`, { feedbackIds: ['00000000-0000-4000-8000-000000000000'] })).status, 404);
@@ -421,14 +429,6 @@ test('8.5 feedback bounds and cap; revise is a proposal only; the 4th revise is 
   const after1 = (await client.get(`/api/projects/${id}`)).data;
   assert.deepEqual(after1.spec, before.spec);
   assert.equal(after1.specHash, before.specHash);
-  const build = await client.post(`/api/projects/${id}/build`, { tier: 'fast', turnstileToken: 't', approvalId: approval.data.approvalId, specHash: approval.data.specHash });
-  assert.equal(build.status, 202, 'the approval still stands');
-  await waitJob(client, id);
-  const second = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
-  const saved = await client.put(`/api/projects/${id}/spec`, { spec: st.result.proposal });
-  assert.equal(saved.status, 200);
-  const voided = await client.post(`/api/projects/${id}/build`, { tier: 'fast', turnstileToken: 't', approvalId: second.data.approvalId, specHash: second.data.specHash });
-  assert.equal(voided.status, 409, 'saving the proposal voids approvals as in v2');
 
   for (let i = 0; i < 2; i++) {
     assert.equal((await client.post(`/api/projects/${id}/spec/revise`, { feedbackIds: [ids[0]] })).status, 202);
@@ -437,13 +437,24 @@ test('8.5 feedback bounds and cap; revise is a proposal only; the 4th revise is 
   const fourthRevise = await client.post(`/api/projects/${id}/spec/revise`, { feedbackIds: [ids[0]] });
   assert.equal(fourthRevise.status, 409);
   assert.equal(fourthRevise.data.error, 'revise_cap');
+
+  // In Spend the spec locks: the proposal can no longer be saved over the approved plan.
+  await advance(client, id, 'spend');
+  const approval = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
+  assert.equal(approval.status, 201, JSON.stringify(approval.data));
+  const saved = await client.put(`/api/projects/${id}/spec`, { spec: st.result.proposal });
+  assert.equal(saved.status, 409);
+  assert.equal(saved.data.error, 'stage_locked');
+  const build = await client.post(`/api/projects/${id}/build`, { tier: 'fast', turnstileToken: 't', approvalId: approval.data.approvalId, specHash: approval.data.specHash });
+  assert.equal(build.status, 202, 'the approval still stands');
+  await waitJob(client, id);
 });
 
 test('8.5 coach turns plus revises stop at the Spec cap, charged only what was spent', async () => {
   // A coach turn checks 73_728 at the route; a revise 98_304. Default fake usage settles each at 21_600.
   const s2 = await startServer({ STAGE_CAP_SPEC_MICROS: '130000' });
   try {
-    const { client, id } = await newProject(s2);
+    const { client, id } = await specProject(s2);
     const f = await client.post(`/api/projects/${id}/spec/feedback`, { source: 'ChatGPT', text: 'shorter words' });
     assert.equal((await client.post(`/api/projects/${id}/spec-turn`, { message: 'make it warm', turn: 1 })).status, 202);
     assert.equal((await waitJob(client, id)).status, 'done');
@@ -552,7 +563,7 @@ test('every v4 route: no session or a bad cookie is 401, under 18 is 403, someon
   assert.equal((await s.ctx.sql('SELECT COUNT(*)::int AS n FROM jobs'))[0].n, jobsBefore);
 });
 
-test('an approval that already started a build is void once a revise proposal is saved: the old id and hash are 409', async () => {
+test('after a build the spec locks; if the plan changes under an approval anyway, the old id and hash are 409', async () => {
   const { client, id } = await newProject(s);
   s.setScript([]);
   const approval = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
@@ -563,13 +574,17 @@ test('an approval that already started a build is void once a revise proposal is
   const replay = await client.post(`/api/projects/${id}/build`, buildBody);
   assert.equal(replay.status, 202, 'a resend before any edit still returns its job');
   assert.equal(replay.data.existing, true);
+  // Stage locking: feedback, revise and spec saves are refused in Build, so the plan
+  // cannot change under the approval through the API at all.
   const fb = await client.post(`/api/projects/${id}/spec/feedback`, { source: 'ChatGPT', text: 'Make the buttons bigger please.' });
-  assert.equal((await client.post(`/api/projects/${id}/spec/revise`, { feedbackIds: [fb.data.feedbackId] })).status, 202);
-  const st = await waitJob(client, id);
-  assert.equal(st.status, 'done');
-  const saved = await client.put(`/api/projects/${id}/spec`, { spec: st.result.proposal });
-  assert.equal(saved.status, 200);
-  assert.notEqual(saved.data.specHash, approval.data.specHash);
+  assert.equal(fb.status, 409);
+  assert.equal(fb.data.error, 'stage_locked');
+  const saved = await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, look: 'big buttons' } });
+  assert.equal(saved.status, 409);
+  assert.equal(saved.data.error, 'stage_locked');
+  // If the plan changes anyway (another writer), the approval is void as in v2.
+  await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1',
+    [id, JSON.stringify({ ...SPEC, look: 'big buttons' })]);
   const jobsBefore = (await s.ctx.sql('SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1', [id]))[0].n;
   const old = await client.post(`/api/projects/${id}/build`, buildBody);
   assert.equal(old.status, 409);
@@ -743,12 +758,14 @@ test('8.7 the sum of every stage\'s usedMicros for a project equals its reservat
     await answerQuest(client, id);
     await client.post(`/api/projects/${id}/search`, { stage: 'see', query: 'birthday reveal' }); await waitJob(client, id);
     await client.post(`/api/projects/${id}/quest/assist`, {}); await waitJob(client, id);
+    await advance(client, id, 'spec');
     await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
     await client.post(`/api/projects/${id}/search`, { stage: 'spec', query: 'card maker' }); await waitJob(client, id);
     await client.post(`/api/projects/${id}/spec-turn`, { message: 'warm', turn: 1 }); await waitJob(client, id);
     const f = await client.post(`/api/projects/${id}/spec/feedback`, { source: 'ChatGPT', text: 'shorter' });
     await client.post(`/api/projects/${id}/spec/revise`, { feedbackIds: [f.data.feedbackId] }); await waitJob(client, id);
     await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+    await advance(client, id, 'spend');
     const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build', budgetMicros: 400_000 });
     await client.post(`/api/projects/${id}/build`, { tier: 'fast', turnstileToken: 't', approvalId: a.data.approvalId, specHash: a.data.specHash });
     assert.equal((await waitJob(client, id)).status, 'done');

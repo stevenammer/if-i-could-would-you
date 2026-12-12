@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startServer, SPEC, waitStatus } from './helpers.mjs';
+import { startServer, SPEC, waitStatus, advance } from './helpers.mjs';
 import { goodSteps } from './best-fixtures.mjs';
 
 // The configured engine's own plan text, with the line breaks and spacing an engine might really write.
@@ -24,7 +24,10 @@ test('extra build-body fields are ignored; the configured engine runs and its pl
   const client = s.client();
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'terminal' });
+  await client.put(`/api/projects/${data.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, data.id, 'spec');
   await client.put(`/api/projects/${data.id}/spec`, { spec: SPEC });
+  await advance(client, data.id, 'spend');
   const EXTRA = { maxMicros: 1e15, engine: 'openhands', provider: 'opus', ENGINE: 'openhands', network: 'host', caps: { person: 1e12 } };
   const a = await client.post(`/api/projects/${data.id}/approve`, { tier: 'best', operation: 'build', ...EXTRA });
   const b = await client.post(`/api/projects/${data.id}/build`, { tier: 'best', turnstileToken: 't', approvalId: a.data.approvalId, specHash: a.data.specHash,

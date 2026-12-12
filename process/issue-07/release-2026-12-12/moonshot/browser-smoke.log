@@ -1,0 +1,5 @@
+retrying share wrapper: page.goto: Timeout 15000ms exceeded.
+chromium +fix: ok
+firefox: FAILED page.waitForFunction: Timeout 30000ms exceeded. |     at run (final/explainers/issue-7-builder/e2e/smoke.mjs:242:16) |     at async file://final/explainers/issue-7-builder/e2e/smoke.mjs:306:22
+chromium Best: ok
+firefox Best: ok

@@ -1,0 +1,180 @@
+TAP version 13
+# Subtest: B1 parallel reserves near every cap: exactly cap-worth lands (person/day/total/network)
+ok 1 - B1 parallel reserves near every cap: exactly cap-worth lands (person/day/total/network)
+  ---
+  duration_ms: 2228.672968
+  type: 'test'
+  ...
+# Subtest: B2 duplicate settlement races: settle/settle, settle/expire, orphan/settle/release charge once
+ok 2 - B2 duplicate settlement races: settle/settle, settle/expire, orphan/settle/release charge once
+  ---
+  duration_ms: 511.874421
+  type: 'test'
+  ...
+# B3 stage-cap race: results=fulfilled,rejected:stage_cap used=250000 cap=250000
+# Subtest: B3 stage cap: two parallel See calls near the cap cannot both reserve past it
+ok 3 - B3 stage cap: two parallel See calls near the cap cannot both reserve past it
+  ---
+  duration_ms: 393.315699
+  type: 'test'
+  ...
+# Subtest: B4 unauthorized builds: no/bogus/foreign approval, missing Turnstile, mismatched tier/operation, budget bypass
+ok 4 - B4 unauthorized builds: no/bogus/foreign approval, missing Turnstile, mismatched tier/operation, budget bypass
+  ---
+  duration_ms: 819.27733
+  type: 'test'
+  ...
+# Subtest: B5 Turnstile verifier fails closed: unset secret, fail/spent secrets, bad siteverify answers
+ok 5 - B5 Turnstile verifier fails closed: unset secret, fail/spent secrets, bad siteverify answers
+  ---
+  duration_ms: 1.609077
+  type: 'test'
+  ...
+# B6 proposal specRev=2 current specRev=3 bodyHasOldLook=true
+# Subtest: B6 stale proposal: spec edited while the discuss reply is in flight must not launder the proposal
+ok 6 - B6 stale proposal: spec edited while the discuss reply is in flight must not launder the proposal
+  ---
+  duration_ms: 1165.177721
+  type: 'test'
+  ...
+# B7 fix-after-spec-edit: status=failed errorCode=spec_changed version=1 calls=
+# Subtest: B7 spec edited after a fix is authorized but before it runs: fix must not spend on the voided plan
+ok 7 - B7 spec edited after a fix is authorized but before it runs: fix must not spend on the voided plan
+  ---
+  duration_ms: 421.984242
+  type: 'test'
+  ...
+# B8 double-authorize: 202/[id] 202/[id]
+# Subtest: B8 concurrent double authorization of one proposal applies it once; re-apply refused
+ok 8 - B8 concurrent double authorization of one proposal applies it once; re-apply refused
+  ---
+  duration_ms: 1286.992467
+  type: 'test'
+  ...
+# Subtest: a second unused fix approval cannot be applied to a new version, but replay stays safe
+ok 9 - a second unused fix approval cannot be applied to a new version, but replay stays safe
+  ---
+  duration_ms: 506.759751
+  type: 'test'
+  ...
+# Subtest: B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak
+ok 10 - B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak
+  ---
+  duration_ms: 641.735897
+  type: 'test'
+  ...
+# B10 build-failure: status=failed queued=1 bodies=Add falling stars
+# Subtest: B10 lost comments: discuss failure, budget exhaustion and build failure all keep the comment queued
+ok 11 - B10 lost comments: discuss failure, budget exhaustion and build failure all keep the comment queued
+  ---
+  duration_ms: 1254.712635
+  type: 'test'
+  ...
+# Subtest: B11 conflicting revisions: concurrent spec saves serialize, rev is monotonic, approvals void
+ok 12 - B11 conflicting revisions: concurrent spec saves serialize, rev is monotonic, approvals void
+  ---
+  duration_ms: 251.138633
+  type: 'test'
+  ...
+# B12 parallel comments: actions=discuss,queued,queued,queued,queued
+# B12 turn-cap burst: created=1 totalDiscussJobs=20
+# Subtest: B12 discuss concurrency: parallel comments get one reply at a time and cannot race past the turn cap
+ok 13 - B12 discuss concurrency: parallel comments get one reply at a time and cannot race past the turn cap
+  ---
+  duration_ms: 2537.677492
+  type: 'test'
+  ...
+# Subtest: C1 composed: discuss during running build + budget exhaustion + stale proposal
+ok 14 - C1 composed: discuss during running build + budget exhaustion + stale proposal
+  ---
+  duration_ms: 2377.514473
+  type: 'test'
+  ...
+# C2 assess retry: 202 {"jobId":"[id]","existing":true}
+# Subtest: C2 composed: secret redaction + assessment failure + retry
+ok 15 - C2 composed: secret redaction + assessment failure + retry
+  ---
+  duration_ms: 1000.000314
+  type: 'test'
+  ...
+# Subtest: C4 composed: question classification + queued change + authorization applies only the change
+ok 16 - C4 composed: question classification + queued change + authorization applies only the change
+  ---
+  duration_ms: 1567.994032
+  type: 'test'
+  ...
+# Subtest: advance is sequential only: skip, backwards and spend->build are refused
+ok 17 - advance is sequential only: skip, backwards and spend->build are refused
+  ---
+  duration_ms: 1323.704804
+  type: 'test'
+  ...
+# Subtest: spec->spend with an incomplete spec is refused
+ok 18 - spec->spend with an incomplete spec is refused
+  ---
+  duration_ms: 141.379382
+  type: 'test'
+  ...
+# Subtest: future and completed stage comments are rejected; absent stage is the active one
+ok 19 - future and completed stage comments are rejected; absent stage is the active one
+  ---
+  duration_ms: 692.476867
+  type: 'test'
+  ...
+# Subtest: spec edit after spend is rejected, as are see writes and spec turns
+ok 20 - spec edit after spend is rejected, as are see writes and spec turns
+  ---
+  duration_ms: 271.975622
+  type: 'test'
+  ...
+# Subtest: import stage mismatch is rejected; absent stage lands in the active stage
+ok 21 - import stage mismatch is rejected; absent stage lands in the active stage
+  ---
+  duration_ms: 820.830159
+  type: 'test'
+  ...
+# Subtest: first AI responses carry established / assumptions / openQuestions sections
+ok 22 - first AI responses carry established / assumptions / openQuestions sections
+  ---
+  duration_ms: 805.599477
+  type: 'test'
+  ...
+# Subtest: export contains thread.md with sections, budget.json, transcripts and revisions
+ok 23 - export contains thread.md with sections, budget.json, transcripts and revisions
+  ---
+  duration_ms: 493.086273
+  type: 'test'
+  ...
+# Subtest: stage race: reject a stale spec after Spend commits
+ok 24 - stage race: reject a stale spec after Spend commits
+  ---
+  duration_ms: 794.997542
+  type: 'test'
+  ...
+# Subtest: stage race: reject a stale imports after Spend commits
+ok 25 - stage race: reject a stale imports after Spend commits
+  ---
+  duration_ms: 173.892828
+  type: 'test'
+  ...
+# Subtest: stage race: reject a stale thread/comment after Spend commits
+ok 26 - stage race: reject a stale thread/comment after Spend commits
+  ---
+  duration_ms: 200.850861
+  type: 'test'
+  ...
+# Subtest: stage race: a pending Spec reply cannot outlive advancement
+ok 27 - stage race: a pending Spec reply cannot outlive advancement
+  ---
+  duration_ms: 323.740783
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 25609.265017

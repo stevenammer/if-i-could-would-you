@@ -1,0 +1,26 @@
+# Moonshot release, December 12, 2026
+
+[Production](https://if-i-could-issue-7.netlify.app/) reopened at 2026-12-12T23:05:00.956273+00:00 with [the tested source](https://github.com/stevenammer/if-i-could-would-you/commit/a0135f2cbb9914e2bb85c6fccc297d7e0cb9c26e). Both Netlify sites are manual production deployments. GitHub main and fix/reader-thread were fast-forwarded. This supersedes the earlier release notes in [the parent ledger](../README.md). The evidence branch is separate from the deployed tree.
+
+## Integration
+
+The last deployed builder was 421f1b1. The Drive patch reference-match.patch (SHA-256 ab4df1735a083ee805ec2c40a550117457b9bb8eabc81b4a9cc83d72e8bebafb) applied to that commit as e495649. It retains the Node build pin, upload packaging, reviewed plan binding, fix allowance and preview protection. It removes the former questionnaire, coach and standalone import panels. The composer owns attachments and research. Compatibility routes remain where the application or saved work still uses them. The persisted stage is nullable for legacy records.
+
+Four red cases on Muse’s patch exposed late writes and a pending reply. 9b1c817 locks the project and checks its stage when committing edits, attachments and comments. Pending coach work prevents premature advancement. During browser testing a Firefox reload reproduced a second fault. A resumed Build had no tier limits, so fix approval failed locally without a charge. a0135f2 restores the server quote and disables approval until the maximum is available. It also checks the displayed maximum in the browser test.
+
+## Verification ledger
+
+| Area | Proven | Tested | Mutation evidence | Limits |
+|---|---|---|---|---|
+| Spending, settlement, authorization | 48 total Lean theorems across the original and extended models, including serial reservation, stale approvals and composed transitions | PostgreSQL 16 races, Docker, implementation traces and prior smoke | See the earlier ledger for five killed reconstructions and surviving K58 | No theorem about production transactions or invoices. The original 93/99 count remains unconfirmed. |
+| Locked stages, revisions, context and export | Selected abstract transitions only | 27 PostgreSQL checks including all four new cases. Packaged API accepted all three text upload variants and retained context. Two independent acceptance checks passed. | Four reproduced regressions, separate from the mutation score | No exhaustive interleaving proof. No live private upload. |
+| Worker and recipient | No host isolation proof | 10 production role assertions, Oracle services, audit rules, eight file hashes, exact provider hashes for eight builder and two gift functions, playable sample on both origins | Earlier policy and validator checks | No claim of complete host containment. |
+| Interface and publication | None | Chromium and Firefox Fast with a fix and Best using simulated providers. Desktop, phone and keyboard-sized captures. HTML and GitHub prose, 40 links and four images checked. | No new mutation score | Simulated keyboard. No personal phone test certified. Steven reported publication. No second post. |
+
+The full Docker-enabled run passed 937 tests. It began on e052b3d and the two-file browser repair landed during that run. The seven test files reading the changed client were replayed on the final revision (72 passes), along with both browser smoke paths. The earlier browser-smoke and ff-debug logs preserve the failure. See browser-firefox-verified and browser-chromium-verified for the corrected runs. The optional PDF input is a generated test fixture. The prior paid smoke used a separate synthetic project. Fast returned a preview. Best reached the aggregate reservation limit before a preview. Prior gross reservations were $1.936067 of $2.06. Estimated settled cost was $0.112461. No additional paid generation used for this release.
+
+## Deployment
+
+Checked manual site configuration, Cloudflare Turnstile configuration and production origins. Paused and drained, deployed the builder, verified migration 13 including the stage constraint, applied the role SQL transaction, checked the actual worker login, replaced the worker with an archive verified against Git, then redeployed gifts. The initial gift ZIP comparison stopped the sequence while paused. Repackaging from the clean final Git checkout with the dependencies installed by the Netlify build gave exact matches for both provider digests. See gifts-rebuilt.log for the operative values and gifts-bundles.log for the earlier mismatch. The exact difference in the first local archives was not isolated. Rechecked consistency before reopening. Verified 12 public page loads and the interactive sample at both widths. Chromium warned about the unrecognized webrtc CSP directive. These checks do not establish WebRTC enforcement. Reader allowance remains $5. Local failure checks include interrupted migration transactions and refusing rollback over an unrelated deploy. Rollback uses the previous manual deploys and a saved worker and image configuration. Leave additive schema in place.
+
+Artifact hashes cover the raw application patch, redacted logs and earlier evidence. The patch is relative to 421f1b1. Git history also includes the final article and images.

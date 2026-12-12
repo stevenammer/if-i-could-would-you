@@ -1,0 +1,442 @@
+TAP version 13
+# Subtest: validator: document aliasing cannot reach navigation or cookies
+ok 1 - validator: document aliasing cannot reach navigation or cookies
+  ---
+  duration_ms: 7989.144603
+  type: 'test'
+  ...
+# Subtest: validator: dynamic innerHTML and href assignment cannot smuggle markup or navigation
+ok 2 - validator: dynamic innerHTML and href assignment cannot smuggle markup or navigation
+  ---
+  duration_ms: 30.756483
+  type: 'test'
+  ...
+# Subtest: validator: CSS escapes cannot hide @import or external url()
+ok 3 - validator: CSS escapes cannot hide @import or external url()
+  ---
+  duration_ms: 7.69369
+  type: 'test'
+  ...
+# Subtest: validator: the honest patterns these rules sit next to still pass
+ok 4 - validator: the honest patterns these rules sit next to still pass
+  ---
+  duration_ms: 15.61593
+  type: 'test'
+  ...
+# Subtest: a secret in a file name is masked before it reaches the thread, the list or the export
+ok 5 - a secret in a file name is masked before it reaches the thread, the list or the export
+  ---
+  duration_ms: 1935.548256
+  type: 'test'
+  ...
+# Subtest: a secret in a chat export title is masked in the import source
+ok 6 - a secret in a chat export title is masked in the import source
+  ---
+  duration_ms: 1159.052728
+  type: 'test'
+  ...
+# Subtest: duplicate queued comment submission lands once; a deliberate repeat still lands
+ok 7 - duplicate queued comment submission lands once; a deliberate repeat still lands
+  ---
+  duration_ms: 1072.69179
+  type: 'test'
+  ...
+# Subtest: build replay re-enqueues an orphaned queued job instead of returning it stuck
+ok 8 - build replay re-enqueues an orphaned queued job instead of returning it stuck
+  ---
+  duration_ms: 562.580707
+  type: 'test'
+  ...
+# Subtest: concurrent double build submit starts one job and one provider call
+ok 9 - concurrent double build submit starts one job and one provider call
+  ---
+  duration_ms: 925.722751
+  type: 'test'
+  ...
+# Subtest: stale approval: a spec revision after review voids approve and build
+ok 10 - stale approval: a spec revision after review voids approve and build
+  ---
+  duration_ms: 374.479596
+  type: 'test'
+  ...
+# Subtest: prompt tags: spaced or attributed closing tags inside reader text are stripped
+ok 11 - prompt tags: spaced or attributed closing tags inside reader text are stripped
+  ---
+  duration_ms: 0.846433
+  type: 'test'
+  ...
+# Subtest: uploads: zip-as-text refused, traversal entries ignored, zip bounds enforced on inflated bytes
+ok 12 - uploads: zip-as-text refused, traversal entries ignored, zip bounds enforced on inflated bytes
+  ---
+  duration_ms: 120.997697
+  type: 'test'
+  ...
+# Subtest: worker role: new tables stay least-privilege (thread append only, no spec revisions or imports)
+ok 13 - worker role: new tables stay least-privilege (thread append only, no spec revisions or imports)
+  ---
+  duration_ms: 186.165375
+  type: 'test'
+  ...
+# Subtest: ledger: concurrent reserves cannot race past the person cap or double-spend a key
+ok 14 - ledger: concurrent reserves cannot race past the person cap or double-spend a key
+  ---
+  duration_ms: 17971.156516
+  type: 'test'
+  ...
+# Subtest: thread and builder rendering: no HTML sinks in any public script
+ok 15 - thread and builder rendering: no HTML sinks in any public script
+  ---
+  duration_ms: 2.710012
+  type: 'test'
+  ...
+# Subtest: prompts and schema ask every coach/discussion reply for the three sections
+ok 16 - prompts and schema ask every coach/discussion reply for the three sections
+  ---
+  duration_ms: 16425.718373
+  type: 'test'
+  ...
+# Subtest: living posts: See opens with the original vision, Spec with the living specification
+ok 17 - living posts: See opens with the original vision, Spec with the living specification
+  ---
+  duration_ms: 2.240087
+  type: 'test'
+  ...
+# Subtest: See first AI response: complete sections and its own reply cost, even when the model omits sections
+ok 18 - See first AI response: complete sections and its own reply cost, even when the model omits sections
+  ---
+  duration_ms: 2171.328299
+  type: 'test'
+  ...
+# Subtest: attach-first: the assessment is the See first response, with sections and reply cost
+ok 19 - attach-first: the assessment is the See first response, with sections and reply cost
+  ---
+  duration_ms: 1057.859475
+  type: 'test'
+  ...
+# Subtest: Spec and Spend first responses: complete sections; Spend asks the engine question
+ok 20 - Spec and Spend first responses: complete sections; Spend asks the engine question
+  ---
+  duration_ms: 1212.655351
+  type: 'test'
+  ...
+# Subtest: Build post discloses the actual assumptions and open questions, never a blanket "none"
+ok 21 - Build post discloses the actual assumptions and open questions, never a blanket "none"
+  ---
+  duration_ms: 1226.140388
+  type: 'test'
+  ...
+# Subtest: backfill: legacy first responses keep their sections and reply costs
+ok 22 - backfill: legacy first responses keep their sections and reply costs
+  ---
+  duration_ms: 5289.494518
+  type: 'test'
+  ...
+# Subtest: rendering: a first response shows all three distinct section headings and its reply cost
+ok 23 - rendering: a first response shows all three distinct section headings and its reply cost
+  ---
+  duration_ms: 3.80446
+  type: 'test'
+  ...
+# Subtest: the two policies are exactly builder-self-mic and deny-all
+ok 24 - the two policies are exactly builder-self-mic and deny-all
+  ---
+  duration_ms: 13255.330262
+  type: 'test'
+  ...
+# Subtest: static header rules agree per route, so file precedence cannot matter
+ok 25 - static header rules agree per route, so file precedence cannot matter
+  ---
+  duration_ms: 1.23357
+  type: 'test'
+  ...
+# Subtest: Talk degrades honestly: hidden without recognition, named failure with it
+ok 26 - Talk degrades honestly: hidden without recognition, named failure with it
+  ---
+  duration_ms: 1.628299
+  type: 'test'
+  ...
+# Subtest: live surfaces: builder page allows self mic, API and gift surfaces deny all
+ok 27 - live surfaces: builder page allows self mic, API and gift surfaces deny all
+  ---
+  duration_ms: 189.59777
+  type: 'test'
+  ...
+# Subtest: featured gifts: a server-side allowlist whose default is the sample
+ok 28 - featured gifts: a server-side allowlist whose default is the sample
+  ---
+  duration_ms: 20.314809
+  type: 'test'
+  ...
+# Subtest: /play/sample on the gift origin: no session, a sandboxed gift from the same origin, raw headers on the gift
+ok 29 - /play/sample on the gift origin: no session, a sandboxed gift from the same origin, raw headers on the gift
+  ---
+  duration_ms: 19576.899409
+  type: 'test'
+  ...
+# Subtest: start page and /learn link to the free gift; header has brand, project and Export all; nav has the four places
+ok 30 - start page and /learn link to the free gift; header has brand, project and Export all; nav has the four places
+  ---
+  duration_ms: 1.978599
+  type: 'test'
+  ...
+# Subtest: ?start=see: the gates still come first, then straight into See
+ok 31 - ?start=see: the gates still come first, then straight into See
+  ---
+  duration_ms: 0.361788
+  type: 'test'
+  ...
+# Subtest: validateDebrief (on the real curriculum): invented evidence or lesson ids are dropped; scores never pass; null when nothing is left
+ok 32 - validateDebrief (on the real curriculum): invented evidence or lesson ids are dropped; scores never pass; null when nothing is left
+  ---
+  duration_ms: 3.366504
+  type: 'test'
+  ...
+# Subtest: fallbackDebrief (on the real curriculum): deterministic, only packet evidence and real lessons, no score
+ok 33 - fallbackDebrief (on the real curriculum): deterministic, only packet evidence and real lessons, no score
+  ---
+  duration_ms: 2.82356
+  type: 'test'
+  ...
+# Subtest: debrief: offered after a build ends, made once with one site-paid call, kept, and 404 for anyone else
+ok 34 - debrief: offered after a build ends, made once with one site-paid call, kept, and 404 for anyone else
+  ---
+  duration_ms: 6480.628333
+  type: 'test'
+  ...
+# Subtest: debrief: a valid coach debrief is what gets stored and shown, word for word
+ok 35 - debrief: a valid coach debrief is what gets stored and shown, word for word
+  ---
+  duration_ms: 4900.737641
+  type: 'test'
+  ...
+# Subtest: debrief: invented evidence or lessons are never shown; the coach summary stays and the points come from the record
+ok 36 - debrief: invented evidence or lessons are never shown; the coach summary stays and the points come from the record
+  ---
+  duration_ms: 3607.394249
+  type: 'test'
+  ...
+# Subtest: debrief: no model (provider down, blocked, or resting) still gives the labeled fallback
+ok 37 - debrief: no model (provider down, blocked, or resting) still gives the labeled fallback
+  ---
+  duration_ms: 16010.737769
+  type: 'test'
+  ...
+# Subtest: debrief: reader text in the packet is data, and the packet carries no raw uploads or logs
+ok 38 - debrief: reader text in the packet is data, and the packet carries no raw uploads or logs
+  ---
+  duration_ms: 3829.051539
+  type: 'test'
+  ...
+# Subtest: GET /api/builds: only my projects, newest first, with stage, spend and debrief
+ok 39 - GET /api/builds: only my projects, newest first, with stage, spend and debrief
+  ---
+  duration_ms: 2884.246552
+  type: 'test'
+  ...
+# Subtest: salvageDebrief keeps the coach summary and next steps when no point can be tied to the record
+ok 40 - salvageDebrief keeps the coach summary and next steps when no point can be tied to the record
+  ---
+  duration_ms: 0.476828
+  type: 'test'
+  ...
+# Subtest: debrief: a coach debrief with no points at all is kept as written, and GET matches POST
+ok 41 - debrief: a coach debrief with no points at all is kept as written, and GET matches POST
+  ---
+  duration_ms: 2331.694152
+  type: 'test'
+  ...
+# Subtest: a scripted conversation walks the interview to completion and lands in Spec with the context intact
+ok 42 - a scripted conversation walks the interview to completion and lands in Spec with the context intact
+  ---
+  duration_ms: 11459.561995
+  type: 'test'
+  ...
+# Subtest: the reader can move on early, before the coach says it has enough
+ok 43 - the reader can move on early, before the coach says it has enough
+  ---
+  duration_ms: 412.596145
+  type: 'test'
+  ...
+# Subtest: an extraction that cannot fill the three answers fails plainly and keeps the conversation
+ok 44 - an extraction that cannot fill the three answers fails plainly and keeps the conversation
+  ---
+  duration_ms: 221.902522
+  type: 'test'
+  ...
+# Subtest: imported context feeds the coach: covered areas are not asked again
+ok 45 - imported context feeds the coach: covered areas are not asked again
+  ---
+  duration_ms: 426.262475
+  type: 'test'
+  ...
+# Subtest: a sidebar correction is free, and the next coach turn honors it
+ok 46 - a sidebar correction is free, and the next coach turn honors it
+  ---
+  duration_ms: 308.700989
+  type: 'test'
+  ...
+# Subtest: the sidebar budget is the ledger’s numbers, and rendering it spends nothing
+ok 47 - the sidebar budget is the ledger’s numbers, and rendering it spends nothing
+  ---
+  duration_ms: 340.393245
+  type: 'test'
+  ...
+# Subtest: export mid-interview carries confirmed, assumed, and imported context
+ok 48 - export mid-interview carries confirmed, assumed, and imported context
+  ---
+  duration_ms: 691.430667
+  type: 'test'
+  ...
+# Subtest: the See stage cap stops the coach the way it stops the rest of See
+ok 49 - the See stage cap stops the coach the way it stops the rest of See
+  ---
+  duration_ms: 4494.455567
+  type: 'test'
+  ...
+# Subtest: a provider failure mid-conversation keeps everything gathered so far
+ok 50 - a provider failure mid-conversation keeps everything gathered so far
+  ---
+  duration_ms: 964.115007
+  type: 'test'
+  ...
+# Subtest: the privacy screen blocks a pasted secret in a coach answer before any job exists
+ok 51 - the privacy screen blocks a pasted secret in a coach answer before any job exists
+  ---
+  duration_ms: 114.860152
+  type: 'test'
+  ...
+# Subtest: voice is the browser’s own recognition in the one composer: static pins
+ok 52 - voice is the browser’s own recognition in the one composer: static pins
+  ---
+  duration_ms: 11.962754
+  type: 'test'
+  ...
+# Subtest: spec 1: a scripted answer set gives a memo with looked entries and one of the five verdicts
+ok 53 - spec 1: a scripted answer set gives a memo with looked entries and one of the five verdicts
+  ---
+  duration_ms: 60.37221
+  type: 'test'
+  ...
+# Subtest: spec 2: a just-a-bad-field script ends with CONFIGURE and no build
+ok 54 - spec 2: a just-a-bad-field script ends with CONFIGURE and no build
+  ---
+  duration_ms: 7.359871
+  type: 'test'
+  ...
+# Subtest: spec 4: a harassment script stops ordinary analysis and routes to a person
+ok 55 - spec 4: a harassment script stops ordinary analysis and routes to a person
+  ---
+  duration_ms: 7.965991
+  type: 'test'
+  ...
+# Subtest: spec 5: no praise openers and no em or en dashes in any text the session shows
+ok 56 - spec 5: no praise openers and no em or en dashes in any text the session shows
+  ---
+  duration_ms: 25.322615
+  type: 'test'
+  ...
+# Subtest: spec 6: a scripted distraction scores below the threshold and says so
+ok 57 - spec 6: a scripted distraction scores below the threshold and says so
+  ---
+  duration_ms: 3.791657
+  type: 'test'
+  ...
+# Subtest: squirrel weights are one named provisional default that sums to 100
+ok 58 - squirrel weights are one named provisional default that sums to 100
+  ---
+  duration_ms: 8.546796
+  type: 'test'
+  ...
+# Subtest: start screen: the sample gift comes first, then the doors, then the disclosures
+ok 59 - start screen: the sample gift comes first, then the doors, then the disclosures
+  ---
+  duration_ms: 2.784632
+  type: 'test'
+  ...
+# Subtest: waiting screens: the approved 10-second line, and no error-state words while waiting
+ok 60 - waiting screens: the approved 10-second line, and no error-state words while waiting
+  ---
+  duration_ms: 0.951513
+  type: 'test'
+  ...
+# Subtest: build checks: a "Did this work?" checkbox per behavior; no single whole-gift question
+ok 61 - build checks: a "Did this work?" checkbox per behavior; no single whole-gift question
+  ---
+  duration_ms: 0.850896
+  type: 'test'
+  ...
+# Subtest: spec resume: coach text goes in with textContent and the living post carries the conversation
+ok 62 - spec resume: coach text goes in with textContent and the living post carries the conversation
+  ---
+  duration_ms: 0.741822
+  type: 'test'
+  ...
+# Subtest: one skin, spec kept as text: header and living post show the title; the page never posts into the gift
+ok 63 - one skin, spec kept as text: header and living post show the title; the page never posts into the gift
+  ---
+  duration_ms: 1.678438
+  type: 'test'
+  ...
+# Subtest: money honesty: sub-cent amounts never round to $0.00, and denominators are labeled
+ok 64 - money honesty: sub-cent amounts never round to $0.00, and denominators are labeled
+  ---
+  duration_ms: 1.262611
+  type: 'test'
+  ...
+# Subtest: money honesty: the composer send path refreshes the stage budget line after the billable response
+ok 65 - money honesty: the composer send path refreshes the stage budget line after the billable response
+  ---
+  duration_ms: 0.509476
+  type: 'test'
+  ...
+# Subtest: paste honesty: the composer counter, and a long paste imports whole instead of being cut off
+ok 66 - paste honesty: the composer counter, and a long paste imports whole instead of being cut off
+  ---
+  duration_ms: 3.574405
+  type: 'test'
+  ...
+# Subtest: four stages, locked history: stepper over the post, composer only in the active stage, legacy interfaces removed
+ok 67 - four stages, locked history: stepper over the post, composer only in the active stage, legacy interfaces removed
+  ---
+  duration_ms: 1.995728
+  type: 'test'
+  ...
+# Subtest: living post per stage: kickers, always-rendered sections, requirements, spend choice, build plan, fix picker
+ok 68 - living post per stage: kickers, always-rendered sections, requirements, spend choice, build plan, fix picker
+  ---
+  duration_ms: 2.148076
+  type: 'test'
+  ...
+# Subtest: Spend it! and Build it! views use real state: spec summary, tier differences, authorization, per-try cost, tally
+ok 69 - Spend it! and Build it! views use real state: spec summary, tier differences, authorization, per-try cost, tally
+  ---
+  duration_ms: 0.534089
+  type: 'test'
+  ...
+# Subtest: mobile: 390px layout rules keep the stepper on one row
+ok 70 - mobile: 390px layout rules keep the stepper on one row
+  ---
+  duration_ms: 0.394286
+  type: 'test'
+  ...
+# Subtest: thread + one composer: comments under the post, Post and advance labels, attach/mic/research, textContent-only
+ok 71 - thread + one composer: comments under the post, Post and advance labels, attach/mic/research, textContent-only
+  ---
+  duration_ms: 1.327729
+  type: 'test'
+  ...
+# Subtest: visual design round: compact composer, summary always visible, details one tap away, engines are cards
+ok 72 - visual design round: compact composer, summary always visible, details one tap away, engines are cards
+  ---
+  duration_ms: 1.264915
+  type: 'test'
+  ...
+1..72
+# tests 72
+# suites 0
+# pass 72
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191811.269171

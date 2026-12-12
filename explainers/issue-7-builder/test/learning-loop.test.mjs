@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { startServer, newProject, approveAndBuild, waitStatus, HTML_OK } from './helpers.mjs';
 import { FEATURED_GIFTS, DEFAULT_FEATURED_SLUG, featuredGift } from '../lib/featured.mjs';
-import { COACH_STEPS, COACH_KEY } from '../public/coach.mjs';
 import { validateDebrief, fallbackDebrief, salvageDebrief } from '../lib/debrief-core.mjs';
 import { LESSONS, LESSON_IDS } from '../lib/learn/lessons.mjs';
 
@@ -48,10 +47,9 @@ test('/play/sample on the gift origin: no session, a sandboxed gift from the sam
   } finally { await s.close(); }
 });
 
-test('start page and /learn link to the free gift; the start page has "Skip to the site"; nav has the four places', () => {
+test('start page and /learn link to the free gift; header has brand, project and Export all; nav has the four places', () => {
   assert.match(html, /href="\/play\/sample"/);
-  assert.match(html, /<header class="top">[\s\S]*<a href="\/learn\/" id="skip-to-site"[^>]*>Skip to the site<\/a>[\s\S]*<\/header>/, 'in the header, so it shows on every step');
-  assert.equal((html.match(/Skip to the site/g) || []).length, 1);
+  assert.match(html, /<header class="top">[\s\S]*IF I COULD, WOULD YOU\?[\s\S]*id="project-name"[\s\S]*id="export-all"[^>]*>[^<]*Export all<\/button>[\s\S]*<\/header>/, 'reference header on every step');
   assert.match(readFileSync(new URL('../public/learn/index.html', import.meta.url), 'utf8'), /href="\/play\/sample"/);
   for (const label of ['Read', 'Study', 'Create', 'My builds']) assert.match(html, new RegExp(`<nav class="site-nav"[\\s\\S]*>${label}</a>`));
 });
@@ -63,31 +61,6 @@ test('?start=see: the gates still come first, then straight into See', () => {
   assert.match(block, /session\.session && session\.adult/, 'only a passed session skips the start screen');
   assert.match(block, /\$\('#door-build'\)\.click\(\)/, 'otherwise the disclosures, age and consent open');
   assert.match(block, /go\('see'\)/);
-});
-
-// ------------------------------------------------------------------ coach marks
-
-test('coach marks: every step has exactly one real control marked with data-coach', () => {
-  assert.deepEqual(COACH_STEPS.map((s) => s.id), ['see-idea', 'see-context', 'spec-review', 'send-budget', 'try-check', 'give-share']);
-  assert.equal(COACH_KEY, 'i7_coach');
-  for (const { id } of COACH_STEPS) assert.equal((html.match(new RegExp(`data-coach="${id}"`, 'g')) || []).length, 1, id);
-  assert.match(html, /<script type="module" src="coach.mjs"><\/script>/);
-  assert.match(html, /<nav class="site-nav"[\s\S]*data-coach-replay>Show the tips again<\/button>[\s\S]*<\/nav>/);
-  const engine = readFileSync(new URL('../public/coach-marks.mjs', import.meta.url), 'utf8');
-  assert.match(engine, /export function createCoachMarks\(\{ steps, storageKey, root = document, reducedMotion \} = \{\}\)/);
-  assert.match(engine, /return \{ start, skip, replay, notify, destroy \}/);
-  assert.match(engine, /setAttribute\('data-coach-tip'/);
-  assert.match(engine, /setAttribute\('role', 'dialog'\)/);
-  assert.match(engine, /textContent = 'Skip'/);
-  assert.match(engine, /'Escape'/);
-  assert.match(engine, /prefers-reduced-motion/);
-  assert.match(engine, /\[role="alert"\]', '\[data-money\]', '\[data-consent\]'/);
-  assert.doesNotMatch(engine, /'Next'/, 'no Next button');
-});
-
-test('coach marks: the money, consent and error blocks are marked so a tip never covers them', () => {
-  for (const sel of ['data-see-budget data-money', 'data-spec-budget data-money', 'class="meter" data-money', 'id="spend-hint" class="hint" data-money', 'id="disclosures" data-consent']) assert.ok(html.includes(sel), sel);
-  assert.ok((html.match(/role="alert"/g) || []).length > 5);
 });
 
 // ------------------------------------------------------------------ section 3: the debrief
@@ -282,7 +255,7 @@ test('GET /api/builds: only my projects, newest first, with stage, spend and deb
     await new Promise((r) => setTimeout(r, 20));
     await mine.client.put(`/api/projects/${second.data.id}/see`, { answers: ['Sam', '', ''] });
     await new Promise((r) => setTimeout(r, 20));
-    await mine.client.put(`/api/projects/${mine.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+    await mine.client.post(`/api/projects/${mine.id}/thread/comment`, { message: 'Still here.', stage: 'build' });
     const after = (await mine.client.get('/api/builds')).data.builds;
     assert.deepEqual(after.map((b) => b.id), [mine.id, second.data.id]);
     assert.ok(Date.parse(after[0].updatedAt) >= Date.parse(after[1].updatedAt));

@@ -1,0 +1,18 @@
+[
+  [ 'api', 'nft', 'nodejs22.x' ],
+  [ 'build-background', 'nft', 'nodejs22.x' ],
+  [ 'build-fix', 'nft', 'nodejs22.x' ],
+  [ 'purge-scheduled', 'nft', 'nodejs22.x' ],
+  [ 'report', 'nft', 'nodejs22.x' ],
+  [ 'session', 'nft', 'nodejs22.x' ],
+  [ 'share', 'nft', 'nodejs22.x' ],
+  [ 'spec-turn', 'nft', 'nodejs22.x' ]
+]
+api.zip 3c83047d776ddd36f16a74b100373d71063413d80a2a6eb69e06365cfbbe3eca
+build-background.zip bb8682ac077926684c66738d8c3bd03408a54dca8fb273bae4376de3813e7d2e
+build-fix.zip 4f6ece6d537c704323a2ab47fce58ebc1b2cafb67fe8bcd05fd5c33a8a9131bb
+purge-scheduled.zip 303ecca246145cb456326f3cfd0cbef19ba6065e96d52d70ffd4a95b584bf8fc
+report.zip 44cae6aa4329bba6680be2cf689da29b38a49365afc434a8eda54fb392894688
+session.zip d5aca000f537a0143e1a98fc61b1e81cb4c58eed4906253e3d9cf04f82a933e2
+share.zip b368450a1aadece2ba767b2cc145ee7a349e99ecb3af768ae3d5e4b9d17c185a
+spec-turn.zip 84f7fcb9c57ca0056fca0d8f4677bfe7b26f793481b7c32b0c5f3e230e6f366a

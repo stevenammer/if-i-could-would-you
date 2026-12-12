@@ -4,7 +4,7 @@
 // entries carry their cost, and totals reconcile across payloads. Fake provider; no real spend.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, waitStatus, SPEC, HTML_OK } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, HTML_OK, advance } from './helpers.mjs';
 import { expectedMicros, reserveMicros, limitFor } from '../lib/caps.mjs';
 
 let s;
@@ -61,7 +61,9 @@ test('coach, extract, assessment: thread budget refreshes and reconciles with /b
 test('build: pending visible on status polls, settled after, entry cost matches', async () => {
   const { client, id } = await project();
   await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+  await advance(client, id, 'spend');
   s.setScript([{ kind: 'sleep', ms: 900 }, { text: HTML_OK() }, { json: { verdict: 'allowed' } }]);
   const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
   const b = await client.post(`/api/projects/${id}/build`,
@@ -86,6 +88,10 @@ test('build: pending visible on status polls, settled after, entry cost matches'
   assert.equal(finished.costMicros, done.data.cost.settledMicros, 'entry cost reconciles with status cost');
   assert.ok(t.budget.send.settledMicros >= finished.costMicros);
   assert.equal(t.budget.send.pendingMicros, 0);
+  assert.equal(t.budget.spend.settledMicros, 0, 'no Spend discussion, so Spend is zero');
+  assert.equal(t.budget.build.settledMicros, t.budget.send.settledMicros, 'build money attributed to Build');
+  assert.equal(t.budget.spend.settledMicros + t.budget.build.settledMicros, t.budget.send.settledMicros,
+    'spend + build = send after a build');
 
   // Debrief: site-paid, in its own budget block and on the debrief payload itself.
   s.setScript([]);
@@ -103,7 +109,9 @@ test('build: pending visible on status polls, settled after, entry cost matches'
 test('build progress is in the thread payload at any stage, gone when finished', async () => {
   const { client, id } = await project();
   await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+  await advance(client, id, 'spend');
   s.setScript([{ kind: 'sleep', ms: 900 }, { text: HTML_OK() }, { json: { verdict: 'allowed' } }]);
   const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
   await client.post(`/api/projects/${id}/build`,
@@ -121,7 +129,9 @@ test('build progress is in the thread payload at any stage, gone when finished',
 test('reply cost is explicit before sending, from code pricing, at every stage; settled cost on the entry', async () => {
   const { client, id } = await project();
   await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
   await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
+  await advance(client, id, 'spend');
   let t = (await client.get(`/api/projects/${id}/thread`)).data;
   for (const [stage, call] of [['see', 'quest_coach'], ['spec', 'spec_turn'], ['spend', 'discuss'], ['build', 'discuss']]) {
     const rc = t.replyCosts[stage];
@@ -144,4 +154,19 @@ test('reply cost is explicit before sending, from code pricing, at every stage; 
   assert.ok(reply.costMicros > 0, 'settled cost on the reply entry');
   assert.ok(reply.costMicros <= t.replyCosts.spend.maxMicros, 'settled inside the pre-send maximum');
   assert.equal(t.budget.send.settledMicros, reply.costMicros, 'entry cost reconciles with the stage total');
+  // Costs by stage means all four stages: Spend discussion is Spend's figure, not Build's,
+  // and the split reconciles with the combined Send total it partitions.
+  assert.equal(t.budget.spend.settledMicros, reply.costMicros, 'Spend discussion attributed to Spend');
+  assert.equal(t.budget.build.settledMicros, 0, 'nothing built yet, so Build is zero');
+  assert.equal(t.budget.spend.settledMicros + t.budget.build.settledMicros, t.budget.send.settledMicros,
+    'spend + build = send');
+  assert.equal(t.budget.spend.pendingMicros + t.budget.build.pendingMicros, t.budget.send.pendingMicros);
+  const budget = (await client.get(`/api/projects/${id}/budget`)).data;
+  assert.equal(budget.spend.settledMicros, t.budget.spend.settledMicros, '/budget carries the same split');
+  // Export all carries the metrics too: budget.json with the split, thread.md with the reply cost.
+  const md = String((await client.get(`/api/projects/${id}/export?format=md&include=imports`)).data);
+  const replyDollars = reply.costMicros < 10_000
+    ? (reply.costMicros / 1_000_000).toFixed(4) : (reply.costMicros / 1_000_000).toFixed(2);
+  assert.ok(md.includes(`Reply cost: $${replyDollars}`), 'per-reply cost in the exported thread');
+  assert.ok(md.includes('"spend"') && md.includes('"build"'), 'exported budget.json carries the stage split');
 });

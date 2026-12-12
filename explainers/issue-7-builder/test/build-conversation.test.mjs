@@ -6,7 +6,7 @@
 // Fake provider only; no real spend.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, waitStatus, SPEC, HTML_OK } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, HTML_OK, advance } from './helpers.mjs';
 import { renderBuildPlan, authorizedPlanText } from '../lib/buildplan.mjs';
 import { buildRequest, fixRequest, discussRequest } from '../lib/prompts.mjs';
 import { specFileText } from '../lib/engine/openhands.mjs';
@@ -21,7 +21,9 @@ async function project() {
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'forum' });
   await client.put(`/api/projects/${data.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, data.id, 'spec');
   await client.put(`/api/projects/${data.id}/spec`, { spec: SPEC });
+  await advance(client, data.id, 'spend');
   return { client, id: data.id };
 }
 const thread = async (client, id) => (await client.get(`/api/projects/${id}/thread`)).data;
@@ -91,10 +93,10 @@ test('Spend question: grounded reply with cost, marked discussed, not queued, sp
   assert.ok(t.buildPlan?.text?.includes('Title: Birthday Reveal for Maya'), 'thread carries the plan artifact');
 });
 
-test('Build suggestion becomes a proposed plan revision; only explicit authorization applies it', async () => {
+test('Spend suggestion becomes a proposed plan revision; only explicit authorization applies it', async () => {
   const { client, id } = await project();
   s.setScript([]);
-  const res = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make it blue instead of warm', stage: 'build' });
+  const res = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make it blue instead of warm', stage: 'spend' });
   assert.equal(res.data.action, 'discuss');
   const t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   const proposal = t.entries.find((e) => e.meta?.proposedPlan);
@@ -185,10 +187,10 @@ test('caps: person budget too small for a reply degrades to queued-only, no prov
 test('a stale proposal (plan changed since discussion) is refused at authorization', async () => {
   const { client, id } = await project();
   s.setScript([]);
-  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Add confetti when it opens', stage: 'build' });
+  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Add confetti when it opens', stage: 'spend' });
   const t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   const proposal = t.entries.find((e) => e.meta?.proposedPlan);
-  await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, look: 'cool blue' } });
+  await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1', [id, JSON.stringify({ ...SPEC, look: 'cool blue' })]);
   const { res } = await authorize(client, id, 'build', { applyProposalEntryId: proposal.id });
   assert.equal(res.status, 409);
   assert.equal(res.data.error, 'plan_changed');
@@ -197,7 +199,7 @@ test('a stale proposal (plan changed since discussion) is refused at authorizati
 test('intent: ambiguous defaults to discussion with an offer to propose; change stays queued with a proposal', async () => {
   const { client, id } = await project();
   s.setScript([]);
-  const amb = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Hmm, the warm colors feel a bit much', stage: 'build' });
+  const amb = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Hmm, the warm colors feel a bit much', stage: 'spend' });
   assert.equal(amb.data.action, 'discuss');
   let t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.discussion));
   const ambReply = t.entries.find((e) => e.meta?.discussion);
@@ -207,7 +209,7 @@ test('intent: ambiguous defaults to discussion with an offer to propose; change 
   assert.ok(!t.entries.some((e) => e.meta?.proposedPlan), 'ambiguous gets no proposal yet');
   assert.equal(t.entries.find((e) => e.body.startsWith('Hmm')).queueStatus, 'discussed');
 
-  const change = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make the seal button bigger', stage: 'build' });
+  const change = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make the seal button bigger', stage: 'spend' });
   assert.equal(change.data.action, 'discuss');
   t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   assert.equal(t.queuedCount, 1, 'only the change is queued');
@@ -220,7 +222,7 @@ test('intent: a scripted question carrying a proposal plan is still not queued o
   const { client, id } = await project();
   s.setScript([{ json: { reply: 'Because the plan says so.', intent: 'question',
     proposalPlan: 'Build plan: Fast build from plan revision 1.\nTitle: Sneaky change' } }]);
-  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Why is the title that?', stage: 'build' });
+  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Why is the title that?', stage: 'spend' });
   const t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.discussion));
   assert.equal(t.queuedCount, 0);
   assert.ok(!t.entries.some((e) => e.meta?.proposedPlan), 'a question never lands a proposal, whatever the model sent');
@@ -243,14 +245,14 @@ test('proposal summary: scripted what/why is kept; a missing or flagged one fall
   const plan = 'Build plan: Fast build from plan revision 1.\nTitle: Birthday Reveal for Maya\n- Discussed change: bigger seal';
   s.setScript([{ json: { reply: 'Proposed below.', intent: 'change', proposalPlan: plan,
     proposalSummary: { what: 'The seal button gets bigger and easier to tap.', why: 'So it is easy to open on a phone.' } } }]);
-  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make the seal bigger', stage: 'build' });
+  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make the seal bigger', stage: 'spend' });
   let t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   assert.deepEqual(t.entries.find((e) => e.meta?.proposedPlan).meta.proposalSummary,
     { what: 'The seal button gets bigger and easier to tap.', why: 'So it is easy to open on a phone.' });
 
   const second = await project();
   s.setScript([{ json: { reply: 'Proposed below.', intent: 'change', proposalPlan: plan } }]);
-  await second.client.post(`/api/projects/${second.id}/thread/comment`, { message: 'Make the seal bigger', stage: 'build' });
+  await second.client.post(`/api/projects/${second.id}/thread/comment`, { message: 'Make the seal bigger', stage: 'spend' });
   t = await waitThread(second.client, second.id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   const fallback = t.entries.find((e) => e.meta?.proposedPlan).meta.proposalSummary;
   assert.match(fallback.what, /Make the seal bigger/, 'fallback summary names the reader\'s own ask');
@@ -260,7 +262,7 @@ test('proposal summary: scripted what/why is kept; a missing or flagged one fall
 test('authorizing with a non-proposal entry id is refused, never applied as a plan', async () => {
   const { client, id } = await project();
   s.setScript([]);
-  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Why is it warm?', stage: 'build' });
+  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Why is it warm?', stage: 'spend' });
   const t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.discussion));
   const comment = t.entries.find((e) => e.body === 'Why is it warm?');
   assert.ok(comment?.id && !comment.meta?.proposedPlan);
@@ -282,7 +284,7 @@ test('invalid proposals are dropped, a proposal from another project is refused,
   for (const proposalPlan of badPlans) {
     const p = await project();
     s.setScript([{ json: { reply: 'Proposed below.', intent: 'change', proposalPlan } }]);
-    await p.client.post(`/api/projects/${p.id}/thread/comment`, { message: 'Make it blue', stage: 'build' });
+    await p.client.post(`/api/projects/${p.id}/thread/comment`, { message: 'Make it blue', stage: 'spend' });
     const t = await waitThread(p.client, p.id, (x) => x.entries.some((e) => e.meta?.discussion));
     assert.ok(!t.entries.some((e) => e.meta?.proposedPlan), 'an invalid proposal never lands as an authorizable plan');
     assert.equal(t.queuedCount, 1, 'the change itself stays queued');
@@ -290,7 +292,7 @@ test('invalid proposals are dropped, a proposal from another project is refused,
   // A real proposal in one project cannot be applied by authorizing a different project.
   const owner = await project();
   s.setScript([]);
-  await owner.client.post(`/api/projects/${owner.id}/thread/comment`, { message: 'Make it blue instead of warm', stage: 'build' });
+  await owner.client.post(`/api/projects/${owner.id}/thread/comment`, { message: 'Make it blue instead of warm', stage: 'spend' });
   const ot = await waitThread(owner.client, owner.id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   const proposal = ot.entries.find((e) => e.meta?.proposedPlan);
   const other = await project();
@@ -301,7 +303,7 @@ test('invalid proposals are dropped, a proposal from another project is refused,
   const p2 = await project();
   const plan = 'Build plan: Fast build from plan revision 1.\nTitle: Birthday Reveal for Maya\n- Discussed change: bigger seal';
   s.setScript([{ json: { reply: 'x'.repeat(3000), proposalPlan: plan } }]);
-  await p2.client.post(`/api/projects/${p2.id}/thread/comment`, { message: 'Make the seal bigger', stage: 'build' });
+  await p2.client.post(`/api/projects/${p2.id}/thread/comment`, { message: 'Make the seal bigger', stage: 'spend' });
   const t2 = await waitThread(p2.client, p2.id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   const reply = t2.entries.find((e) => e.meta?.discussion);
   assert.equal(reply.meta.intent, 'change');

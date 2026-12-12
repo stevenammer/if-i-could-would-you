@@ -1,3 +1,7 @@
+# Final Moonshot release
+
+[Current deployment, regression results and limits](moonshot/README.md) supersede the earlier checkpoints below.
+
 # Upload repair · December 12, 2026
 
 **Production reopened at 11:56 a.m. Eastern on [421f1b1](https://github.com/stevenammer/if-i-could-would-you/commit/421f1b105b456c40740b0c14bfa8b4813dbcb026).** This supersedes the earlier upload and function digest caveats. It doesn't certify a subsequent interface change or the owner's phone test.

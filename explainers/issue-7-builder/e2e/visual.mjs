@@ -1,7 +1,8 @@
 // Visual review + ordinary-reader journey proof (fake provider, $0).
 // Drives one fresh reader from the start page to a share link using only the
-// living posts, the one composer, and the primary actions in the posts. It
-// never opens a collapsed under-the-hood details form, and it asserts that.
+// living posts, the one composer, and the primary actions in the posts. Completed
+// stages are locked read-only history (visited and asserted, composer hidden);
+// there is no collapsed legacy form to open, and it asserts that.
 // Screenshots land in E2E_SHOTS (default: a temp dir), named <stage>-<width>.png
 // for 390px and 1280px. It also reports visible tap targets under 44px.
 // Browser binary: see e2e/browser.mjs (E2E_CHROMIUM_PATH).
@@ -53,8 +54,16 @@ async function run(width) {
       check(overflow <= 1, `${name} at ${width}px has no horizontal overflow (${overflow})`);
     };
     const noFormsOpened = async (where) => {
-      const open = await page.evaluate(() => [...document.querySelectorAll('details.under-hood[open]')].map((d) => d.id || d.querySelector('summary')?.textContent.trim()));
-      check(open.length === 0, `${where}: no collapsed form was opened (${JSON.stringify(open)})`);
+      const legacy = await page.evaluate(() => [...document.querySelectorAll('details.under-hood, #q0, #coach-input, #quest-coach-input, #starters, #export-details')].length);
+      check(legacy === 0, `${where}: no legacy form exists to open (${legacy})`);
+    };
+    const activeStage = async (stage, advance) => {
+      await page.waitForFunction((st) => document.querySelector('#living-post')?.dataset.stage === st
+        && document.querySelector('#living-post')?.dataset.locked === 'false', stage, { timeout: 15_000 });
+      check((await page.textContent('#thread-send')).trim() === 'Post', `${width}px ${stage} composer posts with Post`);
+      if (advance) check((await page.textContent('#thread-advance')).trim() === advance, `${width}px ${stage} advance reads ${advance}`);
+      else check(!(await page.isVisible('#thread-advance')), `${width}px ${stage} has no advance button`);
+      check(await page.isVisible('#export-all'), `${width}px header Export all visible in ${stage}`);
     };
 
     // Start and consent (the only gate before the conversation).
@@ -69,9 +78,9 @@ async function run(width) {
     await page.click('#start-button');
     await page.waitForSelector('#living-post:visible');
     check((await page.textContent('#living-title')).trim() === 'What would you like to make?', `${width}px See opens as an invitation post`);
-    // Dismiss the coach tip the way a reader would, if one is showing.
-    const skip = page.locator('[data-coach-skip]:visible');
-    if (await skip.count()) await skip.first().click();
+    await activeStage('see', 'Spec it!');
+    check(await page.evaluate(() => [...document.querySelectorAll('#stage-list button')].filter((b) => b.disabled).length === 3),
+      `${width}px future stages cannot be entered early`);
     await shot('see-empty');
     const composerBox = await page.locator('#thread-composer').boundingBox();
     check(composerBox && composerBox.y + composerBox.height <= (width === 390 ? 844 : 900) + 1, `${width}px composer fits the first screen (bottom ${Math.round(composerBox.y + composerBox.height)})`);
@@ -88,8 +97,19 @@ async function run(width) {
 
     // Spec: the plan post is already written. Comment to revise it.
     await page.click('#thread-advance');
-    await page.waitForSelector('[data-step="spec"]:not([hidden])');
-    await page.waitForFunction(() => document.querySelector('#living-body').textContent.includes('What we are making'), null, { timeout: 15_000 });
+    await activeStage('spec', 'Send it!');
+    await page.waitForFunction(() => document.querySelector('#living-kicker').textContent.includes('LIVING SPECIFICATION')
+      && document.querySelector('#living-body').textContent.includes('Requirements')
+      && document.querySelector('#living-body').textContent.includes('Assumptions')
+      && document.querySelector('#living-body').textContent.includes('Open questions'), null, { timeout: 15_000 });
+    // Locked history: See is read-only, composer hidden, Return brings the work back.
+    await page.click('#stage-list button[data-state="done"]');
+    await page.waitForSelector('#locked-banner:not([hidden])');
+    check(!(await page.isVisible('#thread-composer')) && await page.isVisible('#locked-section'),
+      `${width}px completed See is locked with no composer`);
+    await shot('see-locked');
+    await page.click('#locked-return');
+    await activeStage('spec', 'Send it!');
     await shot('spec');
     // Answer the coach in comments until the plan post says it is complete.
     // This is the ordinary path: no form, just the conversation.
@@ -111,23 +131,25 @@ async function run(width) {
     await shot('spec-revised');
     await noFormsOpened('Spec');
 
-    // Spend: compare Fast and Best in the post, then authorize with Send it.
+    // Spend: compare Fast and Best in the post, then authorize with Spend it!
     await page.click('#thread-advance');
-    await page.waitForSelector('[data-step="send"]:not([hidden])');
+    await activeStage('spend', 'Spend it!');
     await page.waitForFunction(() => document.querySelector('#spend-budget').value !== '', null, { timeout: 10_000 });
     const fastEstimate = await page.textContent('#living-estimate');
     await page.check('form[data-spend] input[name="tier"][value="best"]');
     const bestEstimate = await page.textContent('#living-estimate');
     check(bestEstimate !== fastEstimate, `${width}px Spend estimate changes between Fast and Best`);
     await page.check('form[data-spend] input[name="tier"][value="fast"]');
-    check((await page.textContent('#spend-line')).includes('Spent on building and discussing so far: $0.00'), `${width}px nothing spent before Send it`);
+    check((await page.textContent('#spend-line')).includes('Spent on building and discussing so far: $0.00'), `${width}px nothing spent before Spend it!`);
     await shot('spend');
     await page.fill('#spend-budget', '0.30');
-    await page.click('form[data-spend] button[type="submit"]');
+    check(!(await page.isVisible('#spend-send')), `${width}px Spend it! by the composer is the one authorization`);
+    await page.click('#thread-advance');
 
     // Build: plan post, preview, then comment a fix and approve it in the post.
     await page.waitForFunction(() => document.querySelector('#build-status').textContent.includes('version 1 is ready'), null, { timeout: 60_000 });
     await page.frameLocator('#preview-frame').locator('button[data-check="b1"]').waitFor({ timeout: 15_000 });
+    await activeStage('build', null);
     check((await page.textContent('#living-body')).includes('Build plan:'), `${width}px Build opens with the plan post`);
     await shot('build');
     await page.fill('#thread-input', 'The message shows, but it needs a confetti feeling when she taps.');
@@ -138,9 +160,9 @@ async function run(width) {
     await page.waitForFunction(() => document.querySelector('#build-status').textContent.includes('version 2 is ready'), null, { timeout: 60_000 });
     await noFormsOpened('Build');
 
-    // Share from the post, then open the link logged out.
-    await page.click('#thread-advance');
-    await page.waitForSelector('[data-step="give"]:not([hidden])');
+    // Share from the Build post itself, then open the link logged out.
+    await page.click('#try-good');
+    await page.waitForSelector('#share-before:not([hidden])');
     await shot('share-before');
     await page.click('#share-button');
     await page.waitForSelector('#share-after:not([hidden])');

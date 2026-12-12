@@ -137,7 +137,7 @@ test('a secret in a chat export title is masked in the import source', async () 
 
 test('duplicate queued comment submission lands once; a deliberate repeat still lands', async () => {
   s.setScript([]);
-  const { client, id } = await bareProject();
+  const { client, id } = await newProject(s); // Spend, where queued comments live
   const body = { message: 'Make the seal bigger.', stage: 'spend', clientId: 'draft-abc-123' };
   const first = await client.post(`/api/projects/${id}/thread/comment`, body);
   assert.equal(first.status, 202, JSON.stringify(first.data));
@@ -199,8 +199,13 @@ test('stale approval: a spec revision after review voids approve and build', asy
   const approval = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build', expectedSpecRev: before.data.specState?.rev ?? before.data.specRev });
   assert.equal(approval.status, 201, JSON.stringify(approval.data));
   const spec = (await client.get(`/api/projects/${id}`)).data.spec;
+  // The spec locks in Spend, so a revision after review can only land from another
+  // writer; simulate it directly. Approve/build must still refuse the stale approval.
   const put = await client.put(`/api/projects/${id}/spec`, { spec: { ...spec, title: 'A different plan' } });
-  assert.equal(put.status, 200, JSON.stringify(put.data));
+  assert.equal(put.status, 409, JSON.stringify(put.data));
+  assert.equal(put.data.error, 'stage_locked');
+  await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1',
+    [id, JSON.stringify({ ...spec, title: 'A different plan' })]);
   const build = await client.post(`/api/projects/${id}/build`, { tier: 'fast', turnstileToken: 't', approvalId: approval.data.approvalId });
   assert.equal(build.status, 409, JSON.stringify(build.data));
   assert.equal(build.data.error, 'approval_void');

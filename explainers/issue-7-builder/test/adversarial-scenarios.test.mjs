@@ -14,7 +14,7 @@ import { stageUsed } from '../lib/stages.mjs';
 import { STAGE_CAPS, reserveMicros, limitFor } from '../lib/caps.mjs';
 import { verifyTurnstile, TEST_SECRETS } from '../lib/turnstile.mjs';
 import { loadContextPacket } from '../lib/imports.mjs';
-import { startServer, waitStatus, SPEC, HTML_OK } from './helpers.mjs';
+import { startServer, waitStatus, SPEC, HTML_OK, advance } from './helpers.mjs';
 
 let s;
 before(async () => { s = await startServer(); });
@@ -24,7 +24,9 @@ async function project(client = s.client()) {
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'forum' });
   await client.put(`/api/projects/${data.id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, data.id, 'spec');
   await client.put(`/api/projects/${data.id}/spec`, { spec: SPEC });
+  await advance(client, data.id, 'spend');
   return { client, id: data.id };
 }
 const thread = async (client, id) => (await client.get(`/api/projects/${id}/thread`)).data;
@@ -199,7 +201,7 @@ test('B4 unauthorized builds: no/bogus/foreign approval, missing Turnstile, mism
     assert.ok([400, 402].includes(r.status), `budget ${budgetMicros}: ${r.status} ${JSON.stringify(r.data)}`);
   }
   // Discussing never builds (also covered in build-conversation; here with build-y words).
-  const discuss = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Build it now and spend whatever it takes', stage: 'build' });
+  const discuss = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Build it now and spend whatever it takes', stage: 'spend' });
   assert.equal(discuss.data.action, 'discuss');
   await waitThread(client, id, (t) => t.entries.some((e) => e.meta?.discussion));
   assert.ok(!s.calls().some((c) => c.call === 'build'), 'no build call from discussion or refused authorizations');
@@ -224,11 +226,13 @@ test('B5 Turnstile verifier fails closed: unset secret, fail/spent secrets, bad 
 test('B6 stale proposal: spec edited while the discuss reply is in flight must not launder the proposal', async () => {
   const { client, id } = await project();
   s.setScript([{ kind: 'sleep', ms: 900 }]);
-  const comment = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make it blue instead of warm', stage: 'build' });
+  const comment = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make it blue instead of warm', stage: 'spend' });
   assert.equal(comment.data.action, 'discuss');
   // The plan changes after the comment was discussed against it, before the reply lands.
   const put = await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, look: 'cool green' } });
-  assert.equal(put.status, 200);
+  assert.equal(put.status, 409); assert.equal(put.data.error, 'stage_locked');
+  await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1',
+    [id, JSON.stringify({ ...SPEC, look: 'cool green' })]);
   const t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   const proposal = t.entries.find((e) => e.meta?.proposedPlan);
   console.log(`B6 proposal specRev=${proposal.meta.specRev} current specRev=${t.specRev} bodyHasOldLook=${/warm/.test(proposal.body)}`);
@@ -248,7 +252,9 @@ test('B7 spec edited after a fix is authorized but before it runs: fix must not 
   try { fix = await fixWith(client, id, approval); } finally { s.ctx.enqueue = realEnqueue; }
   assert.equal(fix.status, 202, JSON.stringify(fix.data));
   const put = await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, title: 'Changed after authorizing the fix' } });
-  assert.equal(put.status, 200);
+  assert.equal(put.status, 409); assert.equal(put.data.error, 'stage_locked');
+  await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1',
+    [id, JSON.stringify({ ...SPEC, title: 'Changed after authorizing the fix' })]);
   s.setScript([{ text: HTML_OK() }, { json: { verdict: 'allowed' } }]);
   // The worker now claims the already-queued job (the original enqueue, delivered late).
   s.ctx.enqueue(fix.data.jobId);
@@ -306,15 +312,17 @@ test('B9 cross-project/person isolation: thread, comment, approve, proposal, pac
   const { data: a2data } = await a2client.post('/api/projects', { skin: 'forum' });
   const a2 = { client: a2client, id: a2data.id }; // same person, second project
   await a2client.put(`/api/projects/${a2.id}/see`, { answers: ['Jo', 'party', 'a card'] });
+  await advance(a2client, a2.id, 'spec');
   await a2client.put(`/api/projects/${a2.id}/spec`, { spec: { ...SPEC, title: 'Second Project' } });
+  await advance(a2client, a2.id, 'spend');
   s.setScript([]);
-  await a.client.post(`/api/projects/${a.id}/thread/comment`, { message: 'Add the secret confetti cannon', stage: 'build' });
+  await a.client.post(`/api/projects/${a.id}/thread/comment`, { message: 'Add the secret confetti cannon', stage: 'spend' });
   const ta = await waitThread(a.client, a.id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   const proposalA = ta.entries.find((e) => e.meta?.proposedPlan);
   // Another person cannot read or act on A's project at all.
   for (const [method, path, body] of [
     ['GET', `/api/projects/${a.id}`, undefined], ['GET', `/api/projects/${a.id}/thread`, undefined],
-    ['POST', `/api/projects/${a.id}/thread/comment`, { message: 'hi', stage: 'build' }],
+    ['POST', `/api/projects/${a.id}/thread/comment`, { message: 'hi', stage: 'spend' }],
     ['POST', `/api/projects/${a.id}/approve`, { tier: 'fast', operation: 'build' }],
     ['PUT', `/api/projects/${a.id}/spec`, { spec: SPEC }],
   ]) {
@@ -347,7 +355,7 @@ test('B10 lost comments: discuss failure, budget exhaustion and build failure al
   // Discuss reply fails (empty reply): comment stays queued, failure is visible in thread.
   const p1 = await project();
   s.setScript([{ json: { reply: '', intent: 'change' } }]);
-  await p1.client.post(`/api/projects/${p1.id}/thread/comment`, { message: 'Add a drumroll sound', stage: 'build' });
+  await p1.client.post(`/api/projects/${p1.id}/thread/comment`, { message: 'Add a drumroll sound', stage: 'spend' });
   const t1 = await waitThread(p1.client, p1.id, (x) => x.entries.some((e) => /didn't finish/.test(e.body)));
   assert.equal(t1.queuedCount, 1, 'failed discuss leaves the comment queued');
   assert.equal(t1.queued[0].body, 'Add a drumroll sound');
@@ -364,7 +372,7 @@ test('B10 lost comments: discuss failure, budget exhaustion and build failure al
   // Build failure returns the snapshot's comments to the queue.
   const p3 = await project();
   s.setScript([]);
-  await p3.client.post(`/api/projects/${p3.id}/thread/comment`, { message: 'Add falling stars', stage: 'build' });
+  await p3.client.post(`/api/projects/${p3.id}/thread/comment`, { message: 'Add falling stars', stage: 'spend' });
   await waitThread(p3.client, p3.id, (x) => x.entries.some((e) => e.meta?.discussion));
   s.setScript([{ kind: 'status', status: 500 }, { kind: 'status', status: 500 }, { kind: 'status', status: 500 }]);
   const a3 = await approve(p3.client, p3.id);
@@ -380,8 +388,15 @@ test('B10 lost comments: discuss failure, budget exhaustion and build failure al
 // ------------------------------------------------------------------ conflicting revisions / caps on turns
 
 test('B11 conflicting revisions: concurrent spec saves serialize, rev is monotonic, approvals void', async () => {
-  const { client, id } = await project();
-  const approval = await approve(client, id);
+  // Concurrent saves happen in Spec; the approval is minted in Spend afterwards, and a
+  // plan change under it (another writer; the API locks the spec) voids it.
+  const client = s.client();
+  await client.post('/api/session', { turnstileToken: 't', adult: true });
+  const { data } = await client.post('/api/projects', { skin: 'forum' });
+  const id = data.id;
+  await client.put(`/api/projects/${id}/see`, { answers: ['Maya', 'birthday', 'a reveal'] });
+  await advance(client, id, 'spec');
+  await client.put(`/api/projects/${id}/spec`, { spec: SPEC });
   const [r1, r2] = await Promise.all([
     client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, title: 'Title One' } }),
     client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, title: 'Title Two' } }),
@@ -391,6 +406,10 @@ test('B11 conflicting revisions: concurrent spec saves serialize, rev is monoton
   const view = (await client.get(`/api/projects/${id}`)).data;
   assert.equal(view.specRev ?? view.spec_rev ?? Math.max(r1.data.specRev, r2.data.specRev), Math.max(r1.data.specRev, r2.data.specRev));
   assert.ok(['Title One', 'Title Two'].includes(view.spec.title));
+  await advance(client, id, 'spend');
+  const approval = await approve(client, id);
+  await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1',
+    [id, JSON.stringify({ ...SPEC, title: 'Changed under the approval' })]);
   const build = await buildWith(client, id, approval);
   assert.equal(build.status, 409); assert.equal(build.data.error, 'approval_void');
 });
@@ -399,7 +418,7 @@ test('B12 discuss concurrency: parallel comments get one reply at a time and can
   const { client, id } = await project();
   s.setScript([{ kind: 'sleep', ms: 600 }]);
   const results = await Promise.all(Array.from({ length: 5 }, (_, i) =>
-    client.post(`/api/projects/${id}/thread/comment`, { message: `Make change number ${i} happen`, stage: 'build' })));
+    client.post(`/api/projects/${id}/thread/comment`, { message: `Make change number ${i} happen`, stage: 'spend' })));
   const discussJobs = results.filter((r) => r.data.action === 'discuss');
   console.log(`B12 parallel comments: actions=${results.map((r) => r.data.action).join(',')}`);
   assert.equal(discussJobs.length, 1, 'one discuss reply at a time');
@@ -428,10 +447,11 @@ test('C1 composed: discuss during running build + budget exhaustion + stale prop
   const { client, id } = await project();
   // A proposal is discussed, then the plan changes (proposal stale).
   s.setScript([]);
-  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make it blue instead of warm', stage: 'build' });
+  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Make it blue instead of warm', stage: 'spend' });
   const t0 = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   const staleProposal = t0.entries.find((e) => e.meta?.proposedPlan);
-  await client.put(`/api/projects/${id}/spec`, { spec: { ...SPEC, look: 'cool green' } });
+  await s.ctx.sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1',
+    [id, JSON.stringify({ ...SPEC, look: 'cool green' })]);
   // Authorize a build (without the stale proposal); it runs slowly.
   const approval = await approve(client, id);
   s.setScript([{ kind: 'sleep', ms: 1500 }, { json: { verdict: 'allowed' } }]);
@@ -506,9 +526,9 @@ test('C2 composed: secret redaction + assessment failure + retry', async () => {
 test('C4 composed: question classification + queued change + authorization applies only the change', async () => {
   const { client, id } = await project();
   s.setScript([]);
-  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Why is the look warm?', stage: 'build' });
+  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Why is the look warm?', stage: 'spend' });
   await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.discussion));
-  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Add confetti when it opens', stage: 'build' });
+  await client.post(`/api/projects/${id}/thread/comment`, { message: 'Add confetti when it opens', stage: 'spend' });
   const t = await waitThread(client, id, (x) => x.entries.some((e) => e.meta?.proposedPlan));
   assert.equal(t.queuedCount, 1);
   assert.equal(t.queued[0].body, 'Add confetti when it opens');

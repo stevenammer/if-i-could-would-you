@@ -51,8 +51,10 @@ async function run(width) {
     const shot = async (name, focus, dy = 0) => {
       await page.waitForTimeout(350);
       if (focus) {
-        await focus.evaluate((el, offset) => { el.scrollIntoView({ block: 'center' }); if (offset) window.scrollBy(0, offset); }, dy);
-        await page.waitForTimeout(150);
+        // Instant (not smooth) and top-aligned: these entries are taller than
+        // the viewport, so centering + smooth scroll captured black frames.
+        await focus.evaluate((el, offset) => { el.scrollIntoView({ block: 'start', behavior: 'instant' }); window.scrollBy(0, -24 + offset); }, dy);
+        await page.waitForTimeout(400);
       } else {
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.waitForTimeout(150);
@@ -85,14 +87,15 @@ async function run(width) {
     await page.check('#agree');
     await page.click('#start-button');
     await page.waitForSelector('#living-post:visible');
-    const skip = page.locator('[data-coach-skip]:visible');
-    if (await skip.count()) await skip.first().click();
+    check((await page.textContent('#thread-advance')).trim() === 'Spec it!', `${width}px See advance reads Spec it!`);
     await comment('A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile.');
     await page.waitForFunction(() => document.querySelectorAll('#thread-list .thread-entry').length >= 2
       && !document.querySelector('#thread-send').disabled, null, { timeout: 30_000 });
     await page.click('#thread-advance');
-    await page.waitForSelector('[data-step="spec"]:not([hidden])');
-    await page.waitForFunction(() => document.querySelector('#living-body').textContent.includes('What we are making'), null, { timeout: 15_000 });
+    await page.waitForFunction(() => document.querySelector('#living-post')?.dataset.stage === 'spec', null, { timeout: 15_000 });
+    check((await page.textContent('#thread-advance')).trim() === 'Send it!', `${width}px Spec advance reads Send it!`);
+    await page.waitForFunction(() => document.querySelector('#living-kicker').textContent.includes('LIVING SPECIFICATION')
+      && document.querySelector('#living-body').textContent.includes('Requirements'), null, { timeout: 15_000 });
     for (const answer of [
       'It is for my sister Maya, for her birthday. She should feel remembered and smile.',
       'The reveal way sounds right. One tap opens a hidden message with confetti.',
@@ -109,12 +112,14 @@ async function run(width) {
 
     // Spend: authorize a Best build (the engine path, so the sleep step holds it open).
     await page.click('#thread-advance');
-    await page.waitForSelector('[data-step="send"]:not([hidden])');
+    await page.waitForFunction(() => document.querySelector('#living-post')?.dataset.stage === 'spend', null, { timeout: 15_000 });
+    check((await page.textContent('#thread-advance')).trim() === 'Spend it!', `${width}px Spend advance is the Spend it! authorization`);
     await page.waitForFunction(() => document.querySelector('#spend-budget').value !== '', null, { timeout: 10_000 });
     await page.check('form[data-spend] input[name="tier"][value="best"]');
     await page.fill('#spend-budget', '0.50');
-    await page.click('form[data-spend] button[type="submit"]');
-    await page.waitForSelector('[data-step="try"]:not([hidden])', { timeout: 15_000 });
+    await page.click('#thread-advance');
+    await page.waitForFunction(() => document.querySelector('#living-post')?.dataset.stage === 'build', null, { timeout: 15_000 });
+    check(!(await page.isVisible('#thread-advance')), `${width}px Build has no advance button`);
 
     // (e) Queued during the build: comment while it runs. No change-trigger words,
     // so the discuss reply answers without proposing a revision yet.
@@ -123,8 +128,7 @@ async function run(width) {
       && document.querySelector('#thread-list').textContent.includes('does not start or change any build'), null, { timeout: 20_000 });
     check(!(await page.textContent('#build-status')).includes('version 1 is ready'),
       `${width}px queued comment captured while the build is still running (status: ${(await page.textContent('#build-status')).trim()})`);
-    // dy lifts the entry so the discuss reply under it clears the sticky composer.
-    if (width === 390) await shot('build-queued', entryWith('confetti feeling when she taps'), 140);
+    if (width === 390) await shot('build-queued', entryWith('confetti feeling when she taps'));
 
     await page.waitForFunction(() => document.querySelector('#build-status').textContent.includes('version 1 is ready'), null, { timeout: 90_000 });
     await page.frameLocator('#preview-frame').locator('button[data-check="b1"]').waitFor({ timeout: 15_000 });

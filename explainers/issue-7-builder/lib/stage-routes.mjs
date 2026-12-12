@@ -5,12 +5,12 @@
 import { emptyQuest, validateQuest, answerQuest, safetyStop, nextQuestion, playback, deriveQuest, STEPS } from './quest.mjs';
 import { specComplete, specProblems, specHash, seedSpec, recordSpecRevision, specRevisions, specStateView, currentSpecApproved } from './spec.mjs';
 import { reserveMicros, limitFor, stageCap, SEARCH_MICROS, STAGE_LIMITS, TURN_BUDGET, AGENT, CAPS, expectedMicros, IMPORT_LIMITS } from './caps.mjs';
-import { stageUsed, jobsUsed, stageSpend, jobsSpend, callKindSpend, seeMarkdown, specMarkdown, specExport, readFeedback, dollars, dollarsUp, dollarsDown, DRAFT_LABEL, FEEDBACK_LABEL, mdReader } from './stages.mjs';
+import { stageUsed, jobsUsed, stageSpend, sendSplitSpend, jobsSpend, callKindSpend, seeMarkdown, specMarkdown, specExport, readFeedback, dollars, dollarsUp, dollarsDown, DRAFT_LABEL, FEEDBACK_LABEL, mdReader } from './stages.mjs';
 import { searchRecord, SEARCH_LABEL } from './search.mjs';
 import { MESSAGES } from './messages.mjs';
 import { adaptiveItems, checkAdaptiveAnswer, autofillQuest, seeAdaptiveSections, importView, prefillMap, projectedQuest, entDeep, mdDataReader, assessStateView, loadContextPacket } from './imports.mjs';
 import { coachState, parseCoachMessage, applyCorrection, sidebarView, readerTurns, OPENER } from './coach.mjs';
-import { appendEntry, ensureBackfill, listEntries, queuedCount, queuedComments, queueStates, deriveStage, specRevisionEntry, THREAD_STAGES } from './thread.mjs';
+import { appendEntry, ensureBackfill, listEntries, queuedCount, queuedComments, queueStates, specRevisionEntry, THREAD_STAGES, resolveActiveStage, stageStatesFor, stageLockedExtra, firstResponseSections } from './thread.mjs';
 import { renderBuildPlan } from './buildplan.mjs';
 import { DENIED_PERMISSIONS_POLICY } from './headers.mjs';
 
@@ -33,6 +33,17 @@ export function registerStageRoutes(d) {
   const { sql } = ctx;
   const nowIso = () => ctx.clock.now().toISOString();
 
+  // Stage locking (Dec 12): the persisted active stage governs; earlier stages are
+  // completed and locked, later stages are future and locked. Refusals are 409
+  // stage_locked with the active stage and every stage's state, in the fail shape.
+  async function requireStage(project, allowed) {
+    const activeStage = await resolveActiveStage(sql, project);
+    if (!allowed.includes(activeStage)) {
+      fail(409, 'stage_locked', 'That stage is locked. Finish the current stage first; earlier stages stay as they are.', stageLockedExtra(activeStage));
+    }
+    return activeStage;
+  }
+
   // ------------------------------------------------------------------ shared pieces
 
   // usedMicros is settled plus pending (what the cap checks); the split and the token totals
@@ -52,6 +63,11 @@ export function registerStageRoutes(d) {
     const see = await stageBlock(project.id, 'see');
     const spec = await stageBlock(project.id, 'spec');
     const sendSpend = await stageSpend(sql, project.id, 'send');
+    // The same Send money split by reader stage, so Spend discussion is never read as Build
+    // spend: spend + build = send, by construction (see sendSplitSpend).
+    const sendSplit = await sendSplitSpend(sql, project.id);
+    const splitBlock = (s) => ({ spentMicros: s.usedMicros, settledMicros: s.settledMicros, pendingMicros: s.pendingMicros,
+      tokens: s.tokens, tokensComplete: s.tokensComplete });
     const debriefSpend = await callKindSpend(sql, project.id, 'debrief');
     const blocks = [see, spec, sendSpend, debriefSpend];
     const known = blocks.filter((b) => b.tokens);
@@ -63,6 +79,8 @@ export function registerStageRoutes(d) {
       see, spec,
       send: { spentMicros: sendSpend.usedMicros, settledMicros: sendSpend.settledMicros, pendingMicros: sendSpend.pendingMicros,
         tokens: sendSpend.tokens, tokensComplete: sendSpend.tokensComplete, turns: await countJobs(project.id, `kind IN ${SEND_KINDS}`) },
+      spend: splitBlock(sendSplit.spend),
+      build: splitBlock(sendSplit.build),
       debrief: { payer: 'site', spentMicros: debriefSpend.usedMicros, settledMicros: debriefSpend.settledMicros,
         pendingMicros: debriefSpend.pendingMicros, tokens: debriefSpend.tokens, tokensComplete: debriefSpend.tokensComplete },
       settledMicros, pendingMicros, usedMicros: settledMicros + pendingMicros,
@@ -282,6 +300,7 @@ export function registerStageRoutes(d) {
     rate(request, 'quest-coach', 12);
     const body = await readJson(request, 8 * 1024);
     if (Object.keys(body).some((key) => key !== 'message')) fail(400, 'bad_request', 'Unexpected field.');
+    await requireStage(project, ['see']);
     const turn = await startQuestCoachTurn(project, visitor, request, body.message);
     return json(202, turn.existing ? { jobId: turn.jobId, existing: true } : { jobId: turn.jobId });
   });
@@ -291,6 +310,7 @@ export function registerStageRoutes(d) {
     const project = await ownProject(visitor, id);
     rate(request, 'quest-coach-finish', 6);
     await readJson(request, 1024);
+    await requireStage(project, ['see']);
     const state = coachState(project);
     if (state.done) fail(409, 'coach_done', 'The coach already handed this over to the plan step.');
     if (readerTurns(state) < 1) fail(409, 'coach_empty', 'Answer at least one question first, then turn it into your plan.');
@@ -310,6 +330,7 @@ export function registerStageRoutes(d) {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
     const body = await readJson(request, 8 * 1024);
+    await requireStage(project, ['see']);
     const bad = () => fail(400, 'bad_request', "That correction doesn't fit.");
     if (typeof body.id !== 'string' || !/^(c|i|k)\d+$/.test(body.id)) bad();
     if (!['confirm', 'reject'].includes(body.action)) bad();
@@ -324,9 +345,9 @@ export function registerStageRoutes(d) {
     }
     const next = applyCorrection(coachState(project), { id: body.id, action: body.action, text: body.text, importText });
     if (!next) fail(404, 'not_found', "That assumption isn't there anymore.");
-    const updated = await sql(`UPDATE projects SET quest_coach = $2::jsonb, updated_at = $3::timestamptz
+    const updated = await d.stageWrite(project, ['see'], (tx) => tx(`UPDATE projects SET quest_coach = $2::jsonb, updated_at = $3::timestamptz
       WHERE id = $1 AND quest_coach IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
-    [project.id, JSON.stringify(next), nowIso(), project.quest_coach ? JSON.stringify(project.quest_coach) : null]);
+    [project.id, JSON.stringify(next), nowIso(), project.quest_coach ? JSON.stringify(project.quest_coach) : null]));
     if (!updated.length) fail(409, 'busy_project', 'Try that again.');
     return json(200, await coachView(updated[0], visitor, request));
   });
@@ -335,6 +356,7 @@ export function registerStageRoutes(d) {
   on('PUT', /^\/api\/projects\/([^/]+)\/quest$/, async (request, [id]) => {
     const project = await ownProject(await adult(request), id);
     const body = await readJson(request, 8 * 1024);
+    await requireStage(project, ['see']);
     const note = body.note === undefined ? '' : body.note;
     const bad = () => fail(400, 'bad_request', "That answer doesn't fit this question.");
     if (typeof body.key !== 'string' || typeof body.value !== 'string' || typeof note !== 'string' || body.value.length > 2000 || note.length > 2000) bad();
@@ -346,9 +368,9 @@ export function registerStageRoutes(d) {
       const adaptive = { ...(project.adaptive || {}), answers: { ...(project.adaptive?.answers || {}), [body.key]: { value: body.value, note } } };
       // A settled conflict about a guide step answers that step, and the steps after it that were settled fill in.
       const quest = autofillQuest(project.quest, project.assessment, adaptive);
-      const updated = await sql(`UPDATE projects SET adaptive = $2::jsonb, quest = $5::jsonb, see = $6::jsonb, updated_at = $3::timestamptz
+      const updated = await d.stageWrite(project, ['see'], (tx) => tx(`UPDATE projects SET adaptive = $2::jsonb, quest = $5::jsonb, see = $6::jsonb, updated_at = $3::timestamptz
         WHERE id = $1 AND adaptive IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
-      [project.id, JSON.stringify(adaptive), nowIso(), project.adaptive ? JSON.stringify(project.adaptive) : null, JSON.stringify(quest), (() => { const see = seeFromQuest(quest, project.see); return see ? JSON.stringify(see) : null; })()]);
+      [project.id, JSON.stringify(adaptive), nowIso(), project.adaptive ? JSON.stringify(project.adaptive) : null, JSON.stringify(quest), (() => { const see = seeFromQuest(quest, project.see); return see ? JSON.stringify(see) : null; })()]));
       if (!updated.length) fail(409, 'busy_project', 'Try that again.');
       return json(200, await questView(updated[0]));
     }
@@ -361,17 +383,17 @@ export function registerStageRoutes(d) {
       const step = STEPS.find((x) => x.key === body.key);
       if (!body.value.trim() || (step.options && !step.options.some(([v]) => v === body.value))) bad();
       const adaptive = { ...(project.adaptive || {}), overrides: { ...(project.adaptive?.overrides || {}), [body.key]: { value: body.value, note: note || 'You changed this.' } } };
-      const updated = await sql(`UPDATE projects SET adaptive = $2::jsonb, updated_at = $3::timestamptz WHERE id = $1 AND adaptive IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
-        [project.id, JSON.stringify(adaptive), nowIso(), project.adaptive ? JSON.stringify(project.adaptive) : null]);
+      const updated = await d.stageWrite(project, ['see'], (tx) => tx(`UPDATE projects SET adaptive = $2::jsonb, updated_at = $3::timestamptz WHERE id = $1 AND adaptive IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
+        [project.id, JSON.stringify(adaptive), nowIso(), project.adaptive ? JSON.stringify(project.adaptive) : null]));
       if (!updated.length) fail(409, 'busy_project', 'Try that again.');
       return json(200, await questView(updated[0]));
     }
     // Then every next step the assessment settled fills in again, up to the next genuinely open one.
     if (project.assessment) quest = autofillQuest(quest, project.assessment, project.adaptive);
     const see = seeFromQuest(quest, project.see);
-    const updated = await sql(`UPDATE projects SET quest = $2::jsonb, see = $3::jsonb, updated_at = $4::timestamptz
+    const updated = await d.stageWrite(project, ['see'], (tx) => tx(`UPDATE projects SET quest = $2::jsonb, see = $3::jsonb, updated_at = $4::timestamptz
       WHERE id = $1 AND quest IS NOT DISTINCT FROM $5::jsonb RETURNING *`,
-    [project.id, JSON.stringify(quest), see ? JSON.stringify(see) : null, nowIso(), project.quest ? JSON.stringify(project.quest) : null]);
+    [project.id, JSON.stringify(quest), see ? JSON.stringify(see) : null, nowIso(), project.quest ? JSON.stringify(project.quest) : null]));
     if (!updated.length) fail(409, 'busy_project', 'Try that again.');
     return json(200, await questView(updated[0]));
   });
@@ -478,6 +500,7 @@ export function registerStageRoutes(d) {
     if (query.length < 3 || query.length > 200) fail(400, 'bad_request', 'Search for 3 to 200 characters.');
     privacyCheck(query);
     const stage = body.stage;
+    await requireStage(project, [stage]);
     const running = await refuseBusy(project.id, 'search');
     if (running) fail(409, 'busy_project', 'A search is already running. Wait for it to finish.', { jobId: running.id });
     // No provider: the record says "not connected", and nothing is reserved, sent or counted.
@@ -538,6 +561,7 @@ export function registerStageRoutes(d) {
     const project = await ownProject(await adult(request), id);
     rate(request, 'feedback', 10);
     const body = await readJson(request, 40 * 1024);
+    await requireStage(project, ['spec']);
     const read = readFeedback(body);
     if (!read.ok) fail(400, 'bad_request', read.field === 'source' ? 'Say where it came from, in 40 characters or fewer.' : 'Paste between 1 and 8000 characters.');
     privacyCheck({ source: read.source, text: read.text });
@@ -545,8 +569,8 @@ export function registerStageRoutes(d) {
     if (rounds >= STAGE_LIMITS.feedbackRounds) fail(409, 'feedback_cap', "That's three rounds of outside feedback. Revise with what you have, or approve the plan.");
     const feedbackId = ctx.uuid();
     try {
-      await sql('INSERT INTO spec_feedback (id, project_id, round, source, text, created_at) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)',
-        [feedbackId, project.id, rounds + 1, read.source, read.text, nowIso()]);
+      await d.stageWrite(project, ['spec'], (tx) => tx('INSERT INTO spec_feedback (id, project_id, round, source, text, created_at) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)',
+        [feedbackId, project.id, rounds + 1, read.source, read.text, nowIso()]));
     } catch (error) {
       if (error?.code === '23505') fail(409, 'busy_project', 'Try that again.');
       throw error;
@@ -567,6 +591,7 @@ export function registerStageRoutes(d) {
     const project = await ownProject(visitor, id);
     rate(request, 'revise', 6);
     const body = await readJson(request, 4096);
+    await requireStage(project, ['spec']);
     const ids = body.feedbackIds;
     if (!Array.isArray(ids) || ids.length < 1 || ids.length > 3 || ids.some((x) => typeof x !== 'string')) fail(400, 'bad_request', 'Pick one to three rounds of feedback.');
     if (new Set(ids).size !== ids.length) fail(400, 'bad_request', 'Pick each round once.');
@@ -608,16 +633,16 @@ export function registerStageRoutes(d) {
     const state = coachState(project);
     const packet = await loadContextPacket(sql, project, Math.max(0, limitFor('quest_coach', 'fast').maxInputBytes - Buffer.byteLength(JSON.stringify(state.messages)) - 4096));
     const active = await activeJob(project.id);
-    const lastSend = (await sql(`SELECT kind FROM jobs WHERE project_id = $1 AND kind IN ('build', 'fix', 'agent_build') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
     const afterSeq = Number(url.searchParams.get('after')) || 0;
     const limit = Number(url.searchParams.get('limit')) || 100;
     const applyingIds = Array.isArray(active?.input_json?.queuedComments)
       ? active.input_json.queuedComments.map((c) => c.id) : [];
     const { entries, hasMore } = await listEntries(sql, project.id, { afterSeq, limit, applyingIds });
     const queued = await queuedComments(sql, project.id, { applyingIds });
+    const activeStage = await resolveActiveStage(sql, project);
     return json(200, {
       entries, hasMore,
-      stage: deriveStage(project, { activeKind: active?.kind, lastSendKind: lastSend?.kind }),
+      stage: activeStage, activeStage, stageStates: stageStatesFor(activeStage),
       specRev: Number(project.spec_rev || 0),
       tally: {
         usedBytes, maxBytes: IMPORT_LIMITS.maxTotalBytes,
@@ -680,10 +705,13 @@ export function registerStageRoutes(d) {
     }
     const dedupeKey = body.clientId ? `comment:${body.clientId}` : undefined;
     const active = await activeJob(project.id);
-    const lastSend = (await sql(`SELECT kind FROM jobs WHERE project_id = $1 AND kind IN ('build', 'fix', 'agent_build') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
-    const stage = THREAD_STAGES.includes(body.stage)
-      ? body.stage
-      : deriveStage(project, { activeKind: active?.kind, lastSendKind: lastSend?.kind });
+    // Stage locking: a comment lands only in the active stage. A named stage that is
+    // completed or future is refused, never silently rerouted; an absent stage is the
+    // active one.
+    const stage = await resolveActiveStage(sql, project);
+    if (body.stage !== undefined && body.stage !== stage) {
+      fail(409, 'stage_locked', 'That stage is locked. Comment in the current stage; earlier stages stay as they are.', stageLockedExtra(stage));
+    }
     privacyCheck(message);
     await ensureBackfill(sql, project);
 
@@ -699,11 +727,11 @@ export function registerStageRoutes(d) {
     // comment still queues and the note says plainly that no reply is coming yet.
     if (stage === 'spend' || stage === 'build') {
       const fixRequest = stage === 'build' && Boolean(project.current_version);
-      const { entry, existing } = await appendEntry(sql, {
+      const { entry, existing } = await d.stageWrite(project, [stage], (tx) => appendEntry(tx, {
         projectId: project.id, stage, kind: 'comment', author: 'you', body: message, at: nowIso(), dedupeKey,
         specRev: Number(project.spec_rev || 0),
         meta: { queued: true, ...(active ? { queuedForJobId: active.id } : {}), ...(fixRequest ? { fixRequest: true } : {}) },
-      });
+      }));
       if (existing) {
         const state = (await queueStates(sql, project.id)).get(String(entry.id));
         const discussed = state?.status === 'discussed';
@@ -752,14 +780,84 @@ export function registerStageRoutes(d) {
           ? 'Saved. The running build keeps going exactly as approved; the reply below is discussion only and changes nothing about it. A question is just answered; a change stays queued for the next build.'
           : 'Saved. The reply is discussion only: nothing builds or spends on a build until you authorize it. A question is just answered and is not queued; a change stays queued for the next build.' });
     }
-    if (stage === 'see' && !coachState(project).done) {
+    if (stage === 'see') {
       const turn = await startQuestCoachTurn(project, visitor, request, message);
       return json(202, { jobId: turn.jobId, ...(turn.existing ? { existing: true } : {}), action: 'coach', stage: 'see' });
     }
-    // Spec comments (and See comments after the coach handed over) go to the Spec coach, whose
-    // reply can revise the plan as a new revision entry. Same handler as POST /spec-turn.
+    // Spec comments go to the Spec coach, whose reply can revise the plan as a new
+    // revision entry. Same handler as POST /spec-turn.
     const turn = await d.startSpecTurn(project, visitor, request, message);
     return json(202, { jobId: turn.jobId, ...(turn.existing ? { existing: true } : {}), action: 'spec-coach', stage: 'spec' });
+  });
+
+  // Advance one stage: see -> spec -> spend. Sequential only; spend -> build happens by
+  // authorizing a build, never here, and nothing moves backwards. Entering Spec seeds
+  // the spec and posts the AI first response (established / assumptions / open
+  // questions, built deterministically from the sidebar, assessment and spec);
+  // entering Spend posts its first response with the engine-choice question. Both
+  // entries dedupe, so a retried advance lands them once.
+  on('POST', /^\/api\/projects\/([^/]+)\/thread\/advance$/, async (request, [id]) => {
+    const visitor = await adult(request);
+    let project = await ownProject(visitor, id);
+    rate(request, 'thread-advance', 12);
+    const body = await readJson(request, 4096);
+    const to = body.to;
+    if (!THREAD_STAGES.includes(to)) fail(400, 'bad_request', 'Advance to spec or spend.');
+    const before = await resolveActiveStage(sql, project);
+    if (to === 'spec' && before === 'see') project = await ensureSpecSeed(project);
+    const result = await sql.transaction(async (tx) => {
+      const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [project.id]))[0] || project;
+      const activeStage = await resolveActiveStage(tx, fresh);
+      const locked = (message) => fail(409, 'stage_locked', message, stageLockedExtra(activeStage));
+      if (THREAD_STAGES.indexOf(to) !== THREAD_STAGES.indexOf(activeStage) + 1 || to === 'build') {
+        locked('Stages advance one at a time, in order. Build starts when you authorize it in Spend.');
+      }
+      // Coach admission takes this same lock before INSERT. A delayed answer
+      // must finish before its stage can become immutable.
+      const pending = await tx(`SELECT 1 FROM jobs WHERE project_id = $1
+        AND status IN ('queued', 'running') AND kind IN
+        ('spec_turn', 'spec_revise', 'quest_coach', 'quest_extract', 'see_assist', 'search') LIMIT 1`, [project.id]);
+      if (pending.length) fail(409, 'busy_project', 'Wait for the current reply to finish, then continue.');
+      if (to === 'spec') {
+        const state = coachState(fresh);
+        const entries = await tx(`SELECT 1 FROM thread_entries WHERE project_id = $1
+          AND COALESCE(meta->>'hidden', '') <> 'true' LIMIT 1`, [project.id]);
+        const imports = await tx('SELECT 1 FROM imports WHERE project_id = $1 LIMIT 1', [project.id]);
+        const hasContext = entries.length > 0 || imports.length > 0 || Boolean(fresh.spec)
+          || (Array.isArray(fresh.see?.answers) && fresh.see.answers.some((a) => String(a).trim()))
+          || state.messages.length > 0 || state.confirmed.length > 0 || state.done;
+        if (!hasContext) locked('Say a little about the gift first, or bring something in, then move to the plan.');
+      }
+      if (to === 'spend' && !(fresh.spec && specComplete(fresh.spec))) {
+        locked('The plan is missing something. Fill in every part first, then move to Spend.');
+      }
+      await tx('UPDATE projects SET active_stage = $2, updated_at = $3::timestamptz WHERE id = $1',
+        [project.id, to, nowIso()]);
+      await ensureBackfill(tx, fresh);
+      const sections = firstResponseSections(fresh);
+      let entry = null;
+      if (to === 'spec') {
+        const title = fresh.spec?.title ? `: ${fresh.spec.title}` : '';
+        entry = (await appendEntry(tx, {
+          projectId: project.id, stage: 'spec', kind: 'post', author: 'ai', at: nowIso(),
+          body: `Here's the plan as I understand it so far${title}. Tell me what I got wrong, and we'll shape it together before any money is spent.`,
+          specRev: Number(fresh.spec_rev || 0), dedupeKey: 'stage:spec:first-response',
+          meta: { sections, firstResponse: true, stageEntry: true },
+        })).entry;
+      } else if (to === 'spend') {
+        const spendSections = { ...sections,
+          openQuestions: ['Fast or Best: which engine should build it?',
+            ...sections.openQuestions.filter((q) => !/Fast or Best/.test(q))].slice(0, 8) };
+        entry = (await appendEntry(tx, {
+          projectId: project.id, stage: 'spend', kind: 'post', author: 'ai', at: nowIso(),
+          body: 'The plan is ready to price. Fast is one quick try; Best is the agent engine with more room to work. Nothing spends until you authorize a build. Which engine do you want?',
+          specRev: Number(fresh.spec_rev || 0), dedupeKey: 'stage:spend:first-response',
+          meta: { sections: spendSections, firstResponse: true, stageEntry: true },
+        })).entry;
+      }
+      return { activeStage: to, stageStates: stageStatesFor(to), entry };
+    });
+    return json(200, result);
   });
 
   // ------------------------------------------------------------------ Send page and the budget view (sections 6, 7)
@@ -845,7 +943,7 @@ export function registerStageRoutes(d) {
 
   // The Send turn checks (section 6), used by approve and again by build and fix, all before any job or provider call.
   return {
-    questView, seeFile, importsOf, searches, turnsOf, stageBlock, refuseOverStage, refuseBusy, countJobs, prepOf, autoAssess, startQuestCoachTurn, estimateView,
+    questView, seeFile, importsOf, searches, turnsOf, stageBlock, refuseOverStage, refuseBusy, countJobs, prepOf, autoAssess, startQuestCoachTurn, estimateView, requireStage, budgetView, ensureSpecSeed,
     async checkTurn(project, visitor, { tier, operation, budgetMicros }) {
       if (budgetMicros !== null && budgetMicros !== undefined) {
         const name = tier === 'best' ? 'Best' : 'Fast';
