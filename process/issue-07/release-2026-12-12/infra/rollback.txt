@@ -1,0 +1,3 @@
+PASS rollback absent exit 3 []
+PASS rollback fail_move exit 3 ['stop', 'start']
+PASS rollback success exit 0 ['stop', 'start', '--no-pager']

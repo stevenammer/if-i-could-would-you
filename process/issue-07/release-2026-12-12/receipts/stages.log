@@ -1,0 +1,54 @@
+ok  desktop: four-stage stepper shown
+ok  desktop: See it! is the current stage
+ok  desktop: See opens as an invitation post
+ok  desktop: composer is Post plus the next stage (Spec it!)
+ok  desktop: old question and spec forms are not primary
+ok  desktop: See details start collapsed
+ok  desktop: empty thread says how to start
+ok  desktop: See shows AI help used, starting at $0.00
+ok  desktop: coach opener in the See coach log
+ok  desktop: reader post in the thread
+ok  desktop: coach reply carries its own settled cost in the thread
+ok  desktop: coach log shows the per-reply cost
+ok  desktop: composer send becomes Reply after the first post
+ok  desktop: coach can be finished after one answer
+ok  desktop: See budget moved after the coach turn
+ok  desktop: attached file in the import list
+ok  desktop: attachment chip in the thread
+ok  desktop: auto-assessment of the attachment lands in the thread
+ok  desktop: import tally shown
+ok  desktop: search text stays text in the UI
+ok  desktop: hostile snippet shown literally
+ok  desktop: search count and flat charge shown
+ok  desktop: coach finish hands the answers to the plan step
+ok  desktop: see.md downloaded with its sections in order
+ok  desktop: see.md names what was brought in
+ok  desktop: Spec starts seeded from the coach conversation
+ok  desktop: Spec opens with the plan post already written
+ok  desktop: Spec post shows assumptions or unresolved questions
+ok  desktop: spec form is demoted, not primary
+ok  desktop: composer is Reply plus Spend it!
+ok  desktop: spec.md downloaded
+ok  desktop: copy-out prompt shown
+ok  desktop: feedback shown with its label
+ok  desktop: revise proposal is labeled
+ok  desktop: revise is a proposal: the plan is unchanged
+ok  desktop: saved the proposal with Use this plan
+ok  desktop: Spec shows AI help used
+ok  desktop: Spec coach reply in the thread
+ok  desktop: Spend post shows Fast and Best
+ok  desktop: Spend estimate labeled with its basis: Estimate, not a charge: a typical Fast try uses about $0.10 (based on your plan plus the context packet from what you brought in (3 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  desktop: nothing spends before authorization
+ok  desktop: Spend composer is Reply only; Send it in the post authorizes
+ok  desktop: discussion cost explicit before sending: One AI reply: usually about $0.0297 of your budget (estimate from the size of your plan and what you brought in, not a charge); one try never costs more than $0.0737. The exact cost shows on the reply.
+ok  desktop: Spend question gets a discussion reply, no build spend
+file://builder/e2e/stages.mjs:35
+const check = (cond, message) => { if (!cond) throw new Error(`${label}: ${message}`); console.log(`ok  ${label}: ${message}`); };
+                                                    ^
+
+Error: desktop: Spend discussion reply is grounded in the estimate
+    at check (file://builder/e2e/stages.mjs:35:53)
+    at run (file://builder/e2e/stages.mjs:191:5)
+    at async file://builder/e2e/stages.mjs:293:5
+
+Node.js v22.23.5

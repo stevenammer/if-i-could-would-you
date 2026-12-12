@@ -1,0 +1,7 @@
+PASS role transaction before 0009 fails on missing table and rolls back
+PASS apply after simulated interrupted transaction 20261211000009_thread.sql
+PASS apply after simulated interrupted transaction 20261211000010_context_spec.sql
+PASS apply after simulated interrupted transaction 20261211000011_attribution.sql
+PASS apply after simulated interrupted transaction 20261211000012_discuss.sql
+PASS role SQL applied twice including test LOGIN, 9 grant assertions
+PASS reapplying 0009 rejected as expected

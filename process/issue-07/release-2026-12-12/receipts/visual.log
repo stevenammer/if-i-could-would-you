@@ -1,0 +1,111 @@
+shot start-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27}]
+ok  visual: start at 390px has no horizontal overflow (0)
+shot start-consent-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"input","id":"","text":"yes","w":21,"h":21},{"tag":"input","id":"","text":"no","w":21,"h":21},{"tag":"input","id":"agree","text":"on","w":21,"h":21},{"tag":"a","id":"","text":"terms","w":46,"h":27},{"tag":"a","id":"","text":"Privacy","w":51,"h":20},{"tag":"a","id":"","text":"Terms","w":44,"h":20},{"tag":"a","id":"","text":"Report a problem","w":125,"h":20}]
+ok  visual: start-consent at 390px has no horizontal overflow (0)
+ok  visual: 390px See opens as an invitation post
+shot see-empty-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"What would you like to make?","w":1,"h":1},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: see-empty at 390px has no horizontal overflow (0)
+ok  visual: 390px composer fits the first screen (bottom 837)
+ok  visual: See empty: no collapsed form was opened ([])
+ok  visual: 390px See shows stage and total spending
+shot see-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Your reply","w":1,"h":1},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: see at 390px has no horizontal overflow (0)
+ok  visual: See: no collapsed form was opened ([])
+shot spec-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Comment on the plan","w":1,"h":1},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: spec at 390px has no horizontal overflow (0)
+ok  visual: 390px plan completed through comments alone
+shot spec-revised-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Comment on the plan","w":1,"h":1},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":319,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: spec-revised at 390px has no horizontal overflow (0)
+ok  visual: Spec: no collapsed form was opened ([])
+ok  visual: 390px Spend estimate changes between Fast and Best
+ok  visual: 390px nothing spent before Send it
+shot spend-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"input","id":"","text":"fast","w":21,"h":21},{"tag":"input","id":"","text":"best","w":21,"h":21},{"tag":"label","id":"","text":"The most this try can use, in dollars","w":324,"h":27},{"tag":"label","id":"thread-label","text":"Ask before you spend","w":1,"h":1},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: spend at 390px has no horizontal overflow (0)
+ok  visual: 390px Build opens with the plan post
+shot build-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"input","id":"","text":"fast","w":21,"h":21},{"tag":"input","id":"","text":"best","w":21,"h":21},{"tag":"label","id":"","text":"Did this work?","w":147,"h":27},{"tag":"input","id":"","text":"yes","w":21,"h":21},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: build at 390px has no horizontal overflow (0)
+shot build-fix-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"input","id":"","text":"fast","w":21,"h":21},{"tag":"input","id":"","text":"best","w":21,"h":21},{"tag":"label","id":"","text":"Did this work?","w":147,"h":27},{"tag":"input","id":"","text":"yes","w":21,"h":21},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":358,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: build-fix at 390px has no horizontal overflow (0)
+ok  visual: Build: no collapsed form was opened ([])
+shot share-before-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: share-before at 390px has no horizontal overflow (0)
+ok  visual: 390px share url on the gift origin
+shot share-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: share at 390px has no horizontal overflow (0)
+ok  visual: Share: no collapsed form was opened ([])
+shot share-logged-out-390.png
+ok  visual: 390px debrief has a summary
+shot debrief-390.png (element)
+ok  visual: 390px thread holds the fix comment before leaving
+shot my-builds-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: my-builds at 390px has no horizontal overflow (0)
+ok  visual: 390px resume brings the thread back intact
+shot resume-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: resume at 390px has no horizontal overflow (0)
+shot learn-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: learn at 390px has no horizontal overflow (0)
+shot learn-issue-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27},{"tag":"a","id":"","text":"READ IT ON LINKEDIN (OPENS IN A NEW TAB)","w":343,"h":40},{"tag":"a","id":"","text":"Understanding Loops","w":170,"h":23},{"tag":"a","id":"","text":"How AI Agents Work","w":161,"h":23},{"tag":"a","id":"","text":"What Is Bootstrapping?","w":184,"h":23},{"tag":"a","id":"","text":"Automation Pitfalls","w":150,"h":23},{"tag":"a","id":"","text":"interested","w":81,"h":23},{"tag":"a","id":"","text":"\"Super Freak\"","w":109,"h":23},{"tag":"a","id":"","text":"\"Can't Touch This\"","w":143,"h":23}]
+ok  visual: learn-issue at 390px has no horizontal overflow (0)
+shot study-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: study at 390px has no horizontal overflow (0)
+shot flashcards-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: flashcards at 390px has no horizontal overflow (0)
+shot quiz-390.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: quiz at 390px has no horizontal overflow (0)
+ok  visual: 390px no page errors
+shot start-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"a","id":"","text":"Build it yourself (the guide, no AI need","w":367,"h":26}]
+ok  visual: start at 1280px has no horizontal overflow (0)
+shot start-consent-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"a","id":"","text":"Build it yourself (the guide, no AI need","w":367,"h":26},{"tag":"input","id":"","text":"yes","w":21,"h":21},{"tag":"input","id":"","text":"no","w":21,"h":21},{"tag":"input","id":"agree","text":"on","w":21,"h":21},{"tag":"a","id":"","text":"privacy notice","w":109,"h":27},{"tag":"a","id":"","text":"terms","w":46,"h":27},{"tag":"a","id":"","text":"Privacy","w":51,"h":20},{"tag":"a","id":"","text":"Terms","w":44,"h":20},{"tag":"a","id":"","text":"Report a problem","w":125,"h":20}]
+ok  visual: start-consent at 1280px has no horizontal overflow (0)
+ok  visual: 1280px See opens as an invitation post
+shot see-empty-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"What would you like to make?","w":1,"h":1},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":752,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":504,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: see-empty at 1280px has no horizontal overflow (0)
+ok  visual: 1280px composer fits the first screen (bottom 891)
+ok  visual: See empty: no collapsed form was opened ([])
+ok  visual: 1280px See shows stage and total spending
+shot see-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Your reply","w":1,"h":1},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":752,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":504,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: see at 1280px has no horizontal overflow (0)
+ok  visual: See: no collapsed form was opened ([])
+shot spec-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Comment on the plan","w":1,"h":1},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":752,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: spec at 1280px has no horizontal overflow (0)
+ok  visual: 1280px plan completed through comments alone
+shot spec-revised-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Comment on the plan","w":1,"h":1},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":785,"h":27},{"tag":"label","id":"","text":"","w":752,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: spec-revised at 1280px has no horizontal overflow (0)
+ok  visual: Spec: no collapsed form was opened ([])
+ok  visual: 1280px Spend estimate changes between Fast and Best
+ok  visual: 1280px nothing spent before Send it
+shot spend-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"input","id":"","text":"fast","w":21,"h":21},{"tag":"input","id":"","text":"best","w":21,"h":21},{"tag":"label","id":"","text":"The most this try can use, in dollars","w":761,"h":27},{"tag":"label","id":"thread-label","text":"Ask before you spend","w":1,"h":1},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: spend at 1280px has no horizontal overflow (0)
+ok  visual: 1280px Build opens with the plan post
+shot build-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"input","id":"","text":"fast","w":21,"h":21},{"tag":"input","id":"","text":"best","w":21,"h":21},{"tag":"label","id":"","text":"Did this work?","w":147,"h":27},{"tag":"input","id":"","text":"yes","w":21,"h":21},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: build at 1280px has no horizontal overflow (0)
+shot build-fix-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"input","id":"","text":"fast","w":21,"h":21},{"tag":"input","id":"","text":"best","w":21,"h":21},{"tag":"label","id":"","text":"Did this work?","w":147,"h":27},{"tag":"input","id":"","text":"yes","w":21,"h":21},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":824,"h":27},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: build-fix at 1280px has no horizontal overflow (0)
+ok  visual: Build: no collapsed form was opened ([])
+shot share-before-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: share-before at 1280px has no horizontal overflow (0)
+ok  visual: 1280px share url on the gift origin
+shot share-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: share at 1280px has no horizontal overflow (0)
+ok  visual: Share: no collapsed form was opened ([])
+shot share-logged-out-1280.png
+ok  visual: 1280px debrief has a summary
+shot debrief-1280.png (element)
+ok  visual: 1280px thread holds the fix comment before leaving
+shot my-builds-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: my-builds at 1280px has no horizontal overflow (0)
+ok  visual: 1280px resume brings the thread back intact
+shot resume-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the workshop","w":166,"h":27},{"tag":"label","id":"thread-label","text":"Discuss the build","w":1,"h":1},{"tag":"label","id":"","text":"","w":20,"h":44},{"tag":"input","id":"export-imports","text":"on","w":21,"h":21}]
+ok  visual: resume at 1280px has no horizontal overflow (0)
+shot learn-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: learn at 1280px has no horizontal overflow (0)
+shot learn-issue-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27},{"tag":"a","id":"","text":"READ IT ON LINKEDIN (OPENS IN A NEW TAB)","w":225,"h":20},{"tag":"a","id":"","text":"The Loop (interactive explainer) (opens ","w":279,"h":24},{"tag":"a","id":"","text":"Understanding Loops","w":170,"h":23},{"tag":"a","id":"","text":"How AI Agents Work","w":161,"h":23},{"tag":"a","id":"","text":"What Is Bootstrapping?","w":184,"h":23},{"tag":"a","id":"","text":"Automation Pitfalls","w":150,"h":23},{"tag":"a","id":"","text":"interested","w":81,"h":23},{"tag":"a","id":"","text":"creator of Claude Code himself","w":245,"h":23},{"tag":"a","id":"","text":"The Loop (interactive explainer)","w":250,"h":23},{"tag":"a","id":"","text":"Douglas Engelbart, Bootstrap Planning Do","w":517,"h":23},{"tag":"a","id":"","text":"Flennerhag et al., Bootstrapped Meta-Lea","w":372,"h":23},{"tag":"a","id":"","text":"\"Super Freak\"","w":109,"h":23},{"tag":"a","id":"","text":"\"Can't Touch This\"","w":143,"h":23},{"tag":"a","id":"","text":"unplugging the thing to get it to stop.","w":300,"h":23}]
+ok  visual: learn-issue at 1280px has no horizontal overflow (0)
+shot study-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: study at 1280px has no horizontal overflow (0)
+shot flashcards-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: flashcards at 1280px has no horizontal overflow (0)
+shot quiz-1280.png small-targets=[{"tag":"a","id":"","text":"Skip to the page","w":128,"h":27}]
+ok  visual: quiz at 1280px has no horizontal overflow (0)
+ok  visual: 1280px no page errors
+visual journey ok; screenshots in release/receipts/visual

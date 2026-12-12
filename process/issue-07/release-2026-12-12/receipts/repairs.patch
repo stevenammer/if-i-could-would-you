@@ -1,0 +1,407 @@
+diff --git a/explainers/issue-7-builder/e2e/smoke.mjs b/explainers/issue-7-builder/e2e/smoke.mjs
+index 8a9e151..bd4a832 100644
+--- a/explainers/issue-7-builder/e2e/smoke.mjs
++++ b/explainers/issue-7-builder/e2e/smoke.mjs
+@@ -168,6 +168,16 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
+   check(await page.locator('ul.stopping li').count() === 5, 'stopping-rule questions kept');
+   // Skins keep the spec and the preview: same title on screen, same /raw/ path, same sandboxed frame.
+   const previewSrc = await page.getAttribute('iframe[data-gift]', 'src');
++  if (best && browserType.name() === 'chromium') {
++    // A late five-second progress poll used to reload the same version and erase the first tap.
++    const preview = page.frameLocator('#preview-frame');
++    await preview.locator('#box').click();
++    await preview.locator('#msg').waitFor({ state: 'visible' });
++    await page.waitForTimeout(6700);
++    check(await preview.locator('#msg').isVisible(), 'first tap survives the final progress refresh');
++    await preview.locator('#seal').click();
++    await preview.locator('#msg').waitFor({ state: 'hidden' });
++  }
+   await bothSkins(page, 'try', async (skin) => {
+     check(await page.locator('iframe[data-gift]').count() === 1, `one gift frame in ${skin}`);
+     check(await page.getAttribute('iframe[data-gift]', 'src') === previewSrc, `same preview in ${skin}`);
+@@ -206,9 +216,12 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
+     await page.waitForFunction(() => !document.querySelector('#fix-approve').hidden, null, { timeout: 15_000 });
+     await page.click('#fix-approve');
+     await page.waitForSelector('#versions li:nth-child(2)', { state: 'attached', timeout: 30_000 });
++    const originalVersion = new URL(src).pathname;
++    await page.waitForFunction((old) => new URL(document.querySelector('#preview-frame').src).pathname !== old, originalVersion);
+     await page.click('#try-more summary');
+     await page.getByRole('button', { name: 'Go back to version 1' }).click();
+     await page.waitForFunction(() => document.querySelector('#versions').textContent.includes('Version 1, the one you see now'));
++    check(new URL(await page.getAttribute('#preview-frame', 'src')).pathname === originalVersion, 'revert restores the original preview');
+   }
+ 
+   await page.getByRole('button', { name: "It works. Let's give it." }).click();
+diff --git a/explainers/issue-7-builder/e2e/stages.mjs b/explainers/issue-7-builder/e2e/stages.mjs
+index a059645..6c8b1a5 100644
+--- a/explainers/issue-7-builder/e2e/stages.mjs
++++ b/explainers/issue-7-builder/e2e/stages.mjs
+@@ -42,6 +42,8 @@ async function run(viewport) {
+   try {
+     const context = await browser.newContext({ acceptDownloads: true, viewport: viewport.size });
+     const page = await context.newPage();
++    const approvals = [];
++    page.on('request', r => { if (r.url().endsWith('/approve')) approvals.push(r.postDataJSON()); });
+     const errors = [];
+     page.on('pageerror', (e) => errors.push(e.message));
+     const noOverflow = async (where) => {
+@@ -225,6 +227,8 @@ async function run(viewport) {
+     check(!(await page.isVisible('#fix-tapped')), 'detailed fix form stays demoted');
+     await page.click('#fix-approve');
+     await page.waitForSelector('#versions li:nth-child(2)', { state: 'attached', timeout: 60_000 });
++    check(approvals.some(a => a.operation === 'build') && approvals.every(a => a.expectedSpecHash && Number.isInteger(a.expectedSpecRev)), 'approval carries reviewed plan and revision');
++    check(approvals.some(a => a.operation === 'fix' && a.expectedSourceVersion === 1 && a.budgetMicros === 294912), 'fix binds source version and spending limit');
+     check((await page.textContent('#versions')).includes('Version 2'), 'the fix landed as version 2');
+     await page.waitForFunction(() => document.querySelector('#build-tries').textContent.includes('fix (from your comment)'), null, { timeout: 15_000 });
+     check(new RegExp(`Fast fix \\(from your comment\\): this try cost you ${MONEY}`).test(await page.textContent('#build-tries')), `per-try costs include the comment fix: ${await page.textContent('#build-tries')}`);
+diff --git a/explainers/issue-7-builder/lib/app.mjs b/explainers/issue-7-builder/lib/app.mjs
+index a3ddbe0..d6df38d 100644
+--- a/explainers/issue-7-builder/lib/app.mjs
++++ b/explainers/issue-7-builder/lib/app.mjs
+@@ -208,7 +208,7 @@ export function createBuilderApp(ctx) {
+       id: project.id, skin: project.skin, see: project.see, spec: project.spec,
+       specComplete: project.spec ? specComplete(project.spec) : false,
+       specProblems: project.spec ? specProblems(project.spec) : ['spec'],
+-      specHash: project.spec ? specHash(project.spec) : null,
++      specHash: project.spec ? specHash(project.spec) : null, specRev: Number(project.spec_rev),
+       coach: project.coach, coachTurns: project.coach_turns, turnsLeft: Math.max(0, 6 - project.coach_turns),
+       currentVersion: project.current_version, versions: versions.map((v) => ({ n: v.n, moderation: v.moderation, summary: v.summary, takenDown: v.taken_down, createdAt: v.created_at })),
+       moderation: version ? version.moderation : null,
+@@ -226,18 +226,18 @@ export function createBuilderApp(ctx) {
+     };
+   }
+ 
+-  async function createJob(project, visitor, request, { kind, key, tier = 'fast', targetVersion = null, approvalId = null, input, stage = null, budgetMicros = null }) {
++  async function createJob(project, visitor, request, { kind, key, tier = 'fast', targetVersion = null, approvalId = null, input, stage = null, budgetMicros = null }, query = sql) {
+     const id = ctx.uuid();
+     const ip = clientIp(request, request.__ip);
+     const day = easternDay(clock.now());
+     try {
+-      await sql(`INSERT INTO jobs (id, project_id, visitor_id, kind, idempotency_key, tier, target_version, approval_id, spec_rev, input_json, net_hash, net48_hash, created_at, stage, budget_micros)
++      await query(`INSERT INTO jobs (id, project_id, visitor_id, kind, idempotency_key, tier, target_version, approval_id, spec_rev, input_json, net_hash, net48_hash, created_at, stage, budget_micros)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13::timestamptz, $14, $15)`,
+       [id, project.id, visitor.id, kind, key, tier, targetVersion, approvalId, project.spec_rev, JSON.stringify(input), ctx.netHash(ip, day), ctx.net48Hash(ip), nowIso(),
+         stageOfKind(kind, stage), budgetMicros]);
+     } catch (error) {
+       if (error?.code !== '23505') throw error;
+-      const rows = await sql(`SELECT id FROM jobs WHERE idempotency_key = $1 AND status IN ('queued', 'running', 'done', 'check_pending')`, [key]);
++      const rows = await query(`SELECT id FROM jobs WHERE idempotency_key = $1 AND status IN ('queued', 'running', 'done', 'check_pending')`, [key]);
+       if (rows.length) return { id: rows[0].id, existing: true };
+       throw error;
+     }
+@@ -531,6 +531,9 @@ export function createBuilderApp(ctx) {
+       if (rev !== Number(project.spec_rev)) fail(409, 'spec_changed', 'The plan changed since you reviewed it. Look at the current plan and approve it again.', { specHash: hash, specRev: Number(project.spec_rev) });
+     }
+     if (!project.spec || !specComplete(project.spec)) fail(400, 'spec_incomplete', 'The plan is missing something. Fill in every part first.', { problems: specProblems(project.spec) });
++    if (operation === 'fix' && body.expectedSourceVersion !== undefined && body.expectedSourceVersion !== project.current_version) {
++      fail(409, 'version_changed', 'The version changed. Reload and check the latest version before approving a fix.');
++    }
+     if (operation === 'fix' && !project.current_version) fail(409, 'no_version', 'Build it once before you fix it.');
+     // CONTRACT v4 section 6: the reader's own budget for this turn, checked here and again at build or fix.
+     let budgetMicros = null;
+@@ -699,6 +702,9 @@ export function createBuilderApp(ctx) {
+     const replayJobId = await replayApprovalJob(approval);
+     if (replayJobId) return json(202, { jobId: replayJobId, existing: true });
+     if (!project.current_version) fail(409, 'no_version', 'Build it once before you fix it.');
++    if (approval.source_version !== project.current_version) {
++      fail(409, 'version_changed', 'The version changed after approval. Review it and approve a new fix.');
++    }
+     const report = {};
+     for (const k of ['tapped', 'expected', 'got']) {
+       if (typeof body[k] !== 'string' || !body[k].trim() || body[k].length > 1000) fail(400, 'bad_request', 'Tell the AI what you did, what you expected, and what actually happened.');
+diff --git a/explainers/issue-7-builder/lib/engine/gateway.mjs b/explainers/issue-7-builder/lib/engine/gateway.mjs
+index ff794d9..1f767c7 100644
+--- a/explainers/issue-7-builder/lib/engine/gateway.mjs
++++ b/explainers/issue-7-builder/lib/engine/gateway.mjs
+@@ -310,8 +310,11 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
+     const held = await withRunLock(run.run_id, async () => {
+       const used = await runLedgerMicros(sql, run.run_id);
+       if (used + reserve > Number(run.max_micros)) return { refused: 'run' };
+-      const bumped = await sql(`UPDATE engine_runs SET calls = calls + 1 WHERE run_id = $1 AND state IN ('queued', 'running') RETURNING calls`, [run.run_id]);
+-      if (!bumped.length) return { refused: 'ended' };
++      const bumped = await sql(`UPDATE engine_runs SET calls = calls + 1 WHERE run_id = $1 AND state IN ('queued', 'running') AND calls < $2 RETURNING calls`, [run.run_id, maxCalls]);
++      if (!bumped.length) {
++        const [current] = await sql('SELECT state, calls FROM engine_runs WHERE run_id = $1', [run.run_id]);
++        return { refused: LIVE.includes(current?.state) && Number(current.calls) >= maxCalls ? 'steps' : 'ended' };
++      }
+       const n = Number(bumped[0].calls);
+       const key = `job:${run.run_id}:gw:${n}`;
+       const reserved = await ctx.ledger.reserve({ key, visitorId: job ? job.visitor_id : null, netHash: job ? job.net_hash : null, micros: reserve, payer: job ? 'reader' : 'site',
+@@ -321,6 +324,10 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
+       return { key };
+     });
+     if (held.refused === 'ended') return refuse(403, 'run_ended', 'That run has ended.');
++    if (held.refused === 'steps') {
++      await stopRun(run.run_id, 'cap_reached', `The build reached its limit of ${maxCalls} model calls.`);
++      return refuse(402, 'cap_reached', 'This run has used all its model calls.');
++    }
+     if (held.refused) {
+       await stopRun(run.run_id, 'cap_reached', held.refused === 'run' ? 'The build reached the spending limit you approved.' : 'The build reached a spending limit.');
+       return refuse(402, 'cap_reached', 'This run has reached its spending limit.');
+diff --git a/explainers/issue-7-builder/lib/jobs.mjs b/explainers/issue-7-builder/lib/jobs.mjs
+index 37ec985..e338e2e 100644
+--- a/explainers/issue-7-builder/lib/jobs.mjs
++++ b/explainers/issue-7-builder/lib/jobs.mjs
+@@ -219,7 +219,7 @@ export async function runJob(ctx, jobId) {
+ // Stale-job guard (round 10 #12): the project must still exist on the same revision, the job must still be ours,
+ // and the visitor must not have been marked under 18.
+ async function guard(ctx, job) {
+-  const rows = await ctx.sql(`SELECT p.id, p.spec_rev, v.under18, j.status, j.attempts FROM jobs j
++  const rows = await ctx.sql(`SELECT p.id, p.spec_rev, p.current_version, v.under18, j.status, j.attempts FROM jobs j
+     JOIN projects p ON p.id = j.project_id JOIN visitors v ON v.id = j.visitor_id WHERE j.id = $1`, [job.id]);
+   const row = rows[0];
+   if (!row) throw new Cancelled('gone');
+@@ -229,6 +229,9 @@ async function guard(ctx, job) {
+     throw new Cancelled('under18');
+   }
+   if (row.status !== 'running' || Number(row.attempts) !== Number(job.attempts)) throw new Cancelled('superseded');
++  if (job.input_json?.sourceVersion != null && job.input_json.sourceVersion !== row.current_version) {
++    throw new JobStop('failed', 'version_changed', 'The version changed. Review it and approve a new fix.');
++  }
+   // A fix is authorized against a plan revision exactly like a build: if the plan changed
+   // after authorization (even while the job sat queued), the approval is void and the job
+   // must fail before spending, not build the old plan over the reader's edit.
+@@ -368,6 +371,12 @@ export async function callLadder(ctx, job, { call, tier, payer, request, inputBy
+       }
+     }
+     for (let attempt = 0; attempt < 3; attempt++) {
++      // Legacy clients omit a turn budget. Their approval still quotes a maximum
++      // reader charge. Count previous attempts before authorizing another send.
++      if (approved && payer === 'reader' && job.budget_micros == null &&
++          (job._turnUsed || 0) + reserveMicros({ call, tier, inputBytes, price: rung.price }) > approved.maxMicros) {
++        throw new JobStop('failed', 'turn_budget', MESSAGES.turnBudget);
++      }
+       const result = await callOnce(ctx, job, { call, tier, payer, rung, request, inputBytes });
+       if (!result.error) return result;
+       last = result;
+diff --git a/explainers/issue-7-builder/lib/stage-routes.mjs b/explainers/issue-7-builder/lib/stage-routes.mjs
+index 0c5a1f2..25a40aa 100644
+--- a/explainers/issue-7-builder/lib/stage-routes.mjs
++++ b/explainers/issue-7-builder/lib/stage-routes.mjs
+@@ -714,17 +714,6 @@ export function registerStageRoutes(d) {
+             : 'Already saved in the thread; it stays queued for the next build.' });
+       }
+       const queuedOnly = (note) => json(201, { entry, existing, queued: true, action: 'queued', stage, fixRequest, note });
+-      // One reply at a time, but words are never refused: a comment posted while a reply is
+-      // being written queues like any other and is grounded into the next discussion/build.
+-      const activeDiscuss = (await sql(`SELECT id FROM jobs WHERE project_id = $1 AND kind = 'discuss'
+-        AND status IN ('queued', 'running') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
+-      if (activeDiscuss) {
+-        return queuedOnly('Saved and queued for the next build. I am still answering your last comment; this one is in the thread and the next build will address it.');
+-      }
+-      const used = await countJobs(project.id, "kind = 'discuss'");
+-      if (used >= STAGE_LIMITS.discussTurns) {
+-        return queuedOnly('Saved and queued for the next build. That is the discussion limit here, so no reply this time; authorizing a build is what applies it.');
+-      }
+       if (await ctx.restReason()) {
+         return queuedOnly('Saved and queued for the next build. Replies are resting right now, so no answer yet; nothing has been spent.');
+       }
+@@ -738,8 +727,25 @@ export function registerStageRoutes(d) {
+           basis: est?.basis ?? null, bestTypicalMicros: AGENT.expectedMicros, bestMaxMicros: agentMaxMicros ?? AGENT.maxMicros,
+           personRemainingMicros: remaining };
+       })() : null;
+-      const job = await createJob(project, visitor, request, { kind: 'discuss', key: `discuss:${entry.id}`,
+-        stage: 'send', input: { stage, message, entryId: entry.id, ...(estimate ? { estimate } : {}) } });
++      // Serialize admission through INSERT on one connection. The lock and reads must
++      // be separate statements so a waiting transaction sees its predecessor's commit.
++      const job = await sql.transaction(async (tx) => {
++        await tx("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`discuss:${project.id}`]);
++        // One reply at a time, but words are never refused: a comment posted while a reply is
++        // being written queues like any other and is grounded into the next discussion/build.
++        const activeDiscuss = (await tx(`SELECT id FROM jobs WHERE project_id = $1 AND kind = 'discuss'
++          AND status IN ('queued', 'running') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
++        if (activeDiscuss) {
++          return queuedOnly('Saved and queued for the next build. I am still answering your last comment; this one is in the thread and the next build will address it.');
++        }
++        const [{ n: used }] = await tx("SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'discuss'", [project.id]);
++        if (used >= STAGE_LIMITS.discussTurns) {
++          return queuedOnly('Saved and queued for the next build. That is the discussion limit here, so no reply this time; authorizing a build is what applies it.');
++        }
++        return createJob(project, visitor, request, { kind: 'discuss', key: `discuss:${entry.id}`,
++          stage: 'send', input: { stage, message, entryId: entry.id, ...(estimate ? { estimate } : {}) } }, tx);
++      });
++      if (job instanceof Response) return job;
+       if (!job.existing) ctx.enqueue(job.id);
+       return json(202, { entry, existing, queued: true, action: 'discuss', stage, fixRequest, jobId: job.id,
+         note: active
+diff --git a/explainers/issue-7-builder/public/app.mjs b/explainers/issue-7-builder/public/app.mjs
+index 05ab102..faa21cf 100644
+--- a/explainers/issue-7-builder/public/app.mjs
++++ b/explainers/issue-7-builder/public/app.mjs
+@@ -760,6 +760,17 @@ function renderLivingPost() {
+ function fixTier() {
+   return $('input[name="fix-tier"]:checked')?.value || (state.project?.bundle ? 'best' : 'fast');
+ }
++function reviewedPlan() {
++  const p = state.project;
++  if (!p?.specHash || !Number.isInteger(p.specRev) || p.id !== state.projectId) {
++    throw new Error('Reload and review the latest plan before approving.');
++  }
++  return { expectedSpecHash: p.specHash, expectedSpecRev: p.specRev };
++}
++function fixBudget() {
++  const tiers = state.send?.tiers;
++  return fixTier() === 'best' ? tiers?.best?.maxMicros : tiers?.fast?.minFixMicros;
++}
+ function renderFixCard() {
+   const card = $('#fix-card');
+   if (!card) return;
+@@ -778,6 +789,7 @@ function renderFixCard() {
+     ? (state.send?.tiers?.best?.typicalMicros ?? state.config?.expected?.best)
+     : (est?.fastFixTypicalMicros ?? state.config?.expected?.fast);
+   $('#fix-card-cost').textContent = `Estimate, not a charge: a typical ${tierValue === 'best' ? 'Best' : 'Fast'} fix uses about ${money(typical ?? 100_000)}${tierValue === 'fast' && est ? ` (based on ${est.basis})` : " (the server's typical figure for that choice)"}, out of your per-person budget for everything here. The exact amount shows in your tries after it runs. Nothing is spent until you approve.`;
++  if (fixBudget()) $('#fix-card-cost').textContent += ` Maximum for this fix: $${centsUp(fixBudget())}.`;
+   $('#fix-card-note').textContent = bestOnly
+     ? `This version was built with Best, so a fix uses Best too.${state.pendingFix ? ` Your comment: "${state.pendingFix}" Approve the fix here.` : ' Comment below what to change, then approve the fix here.'} Or build again with your own budget from the buttons above.`
+     : state.pendingFix
+@@ -1328,6 +1340,12 @@ let giftAlive = 0;
+ const giftFrame = () => $('#preview-frame');
+ function setGiftSrc(url) {
+   const frame = giftFrame();
++  // A late progress poll can refresh the two-hour signature seconds after
++  // the reader starts playing. Keep that document, never a different version.
++  const signature = /^(.*\/raw\/[0-9a-f-]{36}(?:\/c\/|\?cap=))(\d{9,12})\.[\w-]{32}\/?$/;
++  const before = frame.getAttribute('src')?.match(signature);
++  const after = url?.match(signature);
++  if (before && after && before[1] === after[1] && Number(before[2]) * 1000 > Date.now() + 60_000) return;
+   giftLoads = 0;
+   if (url) frame.src = url; else frame.removeAttribute('src');
+ }
+@@ -1427,6 +1445,8 @@ async function fillBuildTries() {
+   if (!list || !state.projectId) return;
+   let data;
+   try { data = await api('GET', `/api/projects/${state.projectId}/send`); } catch { return; }
++  state.send = data;
++  renderFixCard();
+   list.textContent = '';
+   if (!data.turns?.length) { const li = document.createElement('li'); li.textContent = 'No tries yet, so nothing spent on building.'; list.appendChild(li); return; }
+   for (const t of data.turns) {
+@@ -1445,7 +1465,9 @@ async function askFix(freshStart, { report: given = null, errEl = null } = {}) {
+   const report = given || { tapped: $('#fix-tapped').value.trim(), expected: $('#fix-expected').value.trim(), got: $('#fix-got').value.trim() };
+   if (!report.tapped || !report.expected || !report.got) return showError(err, 'Comment below what to change first, or fill in what you did, what you expected, and what actually happened.');
+   try {
+-    const approval = await api('POST', `/api/projects/${state.projectId}/approve`, { tier: fixTier(), operation: 'fix', provider: state.provider });
++    const budgetMicros = fixBudget();
++    if (!budgetMicros) throw new Error('Reload to check the cost before approving a fix.');
++    const approval = await api('POST', `/api/projects/${state.projectId}/approve`, { ...reviewedPlan(), expectedSourceVersion: state.project.currentVersion, budgetMicros, tier: fixTier(), operation: 'fix', provider: state.provider });
+     const token = await turnstileToken('turnstile-fix', 'build');
+     term('$ asking the AI to fix it');
+     await api('POST', `/api/projects/${state.projectId}/fix`, { ...report, error: state.lastGiftError, tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, freshStart, applyProposalEntryId: state.applyProposalEntryId || undefined });
+@@ -2053,7 +2075,7 @@ $('form[data-spend]').addEventListener('submit', async (e) => {
+   button.disabled = true;
+   try {
+     const t = spendTier();
+-    const approval = await api('POST', `/api/projects/${pid()}/approve`, { tier: t, operation: 'build', budgetMicros, provider: state.provider });
++    const approval = await api('POST', `/api/projects/${pid()}/approve`, { ...reviewedPlan(), tier: t, operation: 'build', budgetMicros, provider: state.provider });
+     const token = await turnstileToken('turnstile-build', 'build');
+     term(`$ send: ${t === 'best' ? 'Best' : 'Fast'}, up to ${money(budgetMicros)}`);
+     await api('POST', `/api/projects/${pid()}/build`, { tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, specHash: approval.specHash, applyProposalEntryId: state.applyProposalEntryId || undefined });
+diff --git a/explainers/issue-7-builder/test/adversarial-scenarios.test.mjs b/explainers/issue-7-builder/test/adversarial-scenarios.test.mjs
+index 2823c2f..51b2780 100644
+--- a/explainers/issue-7-builder/test/adversarial-scenarios.test.mjs
++++ b/explainers/issue-7-builder/test/adversarial-scenarios.test.mjs
+@@ -285,6 +285,20 @@ test('B8 concurrent double authorization of one proposal applies it once; re-app
+ 
+ // ------------------------------------------------------------------ cross-project isolation
+ 
++test('a second unused fix approval cannot be applied to a new version, but replay stays safe', async () => {
++  const { client, id } = await builtProject();
++  const first = await approve(client, id, 'fix');
++  const second = await approve(client, id, 'fix');
++  s.setScript([{ text: HTML_OK() }, { json: { verdict: 'allowed' } }]);
++  const original = await fixWith(client, id, first);
++  assert.equal((await waitStatus(client, id)).data.status, 'done');
++  assert.equal((await fixWith(client, id, first)).data.jobId, original.data.jobId);
++  assert.equal((await fixWith(client, id, second)).status, 409);
++  const stale = await client.post(`/api/projects/${id}/approve`, { operation: 'fix', tier: 'fast', expectedSourceVersion: 1 });
++  assert.equal(stale.status, 409);
++  assert.equal(s.calls().filter(c => c.call === 'fix').length, 1);
++});
++
+ test('B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak', async () => {
+   const a = await project();
+   const b = await project(); // different visitor
+@@ -422,11 +436,19 @@ test('C1 composed: discuss during running build + budget exhaustion + stale prop
+   const approval = await approve(client, id);
+   s.setScript([{ kind: 'sleep', ms: 1500 }, { json: { verdict: 'allowed' } }]);
+   assert.equal((await buildWith(client, id, approval)).status, 202);
++  // A queued HTTP 202 doesn't imply the worker has reserved yet. Wait until
++  // its fake provider was called, then drain only the unreserved room.
++  const deadline = Date.now() + 5000;
++  while (!s.calls().some((c) => c.call === 'build')) {
++    assert.ok(Date.now() < deadline, 'build did not start');
++    await new Promise((r) => setTimeout(r, 10));
++  }
+   // During the build, drain the person budget, then comment: reply cannot run,
+   // comment must queue, running build must be untouched.
+   const visitor = (await s.ctx.sql('SELECT visitor_id FROM projects WHERE id = $1', [id]))[0].visitor_id;
+-  await s.ctx.sql(`INSERT INTO ledger_people (visitor_id, reserved_micros, settled_micros) VALUES ($1, 0, 4999999)
+-    ON CONFLICT (visitor_id) DO UPDATE SET settled_micros = 4999999`, [visitor]);
++  const drained = await s.ctx.sql(`UPDATE ledger_people SET settled_micros = 4999999 - reserved_micros
++    WHERE visitor_id = $1 AND reserved_micros > 0 RETURNING visitor_id`, [visitor]);
++  assert.equal(drained.length, 1, 'budget drain happened during a reserved build');
+   const during = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Add a ribbon on top', stage: 'build' });
+   assert.equal(during.data.action, 'queued', JSON.stringify(during.data));
+   const done = await waitStatus(client, id, { timeoutMs: 15_000 });
+diff --git a/explainers/issue-7-builder/test/api.test.mjs b/explainers/issue-7-builder/test/api.test.mjs
+index 8ba99bd..b5af445 100644
+--- a/explainers/issue-7-builder/test/api.test.mjs
++++ b/explainers/issue-7-builder/test/api.test.mjs
+@@ -164,13 +164,32 @@ test('uncertain sent errors (503) settle at the full reserve, never zero', async
+   const { client, id } = await newProject(s);
+   const before = (await s.client().get('/api/admin/spend', admin)).data;
+   s.setScript([{ kind: 'status', status: 503, message: 'overloaded' }, { kind: 'status', status: 503 }, { kind: 'status', status: 503 }]);
+-  await approveAndBuild(client, id);
+-  assert.equal((await waitStatus(client, id)).data.status, 'failed');
++  const { approval } = await approveAndBuild(client, id);
++  const failed = (await waitStatus(client, id)).data;
++  assert.equal(failed.status, 'failed');
++  assert.equal(failed.errorCode, 'turn_budget');
++  assert.equal(s.calls().length, 1, 'another full reserve would exceed the quoted maximum');
+   const after = (await s.client().get('/api/admin/spend', admin)).data;
+-  assert.ok(after.totalSettledMicros - before.totalSettledMicros >= 3 * 2 * 16_384 * 6, 'each sent call settled at its reserve');
++  const charged = after.totalSettledMicros - before.totalSettledMicros;
++  assert.ok(charged >= 2 * 16_384 * 6 && charged <= approval.budgetMicros, 'uncertain send settled within approval');
+   assert.equal(after.totalReservedMicros, 0);
+ });
+ 
++test('a larger explicit budget permits three uncertain attempts, all charged within the approval', async () => {
++  const { client, id } = await newProject(s);
++  const budgetMicros = 700000;
++  const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build', budgetMicros });
++  assert.equal(a.status, 201);
++  s.setScript(Array.from({ length: 3 }, () => ({ kind: 'status', status: 503 })));
++  const b = await client.post(`/api/projects/${id}/build`, { approvalId: a.data.approvalId, turnstileToken: 't', specHash: a.data.specHash });
++  assert.equal(b.status, 202);
++  assert.equal((await waitStatus(client, id)).data.status, 'failed');
++  const rows = await s.ctx.sql('SELECT micros, actual_micros, state FROM reservations WHERE job_id = $1', [b.data.jobId]);
++  assert.equal(rows.length, 3);
++  assert.ok(rows.every(r => r.state === 'settled' && Number(r.actual_micros) === Number(r.micros) && Number(r.micros) > 0));
++  assert.ok(rows.reduce((sum, r) => sum + Number(r.actual_micros), 0) <= budgetMicros);
++});
++
+ test('one 429 then ok: the retry succeeds', async () => {
+   const { client, id } = await newProject(s);
+   s.setScript([{ kind: 'status', status: 429, message: 'Resource exhausted.' }]);
+diff --git a/explainers/issue-7-builder/test/gateway-mutation.test.mjs b/explainers/issue-7-builder/test/gateway-mutation.test.mjs
+index 0d4a096..cbe6304 100644
+--- a/explainers/issue-7-builder/test/gateway-mutation.test.mjs
++++ b/explainers/issue-7-builder/test/gateway-mutation.test.mjs
+@@ -388,6 +388,17 @@ test('settled spend counts toward the cap: a second call passes at exactly settl
+   assert.equal(await errOf(refused), 'cap_reached');
+ });
+ 
++test('two simultaneous requests for the last step can only reserve and forward once', async () => {
++  const { world, ctx } = await makeWorld();
++  await world.addRun('last-call', { calls: 29 });
++  const gw = createGateway(ctx, { maxCalls: 30 });
++  const replies = await Promise.all([callAs(gw, 'last-call'), callAs(gw, 'last-call')]);
++  assert.deepEqual(replies.map(r => r.status).sort(), [200, 402]);
++  assert.equal((await world.run('last-call')).calls, 30);
++  assert.equal(world.reserveCalls.length, 1);
++  assert.equal(upstreamHits.length, 1);
++});
++
+ test('reaching maxCalls refuses 402 before any reserve is made for that call', async () => {
+   const { world, ctx } = await makeWorld();
+   await world.addRun('chatty');

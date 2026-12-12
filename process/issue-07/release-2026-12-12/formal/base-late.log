@@ -1,0 +1,19 @@
+TAP version 13
+# Subtest: a build whose first reservation expires before it starts re-reserves once and finishes; the late one costs nothing
+ok 1 - a build whose first reservation expires before it starts re-reserves once and finishes; the late one costs nothing
+  ---
+  duration_ms: 2313.921564
+  type: 'test'
+  ...
+# Subtest: a build that starts late twice fails plainly, sends nothing and charges nothing
+ok 2 - a build that starts late twice fails plainly, sends nothing and charges nothing
+  ---
+  duration_ms: 1565.999711
+  type: 'test'
+  ...
+# Subtest: markStarted pairing: a second call with a different id keeps the first id with the first start time
+ok 3 - markStarted pairing: a second call with a different id keeps the first id with the first start time
+  ---
+  duration_ms: 2201.644782
+  type: 'test'
+  ...

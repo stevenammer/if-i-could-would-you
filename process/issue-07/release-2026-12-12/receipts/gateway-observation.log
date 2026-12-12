@@ -1,0 +1,95 @@
+TAP version 13
+# 1797076347097 undici:client:connected 1 other undefined undefined
+# 1797076347106 undici:client:sendHeaders 1 other undefined undefined
+# 1797076347228 undici:client:connected 2 other undefined undefined
+# 1797076347228 undici:client:sendHeaders 2 other undefined undefined
+# 1797076347288 undici:client:sendHeaders 1 other undefined undefined
+# 1797076347645 undici:client:sendHeaders 2 other undefined undefined
+# 1797076347673 undici:client:sendHeaders 1 other undefined undefined
+# 1797076348077 undici:client:connected 3 other undefined undefined
+# 1797076348078 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076348119 undici:client:sendHeaders 2 other undefined undefined
+# 1797076348274 undici:client:connected 4 other undefined undefined
+# 1797076348274 undici:client:sendHeaders 4 test upstream undefined undefined
+# 1797076348275 undici:client:sendHeaders 1 other undefined undefined
+# 1797076348320 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076348350 undici:client:sendHeaders 4 test upstream undefined undefined
+# 1797076348354 undici:client:sendHeaders 1 other undefined undefined
+# 1797076348392 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076348421 undici:client:sendHeaders 4 test upstream undefined undefined
+# 1797076348639 undici:client:sendHeaders 1 other undefined undefined
+# Subtest: every model call goes to the explicit upstream, with its key, never the agent bearer; metered from its usage
+ok 1 - every model call goes to the explicit upstream, with its key, never the agent bearer; metered from its usage
+  ---
+  duration_ms: 9025.111174
+  type: 'test'
+  ...
+# 1797076348733 undici:client:sendHeaders 2 other undefined undefined
+# 1797076348744 undici:client:sendHeaders 1 other undefined undefined
+# 1797076348751 undici:client:sendHeaders 2 other undefined undefined
+# 1797076348800 undici:client:sendHeaders 1 other undefined undefined
+# 1797076348863 undici:client:sendHeaders 2 other undefined undefined
+# 1797076349230 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076349231 undici:client:sendHeaders 1 other undefined undefined
+# 1797076349480 undici:client:sendHeaders 4 test upstream undefined undefined
+# 1797076349679 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076349692 undici:client:sendHeaders 1 other undefined undefined
+# 1797076349950 undici:client:sendHeaders 1 other undefined undefined
+# Subtest: 402 past maxMicros: bigger upstream usage allows fewer calls, later model steps never run, the run ends cap_reached
+ok 2 - 402 past maxMicros: bigger upstream usage allows fewer calls, later model steps never run, the run ends cap_reached
+  ---
+  duration_ms: 1313.299997
+  type: 'test'
+  ...
+# 1797076350057 undici:client:sendHeaders 2 other undefined undefined
+# 1797076350095 undici:client:sendHeaders 1 other undefined undefined
+# 1797076350120 undici:client:sendHeaders 2 other undefined undefined
+# 1797076350266 undici:client:sendHeaders 1 other undefined undefined
+# 1797076350363 undici:client:sendHeaders 2 other undefined undefined
+# 1797076350597 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076350598 undici:client:sendHeaders 1 other undefined undefined
+# 1797076350817 undici:client:sendHeaders 1 other undefined undefined
+# Subtest: 403 with nothing forwarded for unknown, finished and stopped runs
+ok 3 - 403 with nothing forwarded for unknown, finished and stopped runs
+  ---
+  duration_ms: 811.25709
+  type: 'test'
+  ...
+# 1797076360512 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076360519 undici:request:error undefined test upstream ECONNRESET undefined
+# 1797076360520 closed 3
+# Subtest: ctx.upstream passed in also wins over PROVIDER=fake
+not ok 4 - ctx.upstream passed in also wins over PROVIDER=fake
+  ---
+  duration_ms: 9676.064234
+  type: 'test'
+  location: 'builder/test/gateway-upstream.test.mjs:96:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    502 !== 200
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 200
+  actual: 502
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://builder/test/gateway-upstream.test.mjs:103:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# 1797076360532 closed 1
+# 1797076360533 closed 2
+# 1797076360533 closed 4
+1..4
+# tests 4
+# suites 0
+# pass 3
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32294.052867

@@ -1,0 +1,52 @@
+
+> issue-7-builder@0.1.0 test:images
+> docker build -q -f lib/engine/openhands/Dockerfile -t i7-openhands:1.44.0-portable lib/engine && docker build -q -t i7-opencode:1.19.5 lib/engine/opencode && DOCKER_TESTS=1 I7_OPENHANDS_TEST_IMAGE=i7-openhands:1.44.0-portable node --test test/openhands-image.test.mjs test/opencode-engine.test.mjs
+
+sha256:94f8b6234d06945aad91dd88c92a7e83aed2f4ce4808d12209fbe52f5eeb8560
+sha256:b53cb3a4031dfa27f0cf3e564c64a14b1fbf4497a3a55759d30f58990709bfa4
+TAP version 13
+# Subtest: the OpenCode image and command are pinned and built from this repo
+ok 1 - the OpenCode image and command are pinned and built from this repo
+  ---
+  duration_ms: 46.237587
+  type: 'test'
+  ...
+# Subtest: a missing OpenCode image ends the run engine_unavailable with nothing charged
+ok 2 - a missing OpenCode image ends the run engine_unavailable with nothing charged
+  ---
+  duration_ms: 19528.005921
+  type: 'test'
+  ...
+# Subtest: an image whose command crashes before doing anything ends engine_error, charged only what was metered
+ok 3 - an image whose command crashes before doing anything ends engine_error, charged only what was metered
+  ---
+  duration_ms: 24816.52812
+  type: 'test'
+  ...
+# Subtest: a full OpenCode run: real container, gateway-only model calls, honest events, a checked bundle
+ok 4 - a full OpenCode run: real container, gateway-only model calls, honest events, a checked bundle
+  ---
+  duration_ms: 28005.23533
+  type: 'test'
+  ...
+# Subtest: OpenCode hits the same gateway cap: past maxMicros the call gets 402 and the run ends cap_reached
+ok 5 - OpenCode hits the same gateway cap: past maxMicros the call gets 402 and the run ends cap_reached
+  ---
+  duration_ms: 15892.381767
+  type: 'test'
+  ...
+# Subtest: a full OpenHands run in the image: real container, gateway-only model calls, events, a checked bundle
+ok 6 - a full OpenHands run in the image: real container, gateway-only model calls, events, a checked bundle
+  ---
+  duration_ms: 40096.176785
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 99567.903624

@@ -1,0 +1,10 @@
+Local deploy bundle api.zip entries 272
+included, same bytes lib/thread.mjs
+included, same bytes lib/extract.mjs
+included, same bytes lib/extract-worker.mjs
+included, same bytes lib/extract-core.mjs
+included, same bytes lib/jobs.mjs
+included, same bytes lib/ledger.mjs
+included, same bytes lib/app.mjs
+included, same bytes lib/stage-routes.mjs
+API bundle matches release

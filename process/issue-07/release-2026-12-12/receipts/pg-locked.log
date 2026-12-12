@@ -1,0 +1,108 @@
+TAP version 13
+# Subtest: B1 parallel reserves near every cap: exactly cap-worth lands (person/day/total/network)
+ok 1 - B1 parallel reserves near every cap: exactly cap-worth lands (person/day/total/network)
+  ---
+  duration_ms: 1328.482655
+  type: 'test'
+  ...
+# Subtest: B2 duplicate settlement races: settle/settle, settle/expire, orphan/settle/release charge once
+ok 2 - B2 duplicate settlement races: settle/settle, settle/expire, orphan/settle/release charge once
+  ---
+  duration_ms: 271.638165
+  type: 'test'
+  ...
+# B3 stage-cap race: results=fulfilled,rejected:stage_cap used=250000 cap=250000
+# Subtest: B3 stage cap: two parallel See calls near the cap cannot both reserve past it
+ok 3 - B3 stage cap: two parallel See calls near the cap cannot both reserve past it
+  ---
+  duration_ms: 224.453056
+  type: 'test'
+  ...
+# Subtest: B4 unauthorized builds: no/bogus/foreign approval, missing Turnstile, mismatched tier/operation, budget bypass
+ok 4 - B4 unauthorized builds: no/bogus/foreign approval, missing Turnstile, mismatched tier/operation, budget bypass
+  ---
+  duration_ms: 447.575148
+  type: 'test'
+  ...
+# Subtest: B5 Turnstile verifier fails closed: unset secret, fail/spent secrets, bad siteverify answers
+ok 5 - B5 Turnstile verifier fails closed: unset secret, fail/spent secrets, bad siteverify answers
+  ---
+  duration_ms: 1.012856
+  type: 'test'
+  ...
+# B6 proposal specRev=1 current specRev=2 bodyHasOldLook=true
+# Subtest: B6 stale proposal: spec edited while the discuss reply is in flight must not launder the proposal
+ok 6 - B6 stale proposal: spec edited while the discuss reply is in flight must not launder the proposal
+  ---
+  duration_ms: 1124.869592
+  type: 'test'
+  ...
+# B7 fix-after-spec-edit: status=failed errorCode=spec_changed version=1 calls=
+# Subtest: B7 spec edited after a fix is authorized but before it runs: fix must not spend on the voided plan
+ok 7 - B7 spec edited after a fix is authorized but before it runs: fix must not spend on the voided plan
+  ---
+  duration_ms: 362.945913
+  type: 'test'
+  ...
+# B8 double-authorize: 202/50b20a13-dee0-452f-9de4-571e0be50a33 202/50b20a13-dee0-452f-9de4-571e0be50a33
+# Subtest: B8 concurrent double authorization of one proposal applies it once; re-apply refused
+ok 8 - B8 concurrent double authorization of one proposal applies it once; re-apply refused
+  ---
+  duration_ms: 917.273112
+  type: 'test'
+  ...
+# Subtest: B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak
+ok 9 - B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak
+  ---
+  duration_ms: 346.019086
+  type: 'test'
+  ...
+# B10 build-failure: status=failed queued=1 bodies=Add falling stars
+# Subtest: B10 lost comments: discuss failure, budget exhaustion and build failure all keep the comment queued
+ok 10 - B10 lost comments: discuss failure, budget exhaustion and build failure all keep the comment queued
+  ---
+  duration_ms: 722.396263
+  type: 'test'
+  ...
+# Subtest: B11 conflicting revisions: concurrent spec saves serialize, rev is monotonic, approvals void
+ok 11 - B11 conflicting revisions: concurrent spec saves serialize, rev is monotonic, approvals void
+  ---
+  duration_ms: 89.179221
+  type: 'test'
+  ...
+# B12 parallel comments: actions=discuss,queued,queued,queued,queued
+# B12 turn-cap burst: created=1 totalDiscussJobs=20
+# Subtest: B12 discuss concurrency: parallel comments get one reply at a time and cannot race past the turn cap
+ok 12 - B12 discuss concurrency: parallel comments get one reply at a time and cannot race past the turn cap
+  ---
+  duration_ms: 1841.534531
+  type: 'test'
+  ...
+# Subtest: C1 composed: discuss during running build + budget exhaustion + stale proposal
+ok 13 - C1 composed: discuss during running build + budget exhaustion + stale proposal
+  ---
+  duration_ms: 2095.266445
+  type: 'test'
+  ...
+# C2 assess retry: 202 {"jobId":"dd671fd6-6d45-4e3c-b174-ac9cdf6ba35e","existing":true}
+# Subtest: C2 composed: secret redaction + assessment failure + retry
+ok 14 - C2 composed: secret redaction + assessment failure + retry
+  ---
+  duration_ms: 789.528317
+  type: 'test'
+  ...
+# Subtest: C4 composed: question classification + queued change + authorization applies only the change
+ok 15 - C4 composed: question classification + queued change + authorization applies only the change
+  ---
+  duration_ms: 528.429946
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11370.664044

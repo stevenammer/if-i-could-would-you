@@ -1,0 +1,142 @@
+2026-12-12T11:25:51.581435+00:00 step pre
+2026-12-12T11:25:51.927741+00:00 clean snapshots 7ee219e91fd6694ad902ef5722140c2b5d08d716
+2026-12-12T11:25:52.581581+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T11:25:52.935822+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T11:25:54.436159+00:00 origins, remote worker, Turnstile site key and overrides verified. Secrets present, values masked by Netlify.
+2026-12-12T11:25:56.171279+00:00 resting False reason None Turnstile test False person 5000000
+2026-12-12T11:25:58.211298+00:00 pre {"active":0,"paused":0,"held":0,"settled":4049,"thread":false,"revisions":false,"attribution":0,"discuss":false}
+2026-12-12T11:25:59.483697+00:00 Oracle units active and environment OK, 3 audit rules, verified worker hashes 0
+2026-12-12T11:25:59.947302+00:00 settled 4049 reserved 0
+2026-12-12T11:25:59.947923+00:00 complete pre
+2026-12-12T11:43:32.998119+00:00 step pre
+2026-12-12T11:43:33.084738+00:00 clean snapshots 1c6cbbf7a9e7529e71b76c034d091e747c39bf18
+2026-12-12T11:43:33.519866+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T11:43:34.109288+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T11:43:36.114244+00:00 origins, remote worker, Turnstile site key and overrides verified. Secrets present, values masked by Netlify.
+2026-12-12T11:43:37.746467+00:00 resting False reason None Turnstile test False person 5000000
+2026-12-12T11:43:39.473175+00:00 pre {"active":0,"paused":0,"held":0,"settled":4049,"thread":false,"indexes":0,"revisions":false,"attribution":0,"discuss":false}
+2026-12-12T11:43:40.999855+00:00 Oracle units active and environment OK, 3 audit rules, verified worker hashes 0
+2026-12-12T11:43:41.450620+00:00 settled 4049 reserved 0
+2026-12-12T11:43:41.453998+00:00 complete pre
+2026-12-12T11:59:12.477650+00:00 step pre
+2026-12-12T11:59:12.500985+00:00 clean snapshots 1c6cbbf7a9e7529e71b76c034d091e747c39bf18
+2026-12-12T11:59:12.867465+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T11:59:13.096155+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T11:59:14.149414+00:00 origins, remote worker, Turnstile site key and overrides verified. Secrets present, values masked by Netlify.
+2026-12-12T11:59:15.556041+00:00 resting False reason None Turnstile test False person 5000000
+2026-12-12T11:59:16.818616+00:00 pre {"active":0,"paused":0,"held":0,"settled":4049,"thread":false,"indexes":0,"revisions":false,"attribution":0,"discuss":false}
+2026-12-12T11:59:17.922972+00:00 Oracle units active and environment OK, 3 audit rules, verified worker hashes 0
+2026-12-12T11:59:18.157013+00:00 settled 4049 reserved 0
+2026-12-12T11:59:18.157382+00:00 complete pre
+2026-12-12T11:59:18.332501+00:00 step push
+2026-12-12T11:59:18.352829+00:00 clean snapshots 1c6cbbf7a9e7529e71b76c034d091e747c39bf18
+2026-12-12T11:59:18.577715+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T11:59:18.808724+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T11:59:21.273271+00:00 complete push
+2026-12-12T11:59:21.440634+00:00 step builder
+2026-12-12T11:59:21.460376+00:00 clean snapshots 1c6cbbf7a9e7529e71b76c034d091e747c39bf18
+2026-12-12T11:59:21.705955+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T11:59:21.946367+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T11:59:22.294215+00:00 resting False reason None Turnstile test False person 5000000
+2026-12-12T11:59:23.370496+00:00 pre {"active":0,"paused":0,"held":0,"settled":4049,"thread":false,"indexes":0,"revisions":false,"attribution":0,"discuss":false}
+2026-12-12T11:59:23.819848+00:00 resting True reason paused Turnstile test False person 5000000
+2026-12-12T11:59:24.856345+00:00 drain {"active":0,"paused":1,"held":0,"settled":4049,"thread":false,"indexes":0,"revisions":false,"attribution":0,"discuss":false}
+2026-12-12T11:59:25.115420+00:00 resting True reason paused Turnstile test False person 5000000
+2026-12-12T11:59:25.142367+00:00 clean snapshots 1c6cbbf7a9e7529e71b76c034d091e747c39bf18
+2026-12-12T11:59:25.393324+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T12:00:11.378772+00:00 Netlify CLI 0 0
+2026-12-12T12:00:11.701469+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T12:00:13.174199+00:00 resting True reason paused Turnstile test False person 5000000
+2026-12-12T12:00:13.614918+00:00 verified functions and schedule 0 api,build-background,build-fix,purge-scheduled,report,session,share,spec-turn
+2026-12-12T12:00:13.629808+00:00 Local API zip SHA-256 matches provider digest False
+2026-12-12T12:00:14.002326+00:00 verified /app.mjs 200 135905
+2026-12-12T12:00:14.289944+00:00 verified /app.css 200 52292
+2026-12-12T12:00:14.694349+00:00 verified /thread.mjs 200 12225
+2026-12-12T12:00:15.144285+00:00 verified / 200 35847
+2026-12-12T12:00:15.621955+00:00 verified /learn/ 200 5846
+2026-12-12T12:00:15.627043+00:00 complete builder
+2026-12-12T12:00:15.914985+00:00 step role
+2026-12-12T12:00:16.343351+00:00 resting True reason paused Turnstile test False person 5000000
+2026-12-12T12:00:16.724748+00:00 verified functions and schedule 0 api,build-background,build-fix,purge-scheduled,report,session,share,spec-turn
+2026-12-12T12:00:16.746033+00:00 Local API zip SHA-256 matches provider digest False
+2026-12-12T12:00:17.189180+00:00 verified /app.mjs 200 135905
+2026-12-12T12:00:17.482065+00:00 verified /app.css 200 52292
+2026-12-12T12:00:17.713162+00:00 verified /thread.mjs 200 12225
+2026-12-12T12:00:17.994063+00:00 verified / 200 35847
+2026-12-12T12:00:18.299445+00:00 verified /learn/ 200 5846
+2026-12-12T12:00:20.621358+00:00 apply {"active":0,"paused":1,"held":0,"settled":4049,"thread":true,"indexes":5,"revisions":true,"attribution":12,"discuss":true}
+Role SQL transaction committed, existing login preserved
+2026-12-12T12:00:22.596253+00:00 verify {"active":0,"paused":1,"held":0,"settled":4049,"thread":true,"indexes":5,"revisions":true,"attribution":12,"discuss":true}
+Worker login and 10 effective privilege checks OK
+2026-12-12T12:00:22.597326+00:00 complete role
+2026-12-12T12:00:22.893075+00:00 step worker
+2026-12-12T12:00:23.235411+00:00 resting True reason paused Turnstile test False person 5000000
+2026-12-12T12:00:23.288308+00:00 clean snapshots 1c6cbbf7a9e7529e71b76c034d091e747c39bf18
+2026-12-12T12:00:25.040370+00:00 verify {"active":0,"paused":1,"held":0,"settled":4049,"thread":true,"indexes":5,"revisions":true,"attribution":12,"discuss":true}
+Worker login and 10 effective privilege checks OK
+2026-12-12T12:00:26.133490+00:00 Oracle units active and environment OK, 3 audit rules, verified worker hashes 0
+2026-12-12T12:00:38.497060+00:00 STOP worker RuntimeError 116
+2026-12-12T12:01:03.939145+00:00 step resume-same-worker
+2026-12-12T12:01:04.367590+00:00 resting True reason paused Turnstile test False person 5000000
+2026-12-12T12:01:04.389196+00:00 clean snapshots 1c6cbbf7a9e7529e71b76c034d091e747c39bf18
+2026-12-12T12:01:06.026765+00:00 verify {"active":0,"paused":1,"held":0,"settled":4049,"thread":true,"indexes":5,"revisions":true,"attribution":12,"discuss":true}
+Worker login and 10 effective privilege checks OK
+2026-12-12T12:01:08.543495+00:00 worker archive verified 281 tracked files e547890ecd144fe58fed387f9c6cfc018557d1b31ff647a267870e83d4d70f10
+2026-12-12T12:01:42.908387+00:00 Oracle units active and environment OK, 3 audit rules, verified worker hashes 8
+2026-12-12T12:01:42.908584+00:00 complete resume-same-worker
+2026-12-12T12:01:47.434146+00:00 step gifts
+2026-12-12T12:01:48.223046+00:00 Oracle units active and environment OK, 3 audit rules, verified worker hashes 8
+2026-12-12T12:01:48.603985+00:00 resting True reason paused Turnstile test False person 5000000
+2026-12-12T12:01:48.623047+00:00 clean snapshots 1c6cbbf7a9e7529e71b76c034d091e747c39bf18
+2026-12-12T12:01:48.942778+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T12:02:07.791152+00:00 Netlify CLI 1 0
+2026-12-12T12:02:08.021043+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T12:02:08.272344+00:00 verified functions and schedule 1 raw,wrapper
+2026-12-12T12:02:08.673733+00:00 verified /g.css 200 3312
+2026-12-12T12:02:09.903158+00:00 verified /play/sample 200 1010
+2026-12-12T12:02:11.092064+00:00 verified /raw/sample 200 2156
+2026-12-12T12:02:11.093223+00:00 complete gifts
+2026-12-12T12:02:22.888191+00:00 step open
+2026-12-12T12:02:23.215688+00:00 resting True reason paused Turnstile test False person 5000000
+2026-12-12T12:02:23.550964+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T12:02:23.794499+00:00 verified functions and schedule 0 api,build-background,build-fix,purge-scheduled,report,session,share,spec-turn
+2026-12-12T12:02:23.802514+00:00 Local API zip SHA-256 matches provider digest False
+2026-12-12T12:02:24.099564+00:00 verified /app.mjs 200 135905
+2026-12-12T12:02:24.337730+00:00 verified /app.css 200 52292
+2026-12-12T12:02:24.509849+00:00 verified /thread.mjs 200 12225
+2026-12-12T12:02:24.725207+00:00 verified / 200 35847
+2026-12-12T12:02:24.900648+00:00 verified /learn/ 200 5846
+2026-12-12T12:02:25.147850+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T12:02:25.391970+00:00 verified functions and schedule 1 raw,wrapper
+2026-12-12T12:02:25.570804+00:00 verified /g.css 200 3312
+2026-12-12T12:02:25.799566+00:00 verified /play/sample 200 1010
+2026-12-12T12:02:26.066197+00:00 verified /raw/sample 200 2156
+2026-12-12T12:02:26.802429+00:00 Oracle units active and environment OK, 3 audit rules, verified worker hashes 8
+2026-12-12T12:02:28.416193+00:00 verify {"active":0,"paused":1,"held":0,"settled":4049,"thread":true,"indexes":5,"revisions":true,"attribution":12,"discuss":true}
+Worker login and 10 effective privilege checks OK
+2026-12-12T12:02:29.419354+00:00 origins, remote worker, Turnstile site key and overrides verified. Secrets present, values masked by Netlify.
+2026-12-12T12:02:29.649750+00:00 settled 4049 reserved 0
+2026-12-12T12:02:30.108875+00:00 resting False reason None Turnstile test False person 5000000
+2026-12-12T12:02:30.309437+00:00 settled 4049 reserved 0
+2026-12-12T12:02:30.309952+00:00 complete open
+2026-12-12T16:38:39.961478+00:00 step live
+2026-12-12T16:38:41.465121+00:00 resting False reason None Turnstile test False person 5000000
+2026-12-12T16:38:46.774948+00:00 if-i-could-issue-7 [deploy-id] ready production repo False branch None
+2026-12-12T16:38:47.064338+00:00 verified functions and schedule 0 api,build-background,build-fix,purge-scheduled,report,session,share,spec-turn
+2026-12-12T16:38:47.074790+00:00 Local API zip SHA-256 matches provider digest False
+2026-12-12T16:38:47.605590+00:00 verified /app.mjs 200 135905
+2026-12-12T16:38:47.989359+00:00 verified /app.css 200 52292
+2026-12-12T16:38:49.352087+00:00 verified /thread.mjs 200 12225
+2026-12-12T16:38:49.714775+00:00 verified / 200 35847
+2026-12-12T16:38:50.063706+00:00 verified /learn/ 200 5846
+2026-12-12T16:38:50.336883+00:00 if-i-could-gifts [deploy-id] ready production repo False branch None
+2026-12-12T16:38:50.605171+00:00 verified functions and schedule 1 raw,wrapper
+2026-12-12T16:38:51.083515+00:00 verified /g.css 200 3312
+2026-12-12T16:38:52.442870+00:00 verified /play/sample 200 1010
+2026-12-12T16:38:53.666831+00:00 verified /raw/sample 200 2156
+2026-12-12T16:38:54.800140+00:00 Oracle units active and environment OK, 3 audit rules, verified worker hashes 8
+2026-12-12T16:38:56.747311+00:00 verify {"active":0,"paused":0,"held":0,"settled":4049,"thread":true,"indexes":5,"revisions":true,"attribution":12,"discuss":true}
+Worker login and 10 effective privilege checks OK
+2026-12-12T16:38:57.900142+00:00 origins, remote worker, Turnstile site key and overrides verified. Secrets present, values masked by Netlify.
+2026-12-12T16:38:58.383418+00:00 settled 4049 reserved 0
+2026-12-12T16:38:58.384668+00:00 complete live

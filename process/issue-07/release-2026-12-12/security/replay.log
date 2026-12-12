@@ -1,0 +1,22 @@
+all baseline exit 0 K03 PASS
+K19 PASS
+K24 PASS
+K25 PASS
+K53 PASS
+K58 PASS
+K03 mutation exit 1 K03 K03 duplicate must retain its identity even at cap
++ actual - expected
+
++ 'person'
+- 'duplicate'
+K19 mutation exit 1 K19 K19 unchanged grounded plan cannot create a proposal
+
+1 !== 0
+K24 mutation exit 1 K24 K24 discussion must queue without creating another job
+
+202 !== 201
+K25 mutation exit 1 K25 K25 discussion must queue without creating another job
+
+202 !== 201
+K53 mutation exit 1 K53 K53 storage must also redact
+K58 mutation exit 0 K58 PASS

@@ -1,0 +1,7 @@
+933 integrated, 932 passed, 1 mock connection reset. Entire upstream suite required again.
+gateway-standalone 4 pass
+gateway-keepalive 4 pass
+images-release 6 pass
+pg-release 16 pass
+7 browser cases passed across two invocations, Firefox Best repeated after initial age control click failure
+Release gate verified 1c6cbbf7a9e7529e71b76c034d091e747c39bf18

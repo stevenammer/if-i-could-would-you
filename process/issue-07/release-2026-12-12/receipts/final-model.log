@@ -1,0 +1,6 @@
+# Subtest: lib/ledger.mjs and the Lean model agree on 300 random traces (and every cap holds after every step)
+ok 554 - lib/ledger.mjs and the Lean model agree on 300 random traces (and every cap holds after every step)
+  ---
+  duration_ms: 190710.323716
+  type: 'test'
+  ...

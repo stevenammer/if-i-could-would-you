@@ -1,0 +1,276 @@
+
+chameleon
+ok  chameleon: See opens as an invitation post
+ok  chameleon: no question form as the primary experience
+ok  chameleon: no horizontal overflow at See (390 <= 390)
+ok  chameleon: attachment lands in the comments
+ok  chameleon: auto-assessment of the attachment lands live in the thread
+ok  chameleon: attachment capacity visible: Brought in: 1 of 1078 KB left
+ok  chameleon: reader comment in the thread
+ok  chameleon: AI reply carries its own settled cost
+ok  chameleon: post acknowledges what is established
+ok  chameleon: stage and total spending visible
+ok  chameleon: Spec post already written from the conversation
+ok  chameleon: assumptions and unresolved questions visible in the post
+ok  chameleon: spec form demoted, never required
+ok  chameleon: no horizontal overflow at Spec (390 <= 390)
+ok  chameleon: revised plan post highlights the changed lines
+ok  chameleon: revision comment in the thread
+ok  chameleon: Fast estimate: Estimate, not a charge: a typical Fast try uses about $0.11 (based on your plan plus the context packet from what you brought in (27 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  chameleon: Best estimate updates: Estimate, not a charge: a typical Best try uses about $0.30 (the server's typical figure for that choice) and takes usually several minutes. The budget you set is the most a try can use, and it stops before going over.
+ok  chameleon: nothing spent on the build before authorization
+ok  chameleon: no horizontal overflow at Spend (390 <= 390)
+ok  chameleon: Build post shows the implementation plan
+ok  chameleon: comment during the build is in the thread, queued or as a fix request
+ok  chameleon: preview playable in the Build post
+ok  chameleon: no horizontal overflow at Build (390 <= 390)
+ok  chameleon: fix tier picker on screen
+ok  chameleon: fix build landed as version 2
+ok  chameleon: queued comment recorded as addressed in the thread
+ok  chameleon: share url on the gift origin: [local fixture URL]
+ok  chameleon: no page errors
+chameleon journey ok; screenshots in [local output]
+
+visual
+ok  visual: start at 390px has no horizontal overflow (0)
+ok  visual: start-consent at 390px has no horizontal overflow (0)
+ok  visual: 390px See opens as an invitation post
+ok  visual: see-empty at 390px has no horizontal overflow (0)
+ok  visual: 390px composer fits the first screen (bottom 837)
+ok  visual: See empty: no collapsed form was opened ([])
+ok  visual: 390px See shows stage and total spending
+ok  visual: see at 390px has no horizontal overflow (0)
+ok  visual: See: no collapsed form was opened ([])
+ok  visual: spec at 390px has no horizontal overflow (0)
+ok  visual: 390px plan completed through comments alone
+ok  visual: spec-revised at 390px has no horizontal overflow (0)
+ok  visual: Spec: no collapsed form was opened ([])
+ok  visual: 390px Spend estimate changes between Fast and Best
+ok  visual: 390px nothing spent before Send it
+ok  visual: spend at 390px has no horizontal overflow (0)
+ok  visual: 390px Build opens with the plan post
+ok  visual: build at 390px has no horizontal overflow (0)
+ok  visual: build-fix at 390px has no horizontal overflow (0)
+ok  visual: Build: no collapsed form was opened ([])
+ok  visual: share-before at 390px has no horizontal overflow (0)
+ok  visual: 390px share url on the gift origin
+ok  visual: share at 390px has no horizontal overflow (0)
+ok  visual: Share: no collapsed form was opened ([])
+ok  visual: 390px debrief has a summary
+ok  visual: 390px thread holds the fix comment before leaving
+ok  visual: my-builds at 390px has no horizontal overflow (0)
+ok  visual: 390px resume brings the thread back intact
+ok  visual: resume at 390px has no horizontal overflow (0)
+ok  visual: learn at 390px has no horizontal overflow (0)
+ok  visual: learn-issue at 390px has no horizontal overflow (0)
+ok  visual: study at 390px has no horizontal overflow (0)
+ok  visual: flashcards at 390px has no horizontal overflow (0)
+ok  visual: quiz at 390px has no horizontal overflow (0)
+ok  visual: 390px no page errors
+ok  visual: start at 1280px has no horizontal overflow (0)
+ok  visual: start-consent at 1280px has no horizontal overflow (0)
+ok  visual: 1280px See opens as an invitation post
+ok  visual: see-empty at 1280px has no horizontal overflow (0)
+ok  visual: 1280px composer fits the first screen (bottom 891)
+ok  visual: See empty: no collapsed form was opened ([])
+ok  visual: 1280px See shows stage and total spending
+ok  visual: see at 1280px has no horizontal overflow (0)
+ok  visual: See: no collapsed form was opened ([])
+ok  visual: spec at 1280px has no horizontal overflow (0)
+ok  visual: 1280px plan completed through comments alone
+ok  visual: spec-revised at 1280px has no horizontal overflow (0)
+ok  visual: Spec: no collapsed form was opened ([])
+ok  visual: 1280px Spend estimate changes between Fast and Best
+ok  visual: 1280px nothing spent before Send it
+ok  visual: spend at 1280px has no horizontal overflow (0)
+ok  visual: 1280px Build opens with the plan post
+ok  visual: build at 1280px has no horizontal overflow (0)
+ok  visual: build-fix at 1280px has no horizontal overflow (0)
+ok  visual: Build: no collapsed form was opened ([])
+ok  visual: share-before at 1280px has no horizontal overflow (0)
+ok  visual: 1280px share url on the gift origin
+ok  visual: share at 1280px has no horizontal overflow (0)
+ok  visual: Share: no collapsed form was opened ([])
+ok  visual: 1280px debrief has a summary
+ok  visual: 1280px thread holds the fix comment before leaving
+ok  visual: my-builds at 1280px has no horizontal overflow (0)
+ok  visual: 1280px resume brings the thread back intact
+ok  visual: resume at 1280px has no horizontal overflow (0)
+ok  visual: learn at 1280px has no horizontal overflow (0)
+ok  visual: learn-issue at 1280px has no horizontal overflow (0)
+ok  visual: study at 1280px has no horizontal overflow (0)
+ok  visual: flashcards at 1280px has no horizontal overflow (0)
+ok  visual: quiz at 1280px has no horizontal overflow (0)
+ok  visual: 1280px no page errors
+visual journey ok; screenshots in [local output]
+
+discuss-shots
+ok  discuss-shots: 390px plan completed through comments alone
+ok  discuss-shots: 390px queued comment captured while the build is still running (status: Build status: no version yet.)
+ok  discuss-shots: build-queued at 390px has no horizontal overflow (0)
+ok  discuss-shots: 390px Build opens with the plan post
+ok  discuss-shots: 390px pure question got a discuss reply and no proposal
+ok  discuss-shots: build-discuss at 390px has no horizontal overflow (0)
+ok  discuss-shots: 390px proposal summary reads first in plain words
+ok  discuss-shots: 390px technical diff starts collapsed
+ok  discuss-shots: 390px proposal diff shows the change when opened: ["- Title: A birthday page for my sister Maya.","- For: A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile.","- Moment: A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile.","- When A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile. -> A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile. (b1)","+ Title: A little reveal","+ For: a friend","+ Moment: a birthday","+ Look: warm and simple","+ When they tap the gift -> a hidden message appears (b1)","+ Words: Happy birthday!","+ Leave out: sound","+ - Discussed change, to apply only on explicit authorization: Please add a confetti feeling and make the message bigger when she taps."]
+ok  discuss-shots: 390px select affordance reads "Apply this revision in my next build"
+ok  discuss-shots: build-proposal at 390px has no horizontal overflow (0)
+ok  discuss-shots: 390px selecting the proposal marks it selected in thread and post, nothing built
+ok  discuss-shots: 390px no page errors
+ok  discuss-shots: 1280px plan completed through comments alone
+ok  discuss-shots: 1280px queued comment captured while the build is still running (status: Build status: no version yet.)
+ok  discuss-shots: 1280px Build opens with the plan post
+ok  discuss-shots: 1280px pure question got a discuss reply and no proposal
+ok  discuss-shots: build-discuss at 1280px has no horizontal overflow (0)
+ok  discuss-shots: 1280px proposal summary reads first in plain words
+ok  discuss-shots: 1280px technical diff starts collapsed
+ok  discuss-shots: 1280px proposal diff shows the change when opened: ["- Title: A birthday page for my sister Maya.","- For: A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile.","- Moment: A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile.","- When A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile. -> A birthday page for my sister Maya. Her cards always arrive late, so this one should open on the day and make her smile. (b1)","+ Title: A little reveal","+ For: a friend","+ Moment: a birthday","+ Look: warm and simple","+ When they tap the gift -> a hidden message appears (b1)","+ Words: Happy birthday!","+ Leave out: sound","+ - Discussed change, to apply only on explicit authorization: Please add a confetti feeling and make the message bigger when she taps."]
+ok  discuss-shots: 1280px select affordance reads "Apply this revision in my next build"
+ok  discuss-shots: build-proposal at 1280px has no horizontal overflow (0)
+ok  discuss-shots: 1280px selecting the proposal marks it selected in thread and post, nothing built
+ok  discuss-shots: 1280px no page errors
+discuss-shots ok; screenshots in [local output]
+
+keyboards
+ok  visual: start at 390px has no horizontal overflow (0)
+ok  visual: start-consent at 390px has no horizontal overflow (0)
+ok  visual: 390px See opens as an invitation post
+ok  visual: see-empty at 390px has no horizontal overflow (0)
+ok  visual: 390px composer fits the first screen (bottom 837)
+ok  visual: See empty: no collapsed form was opened ([])
+ok  visual: 390px See shows stage and total spending
+keyboard see 390 [{"id":"thread-input","visible":true,"reachable":true,"bottom":353},{"id":"thread-attach","visible":true,"reachable":true,"bottom":404},{"id":"thread-send","visible":true,"reachable":true,"bottom":404},{"id":"thread-details-toggle","visible":true,"reachable":true,"bottom":283}]
+ok  visual: see 390 visible composer and reachable controls at reduced height
+ok  visual: See: no collapsed form was opened ([])
+keyboard spec 390 [{"id":"thread-input","visible":true,"reachable":true,"bottom":353},{"id":"thread-attach","visible":true,"reachable":true,"bottom":404},{"id":"thread-send","visible":true,"reachable":true,"bottom":404},{"id":"thread-details-toggle","visible":true,"reachable":true,"bottom":283}]
+ok  visual: spec 390 visible composer and reachable controls at reduced height
+ok  visual: 390px plan completed through comments alone
+ok  visual: spec-revised at 390px has no horizontal overflow (0)
+ok  visual: Spec: no collapsed form was opened ([])
+ok  visual: 390px Spend estimate changes between Fast and Best
+ok  visual: 390px nothing spent before Send it
+keyboard spend 390 [{"id":"thread-input","visible":true,"reachable":true,"bottom":353},{"id":"thread-attach","visible":true,"reachable":true,"bottom":404},{"id":"thread-send","visible":true,"reachable":true,"bottom":404},{"id":"thread-details-toggle","visible":true,"reachable":true,"bottom":283}]
+ok  visual: spend 390 visible composer and reachable controls at reduced height
+ok  visual: 390px Build opens with the plan post
+keyboard build 390 [{"id":"thread-input","visible":true,"reachable":true,"bottom":353},{"id":"thread-attach","visible":true,"reachable":true,"bottom":404},{"id":"thread-send","visible":true,"reachable":true,"bottom":404},{"id":"thread-details-toggle","visible":true,"reachable":true,"bottom":283}]
+ok  visual: build 390 visible composer and reachable controls at reduced height
+ok  visual: preview reacts to actual tap
+ok  visual: Build: no collapsed form was opened ([])
+ok  visual: share-before at 390px has no horizontal overflow (0)
+ok  visual: 390px share url on the gift origin
+ok  visual: share at 390px has no horizontal overflow (0)
+ok  visual: Share: no collapsed form was opened ([])
+ok  visual: 390px debrief has a summary
+ok  visual: 390px thread holds the fix comment before leaving
+ok  visual: my-builds at 390px has no horizontal overflow (0)
+ok  visual: 390px resume brings the thread back intact
+ok  visual: resume at 390px has no horizontal overflow (0)
+ok  visual: start at 1280px has no horizontal overflow (0)
+ok  visual: start-consent at 1280px has no horizontal overflow (0)
+ok  visual: 1280px See opens as an invitation post
+ok  visual: see-empty at 1280px has no horizontal overflow (0)
+ok  visual: 1280px composer fits the first screen (bottom 891)
+ok  visual: See empty: no collapsed form was opened ([])
+ok  visual: 1280px See shows stage and total spending
+keyboard see 1280 [{"id":"thread-input","visible":true,"reachable":true,"bottom":411},{"id":"thread-attach","visible":true,"reachable":true,"bottom":462},{"id":"thread-send","visible":true,"reachable":true,"bottom":462},{"id":"thread-details-toggle","visible":true,"reachable":true,"bottom":363}]
+ok  visual: see 1280 visible composer and reachable controls at reduced height
+ok  visual: See: no collapsed form was opened ([])
+keyboard spec 1280 [{"id":"thread-input","visible":true,"reachable":true,"bottom":411},{"id":"thread-attach","visible":true,"reachable":true,"bottom":462},{"id":"thread-send","visible":true,"reachable":true,"bottom":462},{"id":"thread-details-toggle","visible":true,"reachable":true,"bottom":363}]
+ok  visual: spec 1280 visible composer and reachable controls at reduced height
+ok  visual: 1280px plan completed through comments alone
+ok  visual: spec-revised at 1280px has no horizontal overflow (0)
+ok  visual: Spec: no collapsed form was opened ([])
+ok  visual: 1280px Spend estimate changes between Fast and Best
+ok  visual: 1280px nothing spent before Send it
+keyboard spend 1280 [{"id":"thread-input","visible":true,"reachable":true,"bottom":411},{"id":"thread-attach","visible":true,"reachable":true,"bottom":462},{"id":"thread-send","visible":true,"reachable":true,"bottom":462},{"id":"thread-details-toggle","visible":true,"reachable":true,"bottom":363}]
+ok  visual: spend 1280 visible composer and reachable controls at reduced height
+ok  visual: 1280px Build opens with the plan post
+keyboard build 1280 [{"id":"thread-input","visible":true,"reachable":true,"bottom":411},{"id":"thread-attach","visible":true,"reachable":true,"bottom":462},{"id":"thread-send","visible":true,"reachable":true,"bottom":462},{"id":"thread-details-toggle","visible":true,"reachable":true,"bottom":363}]
+ok  visual: build 1280 visible composer and reachable controls at reduced height
+ok  visual: preview reacts to actual tap
+ok  visual: Build: no collapsed form was opened ([])
+ok  visual: share-before at 1280px has no horizontal overflow (0)
+ok  visual: 1280px share url on the gift origin
+ok  visual: share at 1280px has no horizontal overflow (0)
+ok  visual: Share: no collapsed form was opened ([])
+ok  visual: 1280px debrief has a summary
+ok  visual: 1280px thread holds the fix comment before leaving
+ok  visual: my-builds at 1280px has no horizontal overflow (0)
+ok  visual: 1280px resume brings the thread back intact
+ok  visual: resume at 1280px has no horizontal overflow (0)
+visual journey ok; screenshots in [local output]
+
+revisit
+ok  chameleon: fresh newsletter start link opens consent
+ok  chameleon: See opens as an invitation post
+ok  chameleon: no question form as the primary experience
+ok  chameleon: no horizontal overflow at See (390 <= 390)
+ok  chameleon: attachment lands in the comments
+ok  chameleon: auto-assessment of the attachment lands live in the thread
+ok  chameleon: attachment capacity visible: Brought in: 1 of 1078 KB left
+ok  chameleon: reader comment in the thread
+ok  chameleon: AI reply carries its own settled cost
+ok  chameleon: post acknowledges what is established
+ok  chameleon: stage and total spending visible
+ok  chameleon: Spec post already written from the conversation
+ok  chameleon: assumptions and unresolved questions visible in the post
+ok  chameleon: spec form demoted, never required
+ok  chameleon: no horizontal overflow at Spec (390 <= 390)
+ok  chameleon: revised plan post highlights the changed lines
+ok  chameleon: revision comment in the thread
+download 362 garden false painting false behaviour true
+ok  chameleon: export has a nonempty plan with behavior
+ok  chameleon: Fast estimate: Estimate, not a charge: a typical Fast try uses about $0.11 (based on your plan plus the context packet from what you brought in (27 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  chameleon: Best estimate updates: Estimate, not a charge: a typical Best try uses about $0.30 (the server's typical figure for that choice) and takes usually several minutes. The budget you set is the most a try can use, and it stops before going over.
+ok  chameleon: nothing spent on the build before authorization
+ok  chameleon: no horizontal overflow at Spend (390 <= 390)
+ok  chameleon: Build post shows the implementation plan
+ok  chameleon: comment during the build is in the thread, queued or as a fix request
+ok  chameleon: preview playable in the Build post
+ok  chameleon: no horizontal overflow at Build (390 <= 390)
+ok  chameleon: fix tier picker on screen
+ok  chameleon: fix build landed as version 2
+ok  chameleon: queued comment recorded as addressed in the thread
+ok  chameleon: share url on the gift origin: [local fixture URL]
+ok  chameleon: fresh browser opened gift; test interaction changed the gift
+ok  chameleon: resume kept original attachment, tally and later fix conversation
+ok  chameleon: no page errors
+chameleon journey ok; screenshots in [local output]
+
+export
+ok  chameleon: fresh newsletter start link opens consent
+ok  chameleon: See opens as an invitation post
+ok  chameleon: no question form as the primary experience
+ok  chameleon: no horizontal overflow at See (390 <= 390)
+ok  chameleon: attachment lands in the comments
+ok  chameleon: auto-assessment of the attachment lands live in the thread
+ok  chameleon: attachment capacity visible: Brought in: 1 of 1078 KB left
+ok  chameleon: reader comment in the thread
+ok  chameleon: AI reply carries its own settled cost
+ok  chameleon: post acknowledges what is established
+ok  chameleon: stage and total spending visible
+ok  chameleon: Spec post already written from the conversation
+ok  chameleon: assumptions and unresolved questions visible in the post
+ok  chameleon: spec form demoted, never required
+ok  chameleon: no horizontal overflow at Spec (390 <= 390)
+ok  chameleon: revised plan post highlights the changed lines
+ok  chameleon: revision comment in the thread
+download 365 garden true painting true behaviour true
+ok  chameleon: export has a nonempty plan with behavior
+ok  chameleon: Fast estimate: Estimate, not a charge: a typical Fast try uses about $0.11 (based on your plan plus the context packet from what you brought in (27 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  chameleon: Best estimate updates: Estimate, not a charge: a typical Best try uses about $0.30 (the server's typical figure for that choice) and takes usually several minutes. The budget you set is the most a try can use, and it stops before going over.
+ok  chameleon: nothing spent on the build before authorization
+ok  chameleon: no horizontal overflow at Spend (390 <= 390)
+ok  chameleon: Build post shows the implementation plan
+ok  chameleon: comment during the build is in the thread, queued or as a fix request
+ok  chameleon: preview playable in the Build post
+ok  chameleon: no horizontal overflow at Build (390 <= 390)
+ok  chameleon: fix tier picker on screen
+ok  chameleon: fix build landed as version 2
+ok  chameleon: queued comment recorded as addressed in the thread
+ok  chameleon: share url on the gift origin: [local fixture URL]
+ok  chameleon: fresh browser opened gift; test interaction changed the gift
+ok  chameleon: resume kept original attachment, tally and later fix conversation
+ok  chameleon: no page errors
+chameleon journey ok; screenshots in [local output]

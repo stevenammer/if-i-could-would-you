@@ -1,0 +1,15 @@
+sha256 234a22a6d7859a129a493ad3b5667599bb57680a6ffcec52e2ce64e5a3182dc6
+unsupported 2 no external step
+http 2 no external step
+foreign 2 no external step
+no admin 2 no external step
+failed switch 3 curl
+unpaused after switch 3 curl curl
+pause true 0 curl curl
+known gap: other rest reason passes 0 curl curl
+unsafe host 2 no external step
+wrong ref 2 git git
+dirty repo 2 git git git
+origin suffix mismatch 2 git git git git
+missing SQL file 2 git git git
+scp fails before remote operations 17 git git git git scp

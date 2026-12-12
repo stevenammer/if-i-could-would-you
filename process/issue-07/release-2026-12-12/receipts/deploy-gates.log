@@ -1,0 +1,15 @@
+PASS accepted manual site
+PASS refused changed build_settings
+PASS refused changed repo_url
+PASS refused changed name
+PASS refused changed published_deploy
+PASS accepted paused
+PASS refused changed resting
+PASS refused changed restReason
+PASS refused changed turnstileTestMode
+PASS refused changed personCapMicros
+PASS refused changed giftOrigin
+PASS refused rollback after someone else deployed
+PASS refused audit rule missing
+PASS refused engine down
+PASS refused missing worker files

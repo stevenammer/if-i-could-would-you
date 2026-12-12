@@ -1,0 +1,8 @@
+approval calls with spec binding: [ false, false ]
+stale hash supplied: rejected 409
+hash omitted: 201 job: 202 approved plan matches reviewed? false matches edited? true
+stale fix 202 approved source 1 actual source 2
+parallel attempts at 29/30 [ 200, 200 ] { calls: 31, state: 'running' }
+Bedrock missing credentials refuses before send
+Fast fix 503 supplied budget? false approval budget 294912 { calls: 3, paid: 610668 }
+Fast fix 503 supplied budget? true approval budget 294912 { calls: 1, paid: 203556 }

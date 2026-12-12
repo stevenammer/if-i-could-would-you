@@ -1,0 +1,155 @@
+ok  chromium forum phone: skin is forum
+ok  chromium forum phone: living post with Attach is primary on See
+ok  chromium forum phone: import panel and Export are demoted under the hood
+ok  chromium forum phone: post and comments over the See screen
+ok  chromium forum phone: flag shows only a masked excerpt
+ok  chromium forum phone: confirm button on the flagged import
+ok  chromium forum phone: thread says the flagged import has not been read yet
+ok  chromium forum phone: privacy-flagged import never assessed before confirm
+ok  chromium forum phone: confirmed
+ok  chromium forum phone: confirming triggers the automatic assessment
+ok  chromium forum phone: assessment lands in the thread live, without a reload
+ok  chromium forum phone: the confirmed import is listed
+ok  chromium forum phone: docx brought in under its file name
+ok  chromium forum phone: chat export offers its conversations
+ok  chromium forum phone: picked conversation brought in
+[extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+ok  chromium forum phone: unknown type gets the plain answer
+ok  chromium forum phone: trim shown: We kept the first 99 KB of this one. The rest didn't fit.
+ok  chromium forum phone: the only model calls while bringing text in are the assessments
+ok  chromium forum phone: context line is plain or absent: Read and checked. The AI gets 51 of the things here. 86 did not fit and were left out whole, never cut silently.
+ok  chromium forum phone: tally counts the imports: Brought in: 5 of 100 bytes left
+ok  chromium forum phone: deleted the trimmed one
+ok  chromium forum phone: no horizontal overflow at See with imports (390 <= 390)
+ok  chromium forum phone: assessment already current, no manual re-check offered
+ok  chromium forum phone: See post shows what the imports established
+ok  chromium forum phone: sidebar shows what the imports settled: 6 confirmed, 2 assumptions, 1 still to talk about. $0.12 of the $0.25 See it! stage cap used.
+ok  chromium forum phone: only a little is still open after the imports
+ok  chromium forum phone: coach can finish after one turn
+ok  chromium forum phone: coach finished from the brought context in one turn
+ok  chromium forum phone: zip export: see.md, spec.md, spec.json, context.md, coach.md, turns.md, imports/01-ChatGPT.txt, imports/02-brief.docx.txt, imports/03-ChatGPT_-Gift-for-Maya.txt, imports/04-plan-from-claude.md.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  chromium forum phone: flagged value never in the export
+ok  chromium forum phone: see.md lists what was brought
+ok  chromium forum phone: md export
+ok  chromium forum phone: export made no model call
+ok  chromium forum phone: Spec post starts from the imported plan
+ok  chromium forum phone: demoted spec form holds the same plan
+ok  chromium forum phone: no horizontal overflow at Spec (390 <= 390)
+ok  chromium forum phone: prep line: Getting ready cost $0.14. $4.86 is yours to build with.
+ok  chromium forum phone: Spend post estimate visible in both skins
+ok  chromium forum phone: no page errors
+ok  firefox forum desktop: skin is forum
+ok  firefox forum desktop: living post with Attach is primary on See
+ok  firefox forum desktop: import panel and Export are demoted under the hood
+ok  firefox forum desktop: post and comments over the See screen
+ok  firefox forum desktop: flag shows only a masked excerpt
+ok  firefox forum desktop: confirm button on the flagged import
+ok  firefox forum desktop: thread says the flagged import has not been read yet
+ok  firefox forum desktop: privacy-flagged import never assessed before confirm
+ok  firefox forum desktop: confirmed
+ok  firefox forum desktop: confirming triggers the automatic assessment
+ok  firefox forum desktop: assessment lands in the thread live, without a reload
+ok  firefox forum desktop: the confirmed import is listed
+ok  firefox forum desktop: docx brought in under its file name
+ok  firefox forum desktop: chat export offers its conversations
+ok  firefox forum desktop: picked conversation brought in
+[extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+ok  firefox forum desktop: unknown type gets the plain answer
+ok  firefox forum desktop: trim shown: We kept the first 99 KB of this one. The rest didn't fit.
+ok  firefox forum desktop: the only model calls while bringing text in are the assessments
+ok  firefox forum desktop: context line is plain or absent: Read and checked. The AI gets 51 of the things here. 86 did not fit and were left out whole, never cut silently.
+ok  firefox forum desktop: tally counts the imports: Brought in: 5 of 100 bytes left
+ok  firefox forum desktop: deleted the trimmed one
+ok  firefox forum desktop: assessment already current, no manual re-check offered
+ok  firefox forum desktop: See post shows what the imports established
+ok  firefox forum desktop: sidebar shows what the imports settled: 6 confirmed, 2 assumptions, 1 still to talk about. $0.12 of the $0.25 See it! stage cap used.
+ok  firefox forum desktop: only a little is still open after the imports
+ok  firefox forum desktop: coach can finish after one turn
+ok  firefox forum desktop: coach finished from the brought context in one turn
+ok  firefox forum desktop: zip export: see.md, spec.md, spec.json, context.md, coach.md, turns.md, imports/01-ChatGPT.txt, imports/02-brief.docx.txt, imports/03-ChatGPT_-Gift-for-Maya.txt, imports/04-plan-from-claude.md.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  firefox forum desktop: flagged value never in the export
+ok  firefox forum desktop: see.md lists what was brought
+ok  firefox forum desktop: md export
+ok  firefox forum desktop: export made no model call
+ok  firefox forum desktop: Spec post starts from the imported plan
+ok  firefox forum desktop: demoted spec form holds the same plan
+ok  firefox forum desktop: prep line: Getting ready cost $0.14. $4.86 is yours to build with.
+ok  firefox forum desktop: Spend post estimate visible in both skins
+ok  firefox forum desktop: no page errors
+ok  chromium terminal desktop: skin is terminal
+ok  chromium terminal desktop: living post with Attach is primary on See
+ok  chromium terminal desktop: import panel and Export are demoted under the hood
+ok  chromium terminal desktop: post and comments over the See screen
+ok  chromium terminal desktop: flag shows only a masked excerpt
+ok  chromium terminal desktop: confirm button on the flagged import
+ok  chromium terminal desktop: thread says the flagged import has not been read yet
+ok  chromium terminal desktop: privacy-flagged import never assessed before confirm
+ok  chromium terminal desktop: confirmed
+ok  chromium terminal desktop: confirming triggers the automatic assessment
+ok  chromium terminal desktop: assessment lands in the thread live, without a reload
+ok  chromium terminal desktop: the confirmed import is listed
+ok  chromium terminal desktop: docx brought in under its file name
+ok  chromium terminal desktop: chat export offers its conversations
+ok  chromium terminal desktop: picked conversation brought in
+[extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+ok  chromium terminal desktop: unknown type gets the plain answer
+ok  chromium terminal desktop: trim shown: We kept the first 99 KB of this one. The rest didn't fit.
+ok  chromium terminal desktop: the only model calls while bringing text in are the assessments
+ok  chromium terminal desktop: context line is plain or absent: Read and checked. The AI gets 51 of the things here. 86 did not fit and were left out whole, never cut silently.
+ok  chromium terminal desktop: tally counts the imports: Brought in: 5 of 100 bytes left
+ok  chromium terminal desktop: deleted the trimmed one
+ok  chromium terminal desktop: assessment already current, no manual re-check offered
+ok  chromium terminal desktop: See post shows what the imports established
+ok  chromium terminal desktop: sidebar shows what the imports settled: 6 confirmed, 2 assumptions, 1 still to talk about. $0.12 of the $0.25 See it! stage cap used.
+ok  chromium terminal desktop: only a little is still open after the imports
+ok  chromium terminal desktop: coach can finish after one turn
+ok  chromium terminal desktop: coach finished from the brought context in one turn
+ok  chromium terminal desktop: zip export: see.md, spec.md, spec.json, context.md, coach.md, turns.md, imports/01-ChatGPT.txt, imports/02-brief.docx.txt, imports/03-ChatGPT_-Gift-for-Maya.txt, imports/04-plan-from-claude.md.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  chromium terminal desktop: flagged value never in the export
+ok  chromium terminal desktop: see.md lists what was brought
+ok  chromium terminal desktop: md export
+ok  chromium terminal desktop: export made no model call
+ok  chromium terminal desktop: Spec post starts from the imported plan
+ok  chromium terminal desktop: demoted spec form holds the same plan
+ok  chromium terminal desktop: prep line: Getting ready cost $0.14. $4.86 is yours to build with.
+ok  chromium terminal desktop: Spend post estimate visible in both skins
+ok  chromium terminal desktop: no page errors
+ok  firefox terminal desktop: skin is terminal
+ok  firefox terminal desktop: living post with Attach is primary on See
+ok  firefox terminal desktop: import panel and Export are demoted under the hood
+ok  firefox terminal desktop: post and comments over the See screen
+ok  firefox terminal desktop: flag shows only a masked excerpt
+ok  firefox terminal desktop: confirm button on the flagged import
+ok  firefox terminal desktop: thread says the flagged import has not been read yet
+ok  firefox terminal desktop: privacy-flagged import never assessed before confirm
+ok  firefox terminal desktop: confirmed
+ok  firefox terminal desktop: confirming triggers the automatic assessment
+ok  firefox terminal desktop: assessment lands in the thread live, without a reload
+ok  firefox terminal desktop: the confirmed import is listed
+ok  firefox terminal desktop: docx brought in under its file name
+ok  firefox terminal desktop: chat export offers its conversations
+ok  firefox terminal desktop: picked conversation brought in
+[extract] {"event":"extract_failed","code":"unsupported","ext":"xyz","bytes":6}
+ok  firefox terminal desktop: unknown type gets the plain answer
+ok  firefox terminal desktop: trim shown: We kept the first 99 KB of this one. The rest didn't fit.
+ok  firefox terminal desktop: the only model calls while bringing text in are the assessments
+ok  firefox terminal desktop: context line is plain or absent: Read and checked. The AI gets 51 of the things here. 86 did not fit and were left out whole, never cut silently.
+ok  firefox terminal desktop: tally counts the imports: Brought in: 5 of 100 bytes left
+ok  firefox terminal desktop: deleted the trimmed one
+ok  firefox terminal desktop: assessment already current, no manual re-check offered
+ok  firefox terminal desktop: See post shows what the imports established
+ok  firefox terminal desktop: sidebar shows what the imports settled: 6 confirmed, 2 assumptions, 1 still to talk about. $0.12 of the $0.25 See it! stage cap used.
+ok  firefox terminal desktop: only a little is still open after the imports
+ok  firefox terminal desktop: coach can finish after one turn
+ok  firefox terminal desktop: coach finished from the brought context in one turn
+ok  firefox terminal desktop: zip export: see.md, spec.md, spec.json, context.md, coach.md, turns.md, imports/01-ChatGPT.txt, imports/02-brief.docx.txt, imports/03-ChatGPT_-Gift-for-Maya.txt, imports/04-plan-from-claude.md.txt, CONTINUE_IN_ANOTHER_AI.md
+ok  firefox terminal desktop: flagged value never in the export
+ok  firefox terminal desktop: see.md lists what was brought
+ok  firefox terminal desktop: md export
+ok  firefox terminal desktop: export made no model call
+ok  firefox terminal desktop: Spec post starts from the imported plan
+ok  firefox terminal desktop: demoted spec form holds the same plan
+ok  firefox terminal desktop: prep line: Getting ready cost $0.14. $4.86 is yours to build with.
+ok  firefox terminal desktop: Spend post estimate visible in both skins
+ok  firefox terminal desktop: no page errors
+all adaptive runs ok; screenshots in release/receipts/adaptive

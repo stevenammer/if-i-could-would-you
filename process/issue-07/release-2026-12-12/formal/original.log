@@ -1,0 +1,7 @@
+fe2f19b7a76543a3d08911b0ede7537db7f12d10
+067285a616216fbbdf6c63c63a818e4e32fa72899245c4d8945835d363f7464b  Ledger.lean
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+ℹ [2/4] Built Ledger (3.3s)
+info: Ledger.lean:706:0: 'Ledger.safety' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Ledger.lean:707:0: 'Ledger.settled_le_reserved' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully (4 jobs).

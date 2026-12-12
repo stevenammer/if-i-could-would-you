@@ -1,0 +1,179 @@
+ok  desktop: four-stage stepper shown
+ok  desktop: See it! is the current stage
+ok  desktop: See opens as an invitation post
+ok  desktop: composer is Post plus the next stage (Spec it!)
+ok  desktop: old question and spec forms are not primary
+ok  desktop: See details start collapsed
+ok  desktop: empty thread says how to start
+ok  desktop: See shows AI help used, starting at $0.00
+ok  desktop: coach opener in the See coach log
+ok  desktop: reader post in the thread
+ok  desktop: coach reply carries its own settled cost in the thread
+ok  desktop: coach log shows the per-reply cost
+ok  desktop: composer send becomes Reply after the first post
+ok  desktop: coach can be finished after one answer
+ok  desktop: See budget moved after the coach turn
+ok  desktop: attached file in the import list
+ok  desktop: attachment chip in the thread
+ok  desktop: auto-assessment of the attachment lands in the thread
+ok  desktop: import tally shown
+ok  desktop: search text stays text in the UI
+ok  desktop: hostile snippet shown literally
+ok  desktop: search count and flat charge shown
+ok  desktop: coach finish hands the answers to the plan step
+ok  desktop: see.md downloaded with its sections in order
+ok  desktop: see.md names what was brought in
+ok  desktop: Spec starts seeded from the coach conversation
+ok  desktop: Spec opens with the plan post already written
+ok  desktop: Spec post shows assumptions or unresolved questions
+ok  desktop: spec form is demoted, not primary
+ok  desktop: composer is Reply plus Spend it!
+ok  desktop: spec.md downloaded
+ok  desktop: copy-out prompt shown
+ok  desktop: feedback shown with its label
+ok  desktop: revise proposal is labeled
+ok  desktop: revise is a proposal: the plan is unchanged
+ok  desktop: saved the proposal with Use this plan
+ok  desktop: Spec shows AI help used
+ok  desktop: Spec coach reply in the thread
+ok  desktop: Spend post shows Fast and Best
+ok  desktop: Spend estimate labeled with its basis: Estimate, not a charge: a typical Fast try uses about $0.10 (based on your plan plus the context packet from what you brought in (3 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  desktop: nothing spends before authorization
+ok  desktop: Spend composer is Reply only; Send it in the post authorizes
+ok  desktop: discussion cost explicit before sending: One AI reply: usually about $0.0297 of your budget (estimate from the size of your plan and what you brought in, not a charge); one try never costs more than $0.0737. The exact cost shows on the reply.
+ok  desktop: Spend question gets a discussion reply, no build spend
+ok  desktop: Spend discussion reply is grounded in the estimate
+ok  desktop: a pure Spend question is marked discussed, not queued
+ok  desktop: no queued comment counted for a question
+ok  desktop: Spend post after a resume: Send step visible and ready
+ok  desktop: Fast budget starts at its floor, rounded up to cents
+ok  desktop: budget input min and step
+ok  desktop: Fast estimate with its basis: Fast: you can allow from $0.23 to $1.00 for this try, and it stops before going over what you allow. Estimate, not a charge: a typical Fast try uses about $0.10 (based on your plan plus the context packet from what you brought in (3 KB of context)). What a try actually used shows under Your tries after it runs.
+ok  desktop: prep line: Getting ready cost $0.0940. $4.88 is yours to build with.
+ok  desktop: spend line before any turn (discussion reply counted): Spent on building and discussing so far: $0.0216. You have $4.88 left of your $5.00 per-person budget for everything here.
+ok  desktop: a refused budget shows the server message
+ok  desktop: a refused budget sent nothing
+ok  desktop: first turn listed
+ok  desktop: Build opens with the agent plan post
+ok  desktop: the Spend question never appears verbatim in the build plan
+ok  desktop: try shows the newest version
+ok  desktop: build status names the version
+ok  desktop: composer is Reply plus Share it!
+ok  desktop: fix tier picker is always on screen in the Build post
+ok  desktop: Build comment discussed + saved as fix request, nothing built yet
+ok  desktop: fix approval in the post names the comment
+ok  desktop: detailed fix form stays demoted
+ok  desktop: approval carries reviewed plan and revision
+ok  desktop: fix binds source version and spending limit
+ok  desktop: the fix landed as version 2
+ok  desktop: per-try costs include the comment fix: Fast build: this try cost you $0.0216 of the $0.30 you allowed, done, version 1.Fast fix (from your comment): this try cost you $0.0216 of the $0.29 you allowed, done, version 2.
+ok  desktop: back on Send for another try: Send step visible and ready
+ok  desktop: Best budget defaults to its maximum
+ok  desktop: changing Fast/Best updates the post estimate
+ok  desktop: Best estimate with its basis: Best: you can allow from $0.10 to $1.00 for this try, and it stops before going over what you allow. Estimate, not a charge: a typical Best try uses about $0.30 (the server's typical figure for that choice). What a try actually used shows under Your tries after it runs.
+ok  desktop: Best version fix picker defaults to Best and disables Fast, no dead end
+ok  desktop: turn 1: Fast build: you allowed up to $0.30, this try cost you $0.0216, done, version 1.
+ok  desktop: turn 2: Fast fix: you allowed up to $0.29, this try cost you $0.0216, done, version 2.
+ok  desktop: turn 3: Best build: you allowed up to $0.50, this try cost you $0.0216, done, version 3.
+ok  desktop: spend line after: Spent on building and discussing so far: $0.11. You have $4.79 left of your $5.00 per-person budget for everything here.
+ok  desktop: a project with turns resumes on Send: Send step visible and ready
+ok  desktop: the resumed Send page lists all three turns
+ok  desktop: playable gift leads the Build post, plan and thread after
+ok  desktop: share surface shows the playable gift itself, no extra navigation
+ok  desktop: playable gift leads the share surface, share controls after
+ok  desktop: share url on the gift origin: [synthetic loopback gift]
+ok  desktop: manage code never in the URL
+ok  desktop: no advance button once sharing is the post itself
+ok  desktop: no page errors
+ok  phone: four-stage stepper shown
+ok  phone: See it! is the current stage
+ok  phone: See opens as an invitation post
+ok  phone: composer is Post plus the next stage (Spec it!)
+ok  phone: old question and spec forms are not primary
+ok  phone: See details start collapsed
+ok  phone: empty thread says how to start
+ok  phone: See shows AI help used, starting at $0.00
+ok  phone: coach opener in the See coach log
+ok  phone: no horizontal overflow at See (390 <= 390)
+ok  phone: reader post in the thread
+ok  phone: coach reply carries its own settled cost in the thread
+ok  phone: coach log shows the per-reply cost
+ok  phone: composer send becomes Reply after the first post
+ok  phone: coach can be finished after one answer
+ok  phone: See budget moved after the coach turn
+ok  phone: attached file in the import list
+ok  phone: attachment chip in the thread
+ok  phone: auto-assessment of the attachment lands in the thread
+ok  phone: import tally shown
+ok  phone: search text stays text in the UI
+ok  phone: hostile snippet shown literally
+ok  phone: search count and flat charge shown
+ok  phone: coach finish hands the answers to the plan step
+ok  phone: see.md downloaded with its sections in order
+ok  phone: see.md names what was brought in
+ok  phone: Spec starts seeded from the coach conversation
+ok  phone: Spec opens with the plan post already written
+ok  phone: Spec post shows assumptions or unresolved questions
+ok  phone: spec form is demoted, not primary
+ok  phone: composer is Reply plus Spend it!
+ok  phone: no horizontal overflow at Spec (390 <= 390)
+ok  phone: spec.md downloaded
+ok  phone: copy-out prompt shown
+ok  phone: feedback shown with its label
+ok  phone: revise proposal is labeled
+ok  phone: revise is a proposal: the plan is unchanged
+ok  phone: saved the proposal with Use this plan
+ok  phone: Spec shows AI help used
+ok  phone: Spec coach reply in the thread
+ok  phone: Spend post shows Fast and Best
+ok  phone: Spend estimate labeled with its basis: Estimate, not a charge: a typical Fast try uses about $0.10 (based on your plan plus the context packet from what you brought in (3 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  phone: nothing spends before authorization
+ok  phone: Spend composer is Reply only; Send it in the post authorizes
+ok  phone: discussion cost explicit before sending: One AI reply: usually about $0.0297 of your budget (estimate from the size of your plan and what you brought in, not a charge); one try never costs more than $0.0737. The exact cost shows on the reply.
+ok  phone: Spend question gets a discussion reply, no build spend
+ok  phone: Spend discussion reply is grounded in the estimate
+ok  phone: a pure Spend question is marked discussed, not queued
+ok  phone: no queued comment counted for a question
+ok  phone: Spend post after a resume: Send step visible and ready
+ok  phone: Fast budget starts at its floor, rounded up to cents
+ok  phone: budget input min and step
+ok  phone: Fast estimate with its basis: Fast: you can allow from $0.23 to $1.00 for this try, and it stops before going over what you allow. Estimate, not a charge: a typical Fast try uses about $0.10 (based on your plan plus the context packet from what you brought in (3 KB of context)). What a try actually used shows under Your tries after it runs.
+ok  phone: prep line: Getting ready cost $0.0940. $4.88 is yours to build with.
+ok  phone: spend line before any turn (discussion reply counted): Spent on building and discussing so far: $0.0216. You have $4.88 left of your $5.00 per-person budget for everything here.
+ok  phone: no horizontal overflow at Spend (390 <= 390)
+ok  phone: a refused budget shows the server message
+ok  phone: a refused budget sent nothing
+ok  phone: first turn listed
+ok  phone: Build opens with the agent plan post
+ok  phone: the Spend question never appears verbatim in the build plan
+ok  phone: try shows the newest version
+ok  phone: build status names the version
+ok  phone: composer is Reply plus Share it!
+ok  phone: fix tier picker is always on screen in the Build post
+ok  phone: no horizontal overflow at Build (390 <= 390)
+ok  phone: Build comment discussed + saved as fix request, nothing built yet
+ok  phone: fix approval in the post names the comment
+ok  phone: detailed fix form stays demoted
+ok  phone: approval carries reviewed plan and revision
+ok  phone: fix binds source version and spending limit
+ok  phone: the fix landed as version 2
+ok  phone: per-try costs include the comment fix: Fast build: this try cost you $0.0216 of the $0.30 you allowed, done, version 1.Fast fix (from your comment): this try cost you $0.0216 of the $0.29 you allowed, done, version 2.
+ok  phone: back on Send for another try: Send step visible and ready
+ok  phone: Best budget defaults to its maximum
+ok  phone: changing Fast/Best updates the post estimate
+ok  phone: Best estimate with its basis: Best: you can allow from $0.10 to $1.00 for this try, and it stops before going over what you allow. Estimate, not a charge: a typical Best try uses about $0.30 (the server's typical figure for that choice). What a try actually used shows under Your tries after it runs.
+ok  phone: Best version fix picker defaults to Best and disables Fast, no dead end
+ok  phone: turn 1: Fast build: you allowed up to $0.30, this try cost you $0.0216, done, version 1.
+ok  phone: turn 2: Fast fix: you allowed up to $0.29, this try cost you $0.0216, done, version 2.
+ok  phone: turn 3: Best build: you allowed up to $0.50, this try cost you $0.0216, done, version 3.
+ok  phone: spend line after: Spent on building and discussing so far: $0.11. You have $4.79 left of your $5.00 per-person budget for everything here.
+ok  phone: a project with turns resumes on Send: Send step visible and ready
+ok  phone: the resumed Send page lists all three turns
+ok  phone: playable gift leads the Build post, plan and thread after
+ok  phone: share surface shows the playable gift itself, no extra navigation
+ok  phone: playable gift leads the share surface, share controls after
+ok  phone: share url on the gift origin: [synthetic loopback gift]
+ok  phone: manage code never in the URL
+ok  phone: no advance button once sharing is the post itself
+ok  phone: no page errors
+all stages runs ok; screenshots in release/receipts/stages-release

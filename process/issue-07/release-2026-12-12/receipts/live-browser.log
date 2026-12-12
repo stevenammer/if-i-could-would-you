@@ -1,0 +1,14 @@
+390 https://if-i-could-issue-7.netlify.app / 200 landing overflow 0 errors 0
+390 https://if-i-could-issue-7.netlify.app /?start=see&new=1 200 disclosures overflow 0 errors 1
+390 https://if-i-could-issue-7.netlify.app /builds/ 200 builds overflow 0 errors 1
+390 https://if-i-could-issue-7.netlify.app /learn/ 200 learn overflow 0 errors 1
+390 https://if-i-could-issue-7.netlify.app /play/sample 200 preview overflow 0 errors 2
+390 https://if-i-could-gifts.netlify.app /play/sample 200 recipient overflow 0 errors 3
+Page and console errors ["error Unrecognized Content-Security-Policy directive 'webrtc'.","error Unrecognized Content-Security-Policy directive 'webrtc'.","error Unrecognized Content-Security-Policy directive 'webrtc'."]
+1280 https://if-i-could-issue-7.netlify.app / 200 landing overflow 0 errors 0
+1280 https://if-i-could-issue-7.netlify.app /?start=see&new=1 200 disclosures overflow 0 errors 1
+1280 https://if-i-could-issue-7.netlify.app /builds/ 200 builds overflow 0 errors 1
+1280 https://if-i-could-issue-7.netlify.app /learn/ 200 learn overflow 0 errors 1
+1280 https://if-i-could-issue-7.netlify.app /play/sample 200 preview overflow 0 errors 2
+1280 https://if-i-could-gifts.netlify.app /play/sample 200 recipient overflow 0 errors 3
+Page and console errors ["error Unrecognized Content-Security-Policy directive 'webrtc'.","error Unrecognized Content-Security-Policy directive 'webrtc'.","error Unrecognized Content-Security-Policy directive 'webrtc'."]

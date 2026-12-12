@@ -1,0 +1,141 @@
+TAP version 13
+# Subtest: B1 parallel reserves near every cap: exactly cap-worth lands (person/day/total/network)
+ok 1 - B1 parallel reserves near every cap: exactly cap-worth lands (person/day/total/network)
+  ---
+  duration_ms: 2693.950104
+  type: 'test'
+  ...
+# Subtest: B2 duplicate settlement races: settle/settle, settle/expire, orphan/settle/release charge once
+ok 2 - B2 duplicate settlement races: settle/settle, settle/expire, orphan/settle/release charge once
+  ---
+  duration_ms: 559.69797
+  type: 'test'
+  ...
+# B3 stage-cap race: results=fulfilled,rejected:stage_cap used=250000 cap=250000
+# Subtest: B3 stage cap: two parallel See calls near the cap cannot both reserve past it
+ok 3 - B3 stage cap: two parallel See calls near the cap cannot both reserve past it
+  ---
+  duration_ms: 391.817001
+  type: 'test'
+  ...
+# Subtest: B4 unauthorized builds: no/bogus/foreign approval, missing Turnstile, mismatched tier/operation, budget bypass
+ok 4 - B4 unauthorized builds: no/bogus/foreign approval, missing Turnstile, mismatched tier/operation, budget bypass
+  ---
+  duration_ms: 1214.146257
+  type: 'test'
+  ...
+# Subtest: B5 Turnstile verifier fails closed: unset secret, fail/spent secrets, bad siteverify answers
+ok 5 - B5 Turnstile verifier fails closed: unset secret, fail/spent secrets, bad siteverify answers
+  ---
+  duration_ms: 10.539639
+  type: 'test'
+  ...
+# B6 proposal specRev=1 current specRev=2 bodyHasOldLook=true
+# Subtest: B6 stale proposal: spec edited while the discuss reply is in flight must not launder the proposal
+ok 6 - B6 stale proposal: spec edited while the discuss reply is in flight must not launder the proposal
+  ---
+  duration_ms: 1602.206218
+  type: 'test'
+  ...
+# B7 fix-after-spec-edit: status=failed errorCode=spec_changed version=1 calls=
+# Subtest: B7 spec edited after a fix is authorized but before it runs: fix must not spend on the voided plan
+ok 7 - B7 spec edited after a fix is authorized but before it runs: fix must not spend on the voided plan
+  ---
+  duration_ms: 804.405308
+  type: 'test'
+  ...
+# B8 double-authorize: 202/fc7a3ee3-50f5-4e21-9d1c-520aca02a200 202/fc7a3ee3-50f5-4e21-9d1c-520aca02a200
+# Subtest: B8 concurrent double authorization of one proposal applies it once; re-apply refused
+ok 8 - B8 concurrent double authorization of one proposal applies it once; re-apply refused
+  ---
+  duration_ms: 1581.191442
+  type: 'test'
+  ...
+# Subtest: B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak
+ok 9 - B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak
+  ---
+  duration_ms: 873.052975
+  type: 'test'
+  ...
+# B10 build-failure: status=failed queued=1 bodies=Add falling stars
+# Subtest: B10 lost comments: discuss failure, budget exhaustion and build failure all keep the comment queued
+ok 10 - B10 lost comments: discuss failure, budget exhaustion and build failure all keep the comment queued
+  ---
+  duration_ms: 1001.638963
+  type: 'test'
+  ...
+# Subtest: B11 conflicting revisions: concurrent spec saves serialize, rev is monotonic, approvals void
+ok 11 - B11 conflicting revisions: concurrent spec saves serialize, rev is monotonic, approvals void
+  ---
+  duration_ms: 83.379336
+  type: 'test'
+  ...
+# B12 parallel comments: actions=discuss,discuss,discuss,queued,queued
+# Subtest: B12 discuss concurrency: parallel comments get one reply at a time and cannot race past the turn cap
+not ok 12 - B12 discuss concurrency: parallel comments get one reply at a time and cannot race past the turn cap
+  ---
+  duration_ms: 138.207841
+  type: 'test'
+  location: '/tmp/tmp.peGq7bSBvK/test/adversarial-scenarios.test.mjs:382:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    one discuss reply at a time
+
+    3 !== 1
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 3
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/tmp.peGq7bSBvK/test/adversarial-scenarios.test.mjs:389:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: C1 composed: discuss during running build + budget exhaustion + stale proposal
+not ok 13 - C1 composed: discuss during running build + budget exhaustion + stale proposal
+  ---
+  duration_ms: 375.04357
+  type: 'test'
+  location: '/tmp/tmp.peGq7bSBvK/test/adversarial-scenarios.test.mjs:411:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+
+    'failed' !== 'done'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'done'
+  actual: 'failed'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/tmp.peGq7bSBvK/test/adversarial-scenarios.test.mjs:431:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# C2 assess retry: 202 {"jobId":"b5862c5b-f0ea-4d9f-80af-7190b372a09e","existing":true}
+# Subtest: C2 composed: secret redaction + assessment failure + retry
+ok 14 - C2 composed: secret redaction + assessment failure + retry
+  ---
+  duration_ms: 445.82338
+  type: 'test'
+  ...
+# Subtest: C4 composed: question classification + queued change + authorization applies only the change
+ok 15 - C4 composed: question classification + queued change + authorization applies only the change
+  ---
+  duration_ms: 453.001603
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 13
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12996.187619

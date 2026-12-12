@@ -1,0 +1,12 @@
+# Subtest: test/ledger-markstarted.test.mjs
+ok 2 - test/ledger-markstarted.test.mjs
+  ---
+  duration_ms: 12818.004554
+  type: 'test'
+  ...
+# Subtest: test/ledger-model.test.mjs
+ok 3 - test/ledger-model.test.mjs
+  ---
+  duration_ms: 60863.378215
+  type: 'test'
+  ...

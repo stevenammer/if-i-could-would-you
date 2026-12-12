@@ -1,0 +1,30 @@
+ok  chameleon: See opens as an invitation post
+ok  chameleon: no question form as the primary experience
+ok  chameleon: no horizontal overflow at See (390 <= 390)
+ok  chameleon: attachment lands in the comments
+ok  chameleon: auto-assessment of the attachment lands live in the thread
+ok  chameleon: attachment capacity visible: Brought in: 1 of 1078 KB left
+ok  chameleon: reader comment in the thread
+ok  chameleon: AI reply carries its own settled cost
+ok  chameleon: post acknowledges what is established
+ok  chameleon: stage and total spending visible
+ok  chameleon: Spec post already written from the conversation
+ok  chameleon: assumptions and unresolved questions visible in the post
+ok  chameleon: spec form demoted, never required
+ok  chameleon: no horizontal overflow at Spec (390 <= 390)
+ok  chameleon: revised plan post highlights the changed lines
+ok  chameleon: revision comment in the thread
+ok  chameleon: Fast estimate: Estimate, not a charge: a typical Fast try uses about $0.11 (based on your plan plus the context packet from what you brought in (27 KB of context)) and takes usually a minute or so. The budget you set is the most a try can use, and it stops before going over.
+ok  chameleon: Best estimate updates: Estimate, not a charge: a typical Best try uses about $0.30 (the server's typical figure for that choice) and takes usually several minutes. The budget you set is the most a try can use, and it stops before going over.
+ok  chameleon: nothing spent on the build before authorization
+ok  chameleon: no horizontal overflow at Spend (390 <= 390)
+ok  chameleon: Build post shows the implementation plan
+ok  chameleon: comment during the build is in the thread, queued or as a fix request
+ok  chameleon: preview playable in the Build post
+ok  chameleon: no horizontal overflow at Build (390 <= 390)
+ok  chameleon: fix tier picker on screen
+ok  chameleon: fix build landed as version 2
+ok  chameleon: queued comment recorded as addressed in the thread
+ok  chameleon: share url on the gift origin: [synthetic loopback gift]
+ok  chameleon: no page errors
+chameleon journey ok; screenshots in release/receipts/chameleon

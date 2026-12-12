@@ -1,0 +1,77 @@
+TAP version 13
+# 1797076380087 undici:client:connected 1 other undefined undefined
+# 1797076380092 undici:client:sendHeaders 1 other undefined undefined
+# 1797076380137 undici:client:connected 2 other undefined undefined
+# 1797076380138 undici:client:sendHeaders 2 other undefined undefined
+# 1797076380235 undici:client:sendHeaders 1 other undefined undefined
+# 1797076380684 undici:client:sendHeaders 2 other undefined undefined
+# 1797076380805 undici:client:sendHeaders 1 other undefined undefined
+# 1797076381459 undici:client:connected 3 other undefined undefined
+# 1797076381460 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076381485 undici:client:sendHeaders 2 other undefined undefined
+# 1797076381738 undici:client:connected 4 other undefined undefined
+# 1797076381738 undici:client:sendHeaders 4 test upstream undefined undefined
+# 1797076381745 undici:client:sendHeaders 1 other undefined undefined
+# 1797076381981 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076381997 undici:client:sendHeaders 1 other undefined undefined
+# 1797076382039 undici:client:sendHeaders 4 test upstream undefined undefined
+# 1797076382069 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076382102 undici:client:sendHeaders 4 test upstream undefined undefined
+# 1797076382108 undici:client:sendHeaders 1 other undefined undefined
+# 1797076382356 undici:client:sendHeaders 1 other undefined undefined
+# Subtest: every model call goes to the explicit upstream, with its key, never the agent bearer; metered from its usage
+ok 1 - every model call goes to the explicit upstream, with its key, never the agent bearer; metered from its usage
+  ---
+  duration_ms: 10702.728641
+  type: 'test'
+  ...
+# 1797076382432 undici:client:sendHeaders 2 other undefined undefined
+# 1797076382449 undici:client:sendHeaders 1 other undefined undefined
+# 1797076382455 undici:client:sendHeaders 2 other undefined undefined
+# 1797076382486 undici:client:sendHeaders 1 other undefined undefined
+# 1797076382503 undici:client:sendHeaders 2 other undefined undefined
+# 1797076382602 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076382602 undici:client:sendHeaders 1 other undefined undefined
+# 1797076382655 undici:client:sendHeaders 4 test upstream undefined undefined
+# 1797076382682 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076382746 undici:client:sendHeaders 1 other undefined undefined
+# Subtest: 402 past maxMicros: bigger upstream usage allows fewer calls, later model steps never run, the run ends cap_reached
+ok 2 - 402 past maxMicros: bigger upstream usage allows fewer calls, later model steps never run, the run ends cap_reached
+  ---
+  duration_ms: 343.470444
+  type: 'test'
+  ...
+# 1797076382769 undici:client:sendHeaders 2 other undefined undefined
+# 1797076382773 undici:client:sendHeaders 1 other undefined undefined
+# 1797076382780 undici:client:sendHeaders 2 other undefined undefined
+# 1797076382827 undici:client:sendHeaders 1 other undefined undefined
+# 1797076382849 undici:client:sendHeaders 2 other undefined undefined
+# 1797076382941 undici:client:sendHeaders 3 test upstream undefined undefined
+# 1797076382942 undici:client:sendHeaders 1 other undefined undefined
+# 1797076383126 undici:client:sendHeaders 1 other undefined undefined
+# Subtest: 403 with nothing forwarded for unknown, finished and stopped runs
+ok 3 - 403 with nothing forwarded for unknown, finished and stopped runs
+  ---
+  duration_ms: 512.426804
+  type: 'test'
+  ...
+# 1797076389971 undici:client:sendHeaders 3 test upstream undefined undefined
+# Subtest: ctx.upstream passed in also wins over PROVIDER=fake
+ok 4 - ctx.upstream passed in also wins over PROVIDER=fake
+  ---
+  duration_ms: 6702.619127
+  type: 'test'
+  ...
+# 1797076389991 closed 4
+# 1797076389991 closed 2
+# 1797076389991 closed 1
+# 1797076389991 closed 3
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 29581.943185

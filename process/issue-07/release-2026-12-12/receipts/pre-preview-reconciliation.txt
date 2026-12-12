@@ -1,0 +1,13 @@
+Source check 2026-12-12
+Main fe2f19b7a76543a3d08911b0ede7537db7f12d10
+Muse identifies e3bd8d1. The object was unavailable on the origin. Restored the final 1,035,227-byte Drive reader-thread.patch on this exact base.
+7ee219e91fd6694ad902ef5722140c2b5d08d716 17012a8a1fc265c4a844e788c4c10d57414d1bb2 Distinguish stopped runs from exhausted call counters and verify funded retries
+cbd5bed0e707e5d03ebb16eac6a73743edd9257b 50f4d7fcc52a5ed7f532717ec6770c4c3a6df122 Bind reader approvals to reviewed versions and enforce concurrent reply, call and retry limits
+54cd6fc3e0d86a8144916a675a7be77793b7be4e a5f52a83004cfd69d8e4abb66f6dfd48ceaf618d Issue 7: restore Muse final reader thread release from e3bd8d1 patch
+3a1ae8f29cd2592fa841c2551c3e7de8dd3dae7c34d07e8195238f11a3af0d0c  source/reader-thread.patch
+477849092c677d822f406849b665151f1d3040d8eeef64cf48e4c1cf4866ff97  receipts/complete-release.patch
+3a1ae8f29cd2592fa841c2551c3e7de8dd3dae7c34d07e8195238f11a3af0d0c  receipts/regenerated.patch
+50cdebdd6543a2f6820d5da11c8bddab0f0bd0c12663a40d9a0929f2dec13dc3  receipts/repairs.patch
+regenerated fe2f19b -> 54cd6fc byte-identical
+complete-release fe2f19b -> 7ee219e byte-identical
+repairs 54cd6fc -> 7ee219e byte-identical
