@@ -345,9 +345,9 @@ export function registerStageRoutes(d) {
     }
     const next = applyCorrection(coachState(project), { id: body.id, action: body.action, text: body.text, importText });
     if (!next) fail(404, 'not_found', "That assumption isn't there anymore.");
-    const updated = await sql(`UPDATE projects SET quest_coach = $2::jsonb, updated_at = $3::timestamptz
+    const updated = await d.stageWrite(project, ['see'], (tx) => tx(`UPDATE projects SET quest_coach = $2::jsonb, updated_at = $3::timestamptz
       WHERE id = $1 AND quest_coach IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
-    [project.id, JSON.stringify(next), nowIso(), project.quest_coach ? JSON.stringify(project.quest_coach) : null]);
+    [project.id, JSON.stringify(next), nowIso(), project.quest_coach ? JSON.stringify(project.quest_coach) : null]));
     if (!updated.length) fail(409, 'busy_project', 'Try that again.');
     return json(200, await coachView(updated[0], visitor, request));
   });
@@ -368,9 +368,9 @@ export function registerStageRoutes(d) {
       const adaptive = { ...(project.adaptive || {}), answers: { ...(project.adaptive?.answers || {}), [body.key]: { value: body.value, note } } };
       // A settled conflict about a guide step answers that step, and the steps after it that were settled fill in.
       const quest = autofillQuest(project.quest, project.assessment, adaptive);
-      const updated = await sql(`UPDATE projects SET adaptive = $2::jsonb, quest = $5::jsonb, see = $6::jsonb, updated_at = $3::timestamptz
+      const updated = await d.stageWrite(project, ['see'], (tx) => tx(`UPDATE projects SET adaptive = $2::jsonb, quest = $5::jsonb, see = $6::jsonb, updated_at = $3::timestamptz
         WHERE id = $1 AND adaptive IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
-      [project.id, JSON.stringify(adaptive), nowIso(), project.adaptive ? JSON.stringify(project.adaptive) : null, JSON.stringify(quest), (() => { const see = seeFromQuest(quest, project.see); return see ? JSON.stringify(see) : null; })()]);
+      [project.id, JSON.stringify(adaptive), nowIso(), project.adaptive ? JSON.stringify(project.adaptive) : null, JSON.stringify(quest), (() => { const see = seeFromQuest(quest, project.see); return see ? JSON.stringify(see) : null; })()]));
       if (!updated.length) fail(409, 'busy_project', 'Try that again.');
       return json(200, await questView(updated[0]));
     }
@@ -383,17 +383,17 @@ export function registerStageRoutes(d) {
       const step = STEPS.find((x) => x.key === body.key);
       if (!body.value.trim() || (step.options && !step.options.some(([v]) => v === body.value))) bad();
       const adaptive = { ...(project.adaptive || {}), overrides: { ...(project.adaptive?.overrides || {}), [body.key]: { value: body.value, note: note || 'You changed this.' } } };
-      const updated = await sql(`UPDATE projects SET adaptive = $2::jsonb, updated_at = $3::timestamptz WHERE id = $1 AND adaptive IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
-        [project.id, JSON.stringify(adaptive), nowIso(), project.adaptive ? JSON.stringify(project.adaptive) : null]);
+      const updated = await d.stageWrite(project, ['see'], (tx) => tx(`UPDATE projects SET adaptive = $2::jsonb, updated_at = $3::timestamptz WHERE id = $1 AND adaptive IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
+        [project.id, JSON.stringify(adaptive), nowIso(), project.adaptive ? JSON.stringify(project.adaptive) : null]));
       if (!updated.length) fail(409, 'busy_project', 'Try that again.');
       return json(200, await questView(updated[0]));
     }
     // Then every next step the assessment settled fills in again, up to the next genuinely open one.
     if (project.assessment) quest = autofillQuest(quest, project.assessment, project.adaptive);
     const see = seeFromQuest(quest, project.see);
-    const updated = await sql(`UPDATE projects SET quest = $2::jsonb, see = $3::jsonb, updated_at = $4::timestamptz
+    const updated = await d.stageWrite(project, ['see'], (tx) => tx(`UPDATE projects SET quest = $2::jsonb, see = $3::jsonb, updated_at = $4::timestamptz
       WHERE id = $1 AND quest IS NOT DISTINCT FROM $5::jsonb RETURNING *`,
-    [project.id, JSON.stringify(quest), see ? JSON.stringify(see) : null, nowIso(), project.quest ? JSON.stringify(project.quest) : null]);
+    [project.id, JSON.stringify(quest), see ? JSON.stringify(see) : null, nowIso(), project.quest ? JSON.stringify(project.quest) : null]));
     if (!updated.length) fail(409, 'busy_project', 'Try that again.');
     return json(200, await questView(updated[0]));
   });
@@ -569,8 +569,8 @@ export function registerStageRoutes(d) {
     if (rounds >= STAGE_LIMITS.feedbackRounds) fail(409, 'feedback_cap', "That's three rounds of outside feedback. Revise with what you have, or approve the plan.");
     const feedbackId = ctx.uuid();
     try {
-      await sql('INSERT INTO spec_feedback (id, project_id, round, source, text, created_at) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)',
-        [feedbackId, project.id, rounds + 1, read.source, read.text, nowIso()]);
+      await d.stageWrite(project, ['spec'], (tx) => tx('INSERT INTO spec_feedback (id, project_id, round, source, text, created_at) VALUES ($1, $2, $3, $4, $5, $6::timestamptz)',
+        [feedbackId, project.id, rounds + 1, read.source, read.text, nowIso()]));
     } catch (error) {
       if (error?.code === '23505') fail(409, 'busy_project', 'Try that again.');
       throw error;
@@ -727,11 +727,11 @@ export function registerStageRoutes(d) {
     // comment still queues and the note says plainly that no reply is coming yet.
     if (stage === 'spend' || stage === 'build') {
       const fixRequest = stage === 'build' && Boolean(project.current_version);
-      const { entry, existing } = await appendEntry(sql, {
+      const { entry, existing } = await d.stageWrite(project, [stage], (tx) => appendEntry(tx, {
         projectId: project.id, stage, kind: 'comment', author: 'you', body: message, at: nowIso(), dedupeKey,
         specRev: Number(project.spec_rev || 0),
         meta: { queued: true, ...(active ? { queuedForJobId: active.id } : {}), ...(fixRequest ? { fixRequest: true } : {}) },
-      });
+      }));
       if (existing) {
         const state = (await queueStates(sql, project.id)).get(String(entry.id));
         const discussed = state?.status === 'discussed';
@@ -812,6 +812,12 @@ export function registerStageRoutes(d) {
       if (THREAD_STAGES.indexOf(to) !== THREAD_STAGES.indexOf(activeStage) + 1 || to === 'build') {
         locked('Stages advance one at a time, in order. Build starts when you authorize it in Spend.');
       }
+      // Coach admission takes this same lock before INSERT. A delayed answer
+      // must finish before its stage can become immutable.
+      const pending = await tx(`SELECT 1 FROM jobs WHERE project_id = $1
+        AND status IN ('queued', 'running') AND kind IN
+        ('spec_turn', 'spec_revise', 'quest_coach', 'quest_extract', 'see_assist', 'search') LIMIT 1`, [project.id]);
+      if (pending.length) fail(409, 'busy_project', 'Wait for the current reply to finish, then continue.');
       if (to === 'spec') {
         const state = coachState(fresh);
         const entries = await tx(`SELECT 1 FROM thread_entries WHERE project_id = $1

@@ -68,8 +68,7 @@ export function registerImportRoutes(d) {
     return activeStage;
   }
   async function addImports(project, items, stage = null) {
-    return sql.transaction(async (tx) => {
-      const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [project.id]))[0] || project;
+    return d.stageWrite(project, [stage], async (tx, fresh) => {
       // Thread: history lands before the new attachment entry (dedupe by import id).
       await ensureBackfill(tx, fresh);
       const have = await tx('SELECT COUNT(*)::int AS n, COALESCE(SUM(kept_bytes), 0)::int AS bytes, COALESCE(MAX(n), 0)::int AS last FROM imports WHERE project_id = $1', [project.id]);
@@ -257,13 +256,13 @@ export function registerImportRoutes(d) {
 
   on('PATCH', route('imports/([^/]+)'), async (request, [id, importId]) => {
     const project = await ownProject(await adult(request), id);
-    await requireImportMutable(project);
+    const editStage = await requireImportMutable(project);
     const row = await importRow(project, importId);
     const body = await readJson(request, 4096);
     if (body.source === undefined && body.kind === undefined) fail(400, 'bad_request', 'Change the label or the kind.');
     const source = body.source === undefined ? row.source : readSource(body.source, { required: true });
     const kind = body.kind === undefined ? row.kind : readKind(body.kind, row.kind);
-    const rows = await sql('UPDATE imports SET source = $3, kind = $4 WHERE id = $1 AND project_id = $2 RETURNING *', [row.id, project.id, source, kind]);
+    const rows = await d.stageWrite(project, [editStage], (tx) => tx('UPDATE imports SET source = $3, kind = $4 WHERE id = $1 AND project_id = $2 RETURNING *', [row.id, project.id, source, kind]));
     return json(200, importView(rows[0]));
   });
 
@@ -281,9 +280,9 @@ export function registerImportRoutes(d) {
 
   on('DELETE', route('imports/([^/]+)'), async (request, [id, importId]) => {
     const project = await ownProject(await adult(request), id);
-    await requireImportMutable(project);
+    const editStage = await requireImportMutable(project);
     const row = await importRow(project, importId);
-    await sql('DELETE FROM imports WHERE id = $1 AND project_id = $2', [row.id, project.id]);
+    await d.stageWrite(project, [editStage], (tx) => tx('DELETE FROM imports WHERE id = $1 AND project_id = $2', [row.id, project.id]));
     return json(200, { ok: true, id: row.id });
   });
 
