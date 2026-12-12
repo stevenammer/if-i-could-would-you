@@ -6,7 +6,7 @@ import { classifyProviderError } from '../lib/errors.mjs';
 import { easternDay, isRestDate } from '../lib/eastern.mjs';
 import { screenText } from '../lib/privacy.mjs';
 import { prepareRawDocument, GIFT_META_CSP } from '../lib/inject.mjs';
-import { normalizeSpec, specComplete, specHash } from '../lib/spec.mjs';
+import { normalizeSpec, specComplete, specHash, specProblems, httpsUrl } from '../lib/spec.mjs';
 import { verifyTurnstile, TEST_SECRETS } from '../lib/turnstile.mjs';
 
 test('caps are the 6.6 table', () => {
@@ -90,6 +90,18 @@ test('spec completeness and hash', () => {
   assert.equal(specComplete({ ...spec, title: '' }), false);
   assert.equal(specHash(spec), specHash(JSON.parse(JSON.stringify(spec))));
   assert.notEqual(specHash(spec), specHash({ ...spec, title: 'U' }));
+  // Approval binds the hash, so key insertion order (JSON round trips, DB storage) must not change it.
+  assert.equal(specHash({ title: 'T', look: 'L' }), specHash({ look: 'L', title: 'T' }));
+  const dup = { ...spec, behaviors: [{ id: 'b1', when: 'w', then: 't' }, { id: 'b1', when: 'w2', then: 't2' }] };
+  assert.ok(specProblems(dup).includes('duplicate b1'), 'duplicate behavior ids are incomplete');
+  assert.equal(specComplete(dup), false);
+  // Prior art: plain https only, at most five, entries without a name dropped.
+  assert.equal(httpsUrl('http://example.com/x'), false);
+  assert.equal(httpsUrl('https://example.com/x'), true);
+  const art = normalizeSpec({ prior_art: [...Array.from({ length: 7 }, (_, i) => ({ name: `n${i}`, url: `https://e.example/${i}` })),
+    { name: '', url: 'https://e.example/blank' }, { name: 'http', url: 'http://e.example/' }] });
+  assert.equal(art.prior_art.length, 5);
+  assert.ok(art.prior_art.every((p) => p.url.startsWith('https://')));
 });
 
 test('Turnstile test secrets work offline; a missing token always fails', async () => {

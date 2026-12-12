@@ -12,7 +12,7 @@ import { createBuilderApp } from './lib/app.mjs';
 import { createGiftApp } from './lib/gift-app.mjs';
 import { pgliteSql, productionSql } from './lib/db.mjs';
 import { applyMigrations, memoryDatabase } from './lib/migrate.mjs';
-import { builderHeaders } from './lib/headers.mjs';
+import { builderHeaders, DENIED_PERMISSIONS_POLICY } from './lib/headers.mjs';
 import { startHoney } from './lib/engine/honey.mjs';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -114,7 +114,7 @@ export async function startDevServer({ port = 8870, host = '127.0.0.1', env = pr
       if (response) return send(res, response);
       const { pathname } = new URL(req.url, giftOrigin);
       if (!/^\/(g\.js|g\.css)$/.test(pathname)) { res.writeHead(404, { 'content-type': 'text/plain' }); return res.end('Not found'); }
-      serveStatic(res, GIFT_PUBLIC, pathname, { 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=300' });
+      serveStatic(res, GIFT_PUBLIC, pathname, { 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=300', 'permissions-policy': DENIED_PERMISSIONS_POLICY });
     } catch (error) { res.writeHead(500); res.end(String(error?.message || error)); }
   });
   // A busy port rejects (EADDRINUSE) instead of crashing the process, and nothing started here is left running.

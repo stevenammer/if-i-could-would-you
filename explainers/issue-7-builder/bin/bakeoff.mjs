@@ -285,7 +285,8 @@ export async function runBakeoff(opts, { log = (m) => console.log(m), env = proc
     engines.set(engine, createEngine(ctx));
   }
   const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const { launchBrowser } = await import('../e2e/browser.mjs');
+  const browser = await launchBrowser(chromium);
   const server = await startBundleServer();
   // Real runs always use the E3 book; a fake run uses one only when BAKEOFF_TALLY names it (tests).
   const tallyPath = env.BAKEOFF_TALLY || (opts.fake ? null : DEFAULT_TALLY);

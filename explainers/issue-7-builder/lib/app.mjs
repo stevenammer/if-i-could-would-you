@@ -9,7 +9,7 @@ import { reportFileAccess } from './engine/honey.mjs';
 import { easternDay } from './eastern.mjs';
 import { screenText, screenValue } from './privacy.mjs';
 import { verifyTurnstile, TEST_SITE_KEY, TEST_SECRETS } from './turnstile.mjs';
-import { normalizeSpec, specComplete, specProblems, specHash } from './spec.mjs';
+import { normalizeSpec, specComplete, specProblems, specHash, recordSpecRevision, manualSpecMeta } from './spec.mjs';
 import { ladderFor } from './providers/index.mjs';
 import { runJob } from './jobs.mjs';
 import { runPurge } from './purge.mjs';
@@ -17,15 +17,18 @@ import { MESSAGES } from './messages.mjs';
 import { hashText, safeEqual } from './context.mjs';
 import { registerStageRoutes, SPEC_TURN_MAX } from './stage-routes.mjs';
 import { registerImportRoutes } from './import-routes.mjs';
-import { stageOfKind, stageUsed } from './stages.mjs';
+import { stageOfKind, stageUsed, jobSpend } from './stages.mjs';
 import { stageCap, STAGE_LIMITS } from './caps.mjs';
 import { featuredGift, playPage } from './featured.mjs';
-import { builderHeaders } from './headers.mjs';
+import { builderHeaders, DENIED_PERMISSIONS_POLICY } from './headers.mjs';
 import { notifyReport } from './notify.mjs';
 import { createDebrief, debriefOffered, debriefView } from './debrief.mjs';
+import { appendEntrySafe, ensureBackfill, specRevisionEntry, snapshotQueued, queueSectionText, buildPlanEntry, queueResolutionEntry, queuedCount } from './thread.mjs';
+import { loadContextPacket } from './imports.mjs';
+import { renderBuildPlan, authorizedPlanText } from './buildplan.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' };
+const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'permissions-policy': DENIED_PERMISSIONS_POLICY };
 const COOKIE = 'i7v';
 const ACTIVE = ['queued', 'running'];
 const SEND_JOB_KINDS = ['build', 'fix', 'agent_build', 'recheck'];
@@ -76,6 +79,52 @@ export function clientIp(request, fallback = '') {
   return fallback || 'unknown';
 }
 
+// Best builds run under the engine worker's least-privilege role, which deliberately cannot
+// read imports. The context packet is therefore assembled here, at job creation under the app
+// role, frozen into the job input beside the approved spec, and rendered by the engine into
+// the agent's spec file. The worker never queries imports.
+async function bestContextInput(sql, project, queuedIncluded = []) {
+  const packet = await loadContextPacket(sql, project, 12 * 1024, { includeQueued: false }).catch(() => null);
+  const section = queueSectionText(queuedIncluded);
+  const text = [packet?.text, section].filter(Boolean).join('\n\n');
+  if (!text) return {};
+  const manifest = { ...(packet?.manifest || { included: [], omitted: [] }), queuedCommentIds: queuedIncluded.map((c) => c.id) };
+  return { context: { text, manifest } };
+}
+
+// Queued-comment snapshot for one authorized build/fix (Track C): taken before the job exists
+// so the snapshot rides in the job input (the running job is never mutated by later comments),
+// surfaced verbatim in the build-plan thread entry once the approval claim wins, with any
+// overflow explicitly deferred. Resolution (addressed/returned) is appended at job finish.
+async function queueSnapshotFor(sql, project) {
+  try { return await snapshotQueued(sql, project.id); } catch { return { included: [], deferred: [] }; }
+}
+async function threadBuildPlan(ctx, sql, project, { jobId, tier, operation, snapshot, planText = null, proposalEntryId = null }) {
+  await ensureBackfill(sql, project).catch((e) => ctx.log?.('thread backfill failed', e?.message));
+  await appendEntrySafe(sql, buildPlanEntry({
+    projectId: project.id, jobId, tier, operation, specRev: Number(project.spec_rev),
+    included: snapshot.included, deferred: snapshot.deferred, at: ctx.clock.now().toISOString(),
+    planText, proposalEntryId,
+  }), ctx.log);
+  // A discussed proposal applied by this authorization is marked applied (append-only, like
+  // queue resolutions), so it can never be applied twice and the thread shows when it landed.
+  if (proposalEntryId) {
+    await appendEntrySafe(sql, {
+      projectId: project.id, stage: 'build', kind: 'system', author: 'system', jobId,
+      at: ctx.clock.now().toISOString(),
+      body: 'The discussed plan revision was applied by your authorization and is the plan for this build.',
+      dedupeKey: `job:${jobId}:plan-applied`, meta: { planApplied: true, entryIds: [proposalEntryId] },
+    }, ctx.log);
+  }
+  if (snapshot.deferred.length) {
+    await appendEntrySafe(sql, queueResolutionEntry({
+      projectId: project.id, jobId, status: 'deferred',
+      entryIds: snapshot.deferred.map((c) => c.id), seqs: snapshot.deferred.map((c) => c.seq),
+      reason: snapshot.deferred[0].reason, at: ctx.clock.now().toISOString(),
+    }), ctx.log);
+  }
+}
+
 export function createBuilderApp(ctx) {
   const { sql, clock } = ctx;
   const nowIso = () => clock.now().toISOString();
@@ -114,8 +163,12 @@ export function createBuilderApp(ctx) {
     const kind = screenValue(value);
     if (kind) fail(400, 'private_info', 'That looks like private information. Keep private stuff private. Use a nickname or make up the details.', { kind });
   }
+  // The blocking active job. A discussion job (Spend/Build conversation) never blocks:
+  // the reader can ask the coding agent why while a build runs, and can authorize a build
+  // while a discussion reply is still being written. Discussion concurrency is bounded in
+  // its own route (one at a time), and every call still reserves through the ledger caps.
   async function activeJob(projectId) {
-    const rows = await sql(`SELECT * FROM jobs WHERE project_id = $1 AND status IN ('queued', 'running') ORDER BY seq DESC LIMIT 1`, [projectId]);
+    const rows = await sql(`SELECT * FROM jobs WHERE project_id = $1 AND status IN ('queued', 'running') AND kind <> 'discuss' ORDER BY seq DESC LIMIT 1`, [projectId]);
     return rows[0] || null;
   }
   async function currentVersion(project) {
@@ -161,6 +214,9 @@ export function createBuilderApp(ctx) {
       moderation: version ? version.moderation : null,
       rawUrl: version && !version.taken_down && version.moderation !== 'prohibited' ? rawFor(version) : null,
       files: version ? fileList(version) : null,
+      // A Best (bundle) version can only be fixed with Best; the client needs this
+      // plainly, since files lists a single index.html for Fast versions too.
+      bundle: Boolean(version?.files),
       share: share ? { shareId: share.id, url: `${ctx.giftOrigin}/g/${share.id}`, expiresAt: new Date(share.expires_at).toISOString() } : null,
       keep: project.keep, fixesSinceConfirm: project.fixes_since_confirm,
       freeRecoveriesLeft: Math.max(0, CAPS.freeRecoveries - visitor.free_recoveries_used),
@@ -363,16 +419,16 @@ export function createBuilderApp(ctx) {
     return json(200, { ok: true });
   });
 
-  on('POST', /^\/api\/projects\/([^/]+)\/spec-turn$/, async (request, [id]) => {
-    const visitor = await adult(request);
-    const project = await ownProject(visitor, id);
-    rate(request, 'spec_turn', 12);
-    const body = await readJson(request, 8 * 1024);
+  // One Spec coach turn, shared by POST /spec-turn and the thread composer (POST /thread/comment
+  // in Spec): same resend guards, turn cap, privacy screen, stage budget and job. The reader's
+  // comment writes through to the thread here; the coach's reply writes through in lib/jobs.mjs.
+  async function startSpecTurn(project, visitor, request, message, turnInput = undefined) {
+    const body = { message, ...(turnInput === undefined ? {} : { turn: turnInput }) };
     if (typeof body.message !== 'string' || !body.message.trim() || body.message.length > 2000) fail(400, 'bad_request', 'Say something to the coach first.');
     // A resend of a turn the server already has (the client sends its turn number) returns that turn's job.
     if (Number.isInteger(body.turn) && body.turn >= 1 && body.turn <= project.coach_turns) {
       const prior = await sql(`SELECT id FROM jobs WHERE idempotency_key = $1 ORDER BY seq DESC LIMIT 1`, [`${project.id}:turn:${body.turn}`]);
-      if (prior.length) return json(202, { jobId: prior[0].id, existing: true });
+      if (prior.length) return { jobId: prior[0].id, existing: true };
     }
     // A double-tap from a client that sends no turn number: if the second post is read after the first turn already
     // finished, the server's own count has moved on. The last turn's job row says what was asked and when; the same
@@ -381,11 +437,11 @@ export function createBuilderApp(ctx) {
       const since = new Date(clock.now().getTime() - 10_000).toISOString();
       const prior = await sql(`SELECT id FROM jobs WHERE idempotency_key = $1 AND input_json->>'message' = $2 AND created_at > $3::timestamptz
         ORDER BY seq DESC LIMIT 1`, [`${project.id}:turn:${project.coach_turns}`, body.message, since]);
-      if (prior.length) return json(202, { jobId: prior[0].id, existing: true });
+      if (prior.length) return { jobId: prior[0].id, existing: true };
     }
     if (Number.isInteger(body.turn) && body.turn > project.coach_turns + 1) fail(409, 'stale_turn', 'Refresh and try that again.');
     const active = await activeJob(project.id);
-    if (active && active.kind === 'spec_turn') return json(202, { jobId: active.id, existing: true });
+    if (active && active.kind === 'spec_turn') return { jobId: active.id, existing: true };
     if (active) fail(409, 'busy_project', 'Wait for the build to finish first.');
     if (project.coach_turns >= 6) {
       fail(409, 'turn_cap', "That's six questions. Review the draft plan, make it simpler, or stop here.", { options: ['review', 'simplify', 'stop'] });
@@ -394,19 +450,33 @@ export function createBuilderApp(ctx) {
     // CONTRACT v4: coach turns count against the Spec cap, checked before any job exists.
     if ((await stageUsed(sql, project.id, 'spec')) + SPEC_TURN_MAX() > stageCap('spec', ctx.env)) fail(402, 'stage_cap', MESSAGES.stageCapSpec);
     await refuseIfResting();
+    await ensureBackfill(sql, project);
     const turn = project.coach_turns + 1;
     // The job row comes first: its idempotency key (project + turn number) is unique while live, so two simultaneous
     // posts of the same turn get one job and one provider call. The turn counter moves only for the winner.
     const job = await createJob(project, visitor, request, { kind: 'spec_turn', key: `${project.id}:turn:${turn}`, input: { message: body.message, turn } });
-    if (job.existing) return json(202, { jobId: job.id, existing: true });
+    if (job.existing) return { jobId: job.id, existing: true };
     const bumped = await sql(`UPDATE projects SET coach_turns = coach_turns + 1, coach = coach || $3::jsonb, updated_at = $4::timestamptz
       WHERE id = $1 AND coach_turns = $2 RETURNING coach_turns`, [project.id, project.coach_turns, JSON.stringify([{ role: 'reader', text: body.message, at: nowIso() }]), nowIso()]);
     if (!bumped.length) {
       await sql(`UPDATE jobs SET status = 'failed', finished_at = $2::timestamptz WHERE id = $1 AND status = 'queued'`, [job.id, nowIso()]);
       fail(409, 'busy_project', 'Try that again.');
     }
+    await appendEntrySafe(sql, {
+      projectId: project.id, stage: 'spec', kind: 'comment', author: 'you', body: body.message,
+      jobId: job.id, at: nowIso(), dedupeKey: `coach:spec:${Array.isArray(project.coach) ? project.coach.length : 0}`,
+    }, ctx.log);
     ctx.enqueue(job.id);
-    return json(202, { jobId: job.id });
+    return { jobId: job.id, existing: false };
+  }
+
+  on('POST', /^\/api\/projects\/([^/]+)\/spec-turn$/, async (request, [id]) => {
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
+    rate(request, 'spec_turn', 12);
+    const body = await readJson(request, 8 * 1024);
+    const turn = await startSpecTurn(project, visitor, request, body.message, body.turn);
+    return json(202, turn.existing ? { jobId: turn.jobId, existing: true } : { jobId: turn.jobId });
   });
 
   on('PUT', /^\/api\/projects\/([^/]+)\/spec$/, async (request, [id]) => {
@@ -416,9 +486,24 @@ export function createBuilderApp(ctx) {
     if (!body.spec || typeof body.spec !== 'object' || Array.isArray(body.spec)) fail(400, 'bad_request', 'Send the plan.');
     const spec = normalizeSpec(body.spec);
     privacyCheck(spec);
-    // Any edit bumps the revision, which voids every earlier approval.
-    await sql('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1, updated_at = $3::timestamptz WHERE id = $1', [project.id, JSON.stringify(spec), nowIso()]);
-    return json(200, { ok: true, complete: specComplete(spec), problems: specProblems(spec), specHash: specHash(spec) });
+    // A manual save (also how a starter plan is saved) makes every filled field
+    // reader-confirmed (manualSpecMeta): seeded provenance ends, protectedFields names what
+    // no automatic writer may replace, and a seeded field emptied here is tombstoned. Read and
+    // written under the row lock, so a seed or coach draft landing mid-save cannot be
+    // silently overwritten with stale provenance, or vice versa.
+    const rev = await sql.transaction(async (tx) => {
+      const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [project.id]))[0] || project;
+      const meta = manualSpecMeta({ existing: fresh.spec, meta: fresh.spec_meta, spec, at: nowIso() });
+      // Any edit bumps the revision, which voids every earlier approval.
+      const rows = await tx('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1, spec_meta = $3::jsonb, updated_at = $4::timestamptz WHERE id = $1 RETURNING spec_rev',
+        [project.id, JSON.stringify(spec), JSON.stringify(meta), nowIso()]);
+      const nextRev = Number(rows[0].spec_rev);
+      await recordSpecRevision(tx, { id: ctx.uuid(), projectId: project.id, rev: nextRev, spec, source: 'manual', at: nowIso() });
+      return nextRev;
+    });
+    await ensureBackfill(sql, project);
+    await appendEntrySafe(sql, specRevisionEntry({ projectId: project.id, rev, spec, source: 'manual', at: nowIso() }), ctx.log);
+    return json(200, { ok: true, complete: specComplete(spec), problems: specProblems(spec), specHash: specHash(spec), specRev: rev });
   });
 
   on('POST', /^\/api\/projects\/([^/]+)\/approve$/, async (request, [id]) => {
@@ -428,6 +513,23 @@ export function createBuilderApp(ctx) {
     const tier = body.tier === 'best' ? 'best' : body.tier === 'fast' || body.tier === undefined ? 'fast' : null;
     const operation = body.operation === 'fix' ? 'fix' : body.operation === 'build' || body.operation === undefined ? 'build' : null;
     if (!tier || !operation) fail(400, 'bad_request', 'Pick Fast or Best.');
+    // Review->approve race (Dec 11 repair): the client may name the plan it reviewed, by hash
+    // (expectedSpecHash, or specHash as the build call already sends) and/or revision (expectedSpecRev /
+    // specRev). A mismatch refuses with 409 instead of silently approving a plan the reader never saw;
+    // absent fields keep the old behavior exactly. The current hash/revision ride along so the client can
+    // show the plan that is actually there.
+    const hash = project.spec ? specHash(project.spec) : null;
+    for (const field of ['expectedSpecHash', 'specHash']) {
+      if (body[field] === undefined || body[field] === null) continue;
+      if (typeof body[field] !== 'string' || !body[field]) fail(400, 'bad_request', 'Send the plan hash you reviewed, or leave it out.');
+      if (body[field] !== hash) fail(409, 'spec_changed', 'The plan changed since you reviewed it. Look at the current plan and approve it again.', { specHash: hash, specRev: Number(project.spec_rev) });
+    }
+    for (const field of ['expectedSpecRev', 'specRev']) {
+      if (body[field] === undefined || body[field] === null) continue;
+      const rev = typeof body[field] === 'string' && /^\d+$/.test(body[field]) ? Number(body[field]) : body[field];
+      if (!Number.isSafeInteger(rev) || rev < 0) fail(400, 'bad_request', 'Send the plan revision you reviewed, or leave it out.');
+      if (rev !== Number(project.spec_rev)) fail(409, 'spec_changed', 'The plan changed since you reviewed it. Look at the current plan and approve it again.', { specHash: hash, specRev: Number(project.spec_rev) });
+    }
     if (!project.spec || !specComplete(project.spec)) fail(400, 'spec_incomplete', 'The plan is missing something. Fill in every part first.', { problems: specProblems(project.spec) });
     if (operation === 'fix' && !project.current_version) fail(409, 'no_version', 'Build it once before you fix it.');
     // CONTRACT v4 section 6: the reader's own budget for this turn, checked here and again at build or fix.
@@ -437,7 +539,6 @@ export function createBuilderApp(ctx) {
       budgetMicros = body.budgetMicros;
     }
     await stages.checkTurn(project, visitor, { tier, operation, budgetMicros });
-    const hash = specHash(project.spec);
     const call = operation === 'fix' ? 'fix' : 'build';
     // The reader approves one provider and its maximum deduction. After a "reapprove" pause the client sends the
     // fallback provider the status named.
@@ -449,7 +550,8 @@ export function createBuilderApp(ctx) {
       await sql(`INSERT INTO approvals (id, project_id, spec_hash, spec_rev, source_version, tier, operation, provider, max_micros, created_at, budget_micros)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11)`,
       [approvalId, project.id, hash, project.spec_rev, project.current_version, tier, operation, 'agent', maxMicros, nowIso(), budgetMicros]);
-      return json(201, { approvalId, specHash: hash, tier, operation, provider: 'agent', engine: 'agent', expectedMicros: Math.min(AGENT.expectedMicros, maxMicros), maxMicros, budgetMicros: maxMicros });
+      await threadApproval(project, { approvalId, tier, operation, maxMicros });
+      return json(201, { approvalId, specHash: hash, specRev: Number(project.spec_rev), tier, operation, provider: 'agent', engine: 'agent', expectedMicros: Math.min(AGENT.expectedMicros, maxMicros), maxMicros, budgetMicros: maxMicros, queuedComments: await queuedCount(sql, project.id).catch(() => null) });
     }
     const ladder = ladderFor(call, tier);
     const rung = body.provider === undefined ? ladder[0] : ladder.find((r) => r.rung === body.provider);
@@ -459,8 +561,58 @@ export function createBuilderApp(ctx) {
     await sql(`INSERT INTO approvals (id, project_id, spec_hash, spec_rev, source_version, tier, operation, provider, max_micros, created_at, budget_micros)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11)`,
     [approvalId, project.id, hash, project.spec_rev, project.current_version, tier, operation, rung.rung, maxMicros, nowIso(), budgetMicros]);
-    return json(201, { approvalId, specHash: hash, tier, operation, provider: rung.rung, expectedMicros: expectedMicros({ call, tier, inputBytes: 4000, price: rung.price }), maxMicros, budgetMicros: budgetMicros ?? maxMicros });
+    await threadApproval(project, { approvalId, tier, operation, maxMicros });
+    const estimate = await stages.estimateView(project).catch(() => null);
+    return json(201, { approvalId, specHash: hash, specRev: Number(project.spec_rev), tier, operation, provider: rung.rung, expectedMicros: expectedMicros({ call, tier, inputBytes: estimate?.inputBytes ?? 4000, price: rung.price }), estimate, maxMicros, budgetMicros: budgetMicros ?? maxMicros, queuedComments: await queuedCount(sql, project.id).catch(() => null) });
   });
+
+  // Thread write-through for an approval (Spend it!): history first via backfill, then the
+  // approval entry, deduped by approval id. Best-effort: the approval already exists.
+  async function threadApproval(project, { approvalId, tier, operation, maxMicros }) {
+    await ensureBackfill(sql, project).catch((e) => ctx.log?.('thread backfill failed', e?.message));
+    await appendEntrySafe(sql, {
+      projectId: project.id, stage: 'spend', kind: 'system', author: 'you', at: nowIso(),
+      body: `Plan approved for a ${tier === 'best' ? 'Best' : 'Fast'} ${operation} (revision ${Number(project.spec_rev)}).`,
+      specRev: Number(project.spec_rev), dedupeKey: `approval:${approvalId}`,
+      meta: { approvalId, tier, operation, maxMicros },
+    }, ctx.log);
+  }
+
+  // The plan artifact for one explicit authorization (Build conversation): either the
+  // discussed proposal the reader named (applyProposalEntryId — discussion alone never
+  // applies anything; this authorization is the act that does), or a fresh render of the
+  // same artifact from the approved spec and the queued snapshot. The returned text is
+  // frozen into the job input and posted verbatim as the Build living post.
+  async function planArtifactFor(project, { tier, operation, snapshot, report = null, applyProposalEntryId = null }) {
+    if (applyProposalEntryId !== null && applyProposalEntryId !== undefined) {
+      if (typeof applyProposalEntryId !== 'string' || !UUID.test(applyProposalEntryId)) {
+        fail(400, 'bad_request', 'That plan revision does not look right. Refresh and try again.');
+      }
+      const rows = await sql(`SELECT * FROM thread_entries WHERE id = $1 AND project_id = $2`, [applyProposalEntryId, project.id]);
+      const proposal = rows[0];
+      if (!proposal || !proposal.meta?.proposedPlan) fail(404, 'not_found', "That discussed plan revision isn't here anymore. Comment again and I'll propose a fresh one.");
+      const applied = await sql(`SELECT id FROM thread_entries WHERE project_id = $1 AND meta->>'planApplied' = 'true'
+        AND meta->'entryIds' @> $2::jsonb`, [project.id, JSON.stringify([applyProposalEntryId])]);
+      if (applied.length) fail(409, 'plan_applied', 'That plan revision was already applied by an earlier authorization.');
+      if (Number(proposal.meta.specRev ?? proposal.spec_rev) !== Number(project.spec_rev)) {
+        fail(409, 'plan_changed', 'The plan changed since that revision was discussed. Look at the current plan and discuss it again before applying.');
+      }
+      return { planText: authorizedPlanText(proposal.body, { tier, operation, specRev: project.spec_rev }), proposalEntryId: applyProposalEntryId };
+    }
+    let manifest = null;
+    try { manifest = (await loadContextPacket(sql, project, 12 * 1024, { includeQueued: false }))?.manifest || null; } catch { manifest = null; }
+    try {
+      return { planText: renderBuildPlan({ spec: project.spec, specRev: project.spec_rev, tier, operation,
+        currentVersion: project.current_version || null, queuedIncluded: snapshot.included,
+        queuedDeferred: snapshot.deferred, assessment: project.assessment || null, manifest, report }),
+        proposalEntryId: null };
+    } catch (error) {
+      // Over the artifact bound: the short plan entry still names every queued comment, and
+      // the job renders its own plan from spec+snapshot. Logged, never silent.
+      ctx.log?.('build plan render failed', project.id, error?.message);
+      return { planText: null, proposalEntryId: null };
+    }
+  }
 
   async function approvalFor(project, approvalId, operation) {
     if (typeof approvalId !== 'string' || !UUID.test(approvalId)) fail(400, 'approval_required', 'Approve the plan first.');
@@ -469,6 +621,17 @@ export function createBuilderApp(ctx) {
     const approval = rows[0];
     if (approval.operation !== operation) fail(409, 'approval_mismatch', 'That approval was for something else. Approve again.');
     return approval;
+  }
+  // A replay of an approval that already started its job returns that job. If the job is still
+  // queued, its enqueue was lost (a refused or dropped background call), so enqueue it again:
+  // returning it stuck would leave the reader polling a build nothing will ever run. A running
+  // job is never re-enqueued; a repeat run after the provider started is the uncertain-failure
+  // path, and a reload must not trip it.
+  async function replayApprovalJob(approval) {
+    if (!approval.job_id) return null;
+    const rows = await sql('SELECT status FROM jobs WHERE id = $1', [approval.job_id]);
+    if (rows[0]?.status === 'queued') ctx.enqueue(approval.job_id);
+    return approval.job_id;
   }
   function checkApprovalCurrent(project, approval, body) {
     if (Number(approval.spec_rev) !== Number(project.spec_rev) || approval.spec_hash !== specHash(project.spec || {})) {
@@ -488,7 +651,8 @@ export function createBuilderApp(ctx) {
     // An approval for an older plan is void even if it already started a job: check it before the replay below.
     checkApprovalCurrent(project, approval, body);
     // A rebuild after a page refresh reuses the job its approval started.
-    if (approval.job_id) return json(202, { jobId: approval.job_id, existing: true });
+    const replayJobId = await replayApprovalJob(approval);
+    if (replayJobId) return json(202, { jobId: replayJobId, existing: true });
     const active = await activeJob(project.id);
     if (active) {
       if (active.approval_id === approval.id) return json(202, { jobId: active.id, existing: true });
@@ -501,15 +665,27 @@ export function createBuilderApp(ctx) {
     const max = await sql('SELECT COALESCE(MAX(n), 0) AS n FROM versions WHERE project_id = $1', [project.id]);
     const target = Number(max[0].n) + 1;
     const kind = approval.tier === 'best' ? 'agent_build' : 'build';
-    const job = await createJob(project, visitor, request, { kind, key: `${project.id}:v${target}`, tier: approval.tier, targetVersion: target, approvalId: approval.id, input: { spec: project.spec, payer: 'reader' },
+    const snapshot = await queueSnapshotFor(sql, project);
+    const artifact = await planArtifactFor(project, { tier: approval.tier, operation: 'build', snapshot, applyProposalEntryId: body.applyProposalEntryId });
+    const job = await createJob(project, visitor, request, { kind, key: `${project.id}:v${target}`, tier: approval.tier, targetVersion: target, approvalId: approval.id, input: { spec: project.spec, payer: 'reader', queuedComments: snapshot.included, queuedDeferred: snapshot.deferred.map((c) => c.id), ...(artifact.planText ? { buildPlan: artifact.planText } : {}), ...(artifact.proposalEntryId ? { proposalEntryId: artifact.proposalEntryId } : {}), ...(kind === 'agent_build' ? await bestContextInput(sql, project, snapshot.included) : {}) },
       budgetMicros: approval.tier === 'fast' ? turnBudget : null });
     const claimed = await sql('UPDATE approvals SET job_id = $2 WHERE id = $1 AND job_id IS NULL RETURNING id', [approval.id, job.id]);
+    // Whoever inserted the job enqueues it, even when a concurrent submit won the approval claim:
+    // the claim winner may hold an existing-job answer and enqueue nothing, which would strand it.
+    if (!job.existing) {
+      await threadBuildPlan(ctx, sql, project, { jobId: job.id, tier: approval.tier, operation: 'build', snapshot, planText: artifact.planText, proposalEntryId: artifact.proposalEntryId });
+      await appendEntrySafe(sql, {
+        projectId: project.id, stage: 'build', kind: 'system', author: 'system', jobId: job.id, at: nowIso(),
+        body: `Build started (${approval.tier === 'best' ? 'Best' : 'Fast'}), from plan revision ${Number(project.spec_rev)}.`,
+        specRev: Number(project.spec_rev), dedupeKey: `job:${job.id}:started`, meta: { jobKind: kind, tier: approval.tier },
+      }, ctx.log);
+      ctx.enqueue(job.id);
+    }
     if (!claimed.length) {
       const again = await sql('SELECT job_id FROM approvals WHERE id = $1', [approval.id]);
-      return json(202, { jobId: again[0].job_id, existing: true });
+      if (again[0]?.job_id) return json(202, { jobId: again[0].job_id, existing: true });
     }
-    if (!job.existing) ctx.enqueue(job.id);
-    return json(202, { jobId: job.id });
+    return json(202, { jobId: job.id, queuedApplied: snapshot.included.map((c) => c.id), queuedDeferred: snapshot.deferred.map((c) => c.id) });
   });
 
   on('POST', /^\/api\/projects\/([^/]+)\/fix$/, async (request, [id]) => {
@@ -520,7 +696,8 @@ export function createBuilderApp(ctx) {
     await turnstile(request, body.turnstileToken, 'build');
     const approval = await approvalFor(project, body.approvalId, 'fix');
     checkApprovalCurrent(project, approval, body);
-    if (approval.job_id) return json(202, { jobId: approval.job_id, existing: true });
+    const replayJobId = await replayApprovalJob(approval);
+    if (replayJobId) return json(202, { jobId: replayJobId, existing: true });
     if (!project.current_version) fail(409, 'no_version', 'Build it once before you fix it.');
     const report = {};
     for (const k of ['tapped', 'expected', 'got']) {
@@ -554,17 +731,36 @@ export function createBuilderApp(ctx) {
     // A bundle (Best) version is fixed by the agent engine; the reader's report goes in as untrusted feedback.
     if (source?.files && approval.tier !== 'best') fail(409, 'approval_mismatch', 'This one was built with Best. Approve a Best fix to change it.');
     const agentFix = approval.tier === 'best';
+    const snapshot = await queueSnapshotFor(sql, project);
+    const artifact = await planArtifactFor(project, { tier: approval.tier, operation: 'fix', snapshot, report, applyProposalEntryId: body.applyProposalEntryId });
     const job = await createJob(project, visitor, request, { kind: agentFix ? 'agent_build' : 'fix', key: `${project.id}:v${target}`, tier: approval.tier, targetVersion: target, approvalId: approval.id,
-      input: { spec: project.spec, payer, report, freshStart, sourceVersion: project.current_version, ...(agentFix && source ? { sourceVersionId: source.id } : {}) },
+      input: { spec: project.spec, payer, report, freshStart, sourceVersion: project.current_version, queuedComments: snapshot.included, queuedDeferred: snapshot.deferred.map((c) => c.id), ...(artifact.planText ? { buildPlan: artifact.planText } : {}), ...(artifact.proposalEntryId ? { proposalEntryId: artifact.proposalEntryId } : {}), ...(agentFix && source ? { sourceVersionId: source.id } : {}), ...(agentFix ? await bestContextInput(sql, project, snapshot.included) : {}) },
       budgetMicros: agentFix ? null : turnBudget });
     const claimed = await sql('UPDATE approvals SET job_id = $2 WHERE id = $1 AND job_id IS NULL RETURNING id', [approval.id, job.id]);
+    if (claimed.length) {
+      await sql('UPDATE projects SET fixes_since_confirm = CASE WHEN $2 THEN 0 ELSE fixes_since_confirm + 1 END WHERE id = $1', [project.id, freshStart]);
+    }
+    // Same claim race as build: the inserter enqueues even when it loses the approval claim.
+    if (!job.existing) {
+      await ensureBackfill(sql, project).catch((e) => ctx.log?.('thread backfill failed', e?.message));
+      await appendEntrySafe(sql, {
+        projectId: project.id, stage: 'build', kind: 'comment', author: 'you', jobId: job.id, at: nowIso(),
+        body: `Fix request. Tapped: ${report.tapped} Expected: ${report.expected} Got: ${report.got}`,
+        dedupeKey: `job:${job.id}:fix-comment`, meta: { fixRequest: true },
+      }, ctx.log);
+      await threadBuildPlan(ctx, sql, project, { jobId: job.id, tier: approval.tier, operation: 'fix', snapshot, planText: artifact.planText, proposalEntryId: artifact.proposalEntryId });
+      await appendEntrySafe(sql, {
+        projectId: project.id, stage: 'build', kind: 'system', author: 'system', jobId: job.id, at: nowIso(),
+        body: `Fix started (${approval.tier === 'best' ? 'Best' : 'Fast'}), from plan revision ${Number(project.spec_rev)}.`,
+        specRev: Number(project.spec_rev), dedupeKey: `job:${job.id}:started`, meta: { jobKind: agentFix ? 'agent_build' : 'fix', tier: approval.tier },
+      }, ctx.log);
+      ctx.enqueue(job.id);
+    }
     if (!claimed.length) {
       const again = await sql('SELECT job_id FROM approvals WHERE id = $1', [approval.id]);
-      return json(202, { jobId: again[0].job_id, existing: true });
+      if (again[0]?.job_id) return json(202, { jobId: again[0].job_id, existing: true });
     }
-    await sql('UPDATE projects SET fixes_since_confirm = CASE WHEN $2 THEN 0 ELSE fixes_since_confirm + 1 END WHERE id = $1', [project.id, freshStart]);
-    if (!job.existing) ctx.enqueue(job.id);
-    return json(202, { jobId: job.id });
+    return json(202, { jobId: job.id, queuedApplied: snapshot.included.map((c) => c.id), queuedDeferred: snapshot.deferred.map((c) => c.id) });
   });
 
   // The reader's "it works" (resets the fresh-start counter) after trying a version.
@@ -596,7 +792,11 @@ export function createBuilderApp(ctx) {
     const visitor = await visitorOf(request);
     if (!visitor) fail(401, 'no_session', 'Start from the first page in this browser.');
     const project = await ownProject(visitor, id);
-    const jobs = await sql('SELECT id, kind, stage, status, error_code, message, result_json FROM jobs WHERE project_id = $1 ORDER BY seq DESC LIMIT 1', [project.id]);
+    // Status follows the work that matters: an active build/fix outranks a discussion reply
+    // being written beside it, so build polling never reports the discussion's completion
+    // as the build's. With nothing building, the latest job (a discussion included) reports.
+    const jobs = await sql(`SELECT id, kind, stage, status, error_code, message, result_json FROM jobs WHERE project_id = $1
+      ORDER BY (status IN ('queued', 'running') AND kind IN ('build', 'fix', 'agent_build')) DESC, seq DESC LIMIT 1`, [project.id]);
     const job = jobs[0];
     const version = await currentVersion(project);
     const body = {};
@@ -616,6 +816,19 @@ export function createBuilderApp(ctx) {
       body.moderation = version.moderation;
     }
     if (job?.error_code) body.errorCode = job.error_code;
+    // Cost refresh on every poll (Track C): this job's settled vs pending from its own
+    // reservations (live while it runs, final when it ends, failed attempts included), plus
+    // the per-person remainder. Tokens null when the provider reported none: unavailable,
+    // never estimated. Amounts come straight from the ledger sums; nothing is recomputed.
+    if (job) {
+      try {
+        const [all, reader] = await Promise.all([jobSpend(sql, job.id), jobSpend(sql, job.id, { payer: 'reader' })]);
+        body.cost = { jobId: String(job.id), settledMicros: all.settledMicros, pendingMicros: all.pendingMicros,
+          chargedMicros: reader.settledMicros, chargedPendingMicros: reader.pendingMicros,
+          tokens: all.tokens, tokensComplete: all.tokensComplete, approximate: all.approximate };
+      } catch { body.cost = null; }
+    }
+    body.person = { capMicros: CAPS.person, remainingMicros: await ctx.ledger.personRemaining(visitor.id).catch(() => null) };
     if (job?.error_code === 'reapprove' && job.result_json) body.reapprove = { provider: job.result_json.provider, maxMicros: Number(job.result_json.maxMicros) };
     if (job?.message && !body.message) body.message = job.message.slice(0, 600);
     // Agent builds carry the engine's real events: newest 60, plain text, 200 characters each, 16 KB in all (11.4).
@@ -745,7 +958,7 @@ export function createBuilderApp(ctx) {
   // CONTRACT.md errors: a missing session is 401, not 404. The v4 stage routes answer it that way; the v2 project routes
   // keep their 404 (api.test.mjs, round-10 acceptance fix) until that choice is settled.
   const onStage = (method, pattern, handler) => routes.push({ method, pattern, handler, sessionStatus: true });
-  const stages = registerStageRoutes({ on: onStage, json, fail, adult, ownProject, readJson, privacyCheck, activeJob, createJob, refuseIfResting, rate, ctx, agentMaxMicros });
+  const stages = registerStageRoutes({ on: onStage, json, fail, adult, ownProject, readJson, privacyCheck, activeJob, createJob, refuseIfResting, rate, ctx, agentMaxMicros, startSpecTurn });
   registerImportRoutes({ on: onStage, json, fail, adult, ownProject, readJson, privacyCheck, createJob, refuseIfResting, rate, ctx, stages });
 
   // ------------------------------------------------------------------ worker and admin

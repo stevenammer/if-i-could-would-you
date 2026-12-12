@@ -21,6 +21,27 @@ export const AREAS = Object.freeze([
   { key: 'avoid', label: 'Anything to avoid', question: 'Anything to leave out? Topics, words, surprises that would land wrong.' },
 ]);
 export const AREA_KEYS = new Set(AREAS.map((a) => a.key));
+
+// Key-space alignment (Dec 11 repair). The assessment used to be hinted the vendored quest's step
+// keys (chair/depends/baseline/...) while the coaches and sidebar consume the area keys above
+// (gift/who/details/avoid), so settled context under a quest key never marked an area covered and
+// the coach re-asked it. The assessment prompt now asks for area keys (plus title/look/mechanics/
+// constraints/preserve/out_scope for spec detail), and this map folds legacy quest keys onto areas
+// wherever settled items are consumed, so old assessments keep working:
+//   occurrence/problem/better -> themselves; owner/informed -> who; chair/baseline -> problem;
+//   depends/priority/approach/first_test -> details; frontline/skeptic/out_scope -> avoid;
+//   have/pay_for/free/setting/playback/risk/impact/repeat/control/evidence -> details (context,
+//   not a gift area of their own). Unmapped keys (mechanics, constraints, preserve, title, look)
+//   stay themselves: they are spec detail, carried in the context packet and the spec seed.
+export const LEGACY_KEY_AREAS = Object.freeze({
+  owner: 'who', informed: 'who',
+  chair: 'problem', baseline: 'problem',
+  depends: 'details', priority: 'details', approach: 'details', first_test: 'details',
+  have: 'details', pay_for: 'details', free: 'details', setting: 'details', playback: 'details',
+  risk: 'details', impact: 'details', repeat: 'details', control: 'details', evidence: 'details',
+  frontline: 'avoid', skeptic: 'avoid', out_scope: 'avoid',
+});
+export const areaKeyFor = (key) => (AREA_KEYS.has(key) ? key : LEGACY_KEY_AREAS[key] || null);
 export const areaLabel = (key) => AREAS.find((a) => a.key === key)?.label || key;
 
 // The first thing the coach says. The rest of the interview is a live conversation (Issue 4's OPENER, adapted).
@@ -68,12 +89,41 @@ export function emptyCoach() {
   return { messages: [], confirmed: [], assumptions: [], fixes: {}, ready: false, done: false, answers: null };
 }
 
+// The cost linkage an assistant message can carry (migration 0011): which job produced it,
+// what that job settled for, what is still pending, and the provider's token counts where it
+// reported them (null = unavailable, never estimated). Shaped on the way in and out so a
+// hand-edited or legacy state can't smuggle a made-up figure onto the screen: numbers are
+// finite and non-negative or the field is dropped.
+const costNumber = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 && v !== null && v !== '' ? Math.floor(Number(v)) : null);
+export function messageCost(meta) {
+  if (!meta || typeof meta !== 'object') return {};
+  const out = {};
+  if (typeof meta.jobId === 'string' && meta.jobId) out.jobId = meta.jobId.slice(0, 64);
+  for (const key of ['costMicros', 'chargedMicros', 'pendingMicros']) {
+    const n = costNumber(meta[key]);
+    if (n !== null) out[key] = n;
+  }
+  if (meta.tokens && typeof meta.tokens === 'object') {
+    out.tokens = {
+      inputTokens: costNumber(meta.tokens.inputTokens), cachedTokens: costNumber(meta.tokens.cachedTokens),
+      outputTokens: costNumber(meta.tokens.outputTokens), thoughtTokens: costNumber(meta.tokens.thoughtTokens),
+    };
+  } else if (meta.tokens === null && out.costMicros !== undefined) out.tokens = null;
+  if (typeof meta.tokensComplete === 'boolean') out.tokensComplete = meta.tokensComplete;
+  if (typeof meta.approximate === 'boolean') out.approximate = meta.approximate;
+  if (Array.isArray(meta.usageSources)) out.usageSources = meta.usageSources.filter((x) => typeof x === 'string').slice(0, 6);
+  return out;
+}
+
 // Whatever is stored, shaped. Old or partial rows get the defaults rather than breaking the page.
 export function coachState(project) {
   const s = project?.quest_coach && typeof project.quest_coach === 'object' ? project.quest_coach : {};
   const base = emptyCoach();
   return {
-    messages: Array.isArray(s.messages) ? s.messages.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string') : base.messages,
+    messages: Array.isArray(s.messages)
+      ? s.messages.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+        .map((m) => ({ role: m.role, content: m.content, ...(m.role === 'assistant' ? messageCost(m) : {}) }))
+      : base.messages,
     confirmed: Array.isArray(s.confirmed) ? s.confirmed.filter((c) => c && typeof c.key === 'string' && typeof c.value === 'string') : base.confirmed,
     assumptions: Array.isArray(s.assumptions) ? s.assumptions.filter((a) => a && typeof a.text === 'string') : base.assumptions,
     fixes: s.fixes && typeof s.fixes === 'object' && !Array.isArray(s.fixes) ? s.fixes : base.fixes,
@@ -102,9 +152,12 @@ export function parseCoachMessage(body, state) {
 // The transcript as one block of data (Issue 4's transcriptOf, including its closing-tag neutralization).
 export const transcriptOf = (messages) => messages.map((message) => `${message.role === 'user' ? 'Me' : 'Coach'}: ${message.content.replace(/<\/?transcript/gi, '<')}`).join('\n\n');
 
-// One turn's checked reply folded into the state. Pure: the job stores the result.
-export function applyTurn(state, message, reply) {
-  const next = { ...state, messages: [...state.messages, { role: 'user', content: message }, { role: 'assistant', content: reply.reply }] };
+// One turn's checked reply folded into the state. Pure: the job stores the result. The
+// optional cost meta is the job's settled linkage (see messageCost), stored on the assistant
+// message so the reply carries its own cost through every later read.
+export function applyTurn(state, message, reply, cost = null) {
+  const next = { ...state, messages: [...state.messages, { role: 'user', content: message },
+    { role: 'assistant', content: reply.reply, ...messageCost(cost) }] };
   const confirmed = [...state.confirmed];
   for (const s of reply.settled || []) {
     if (!AREA_KEYS.has(s.key)) continue;
@@ -224,7 +277,7 @@ export function allAssumptions(state, assessment) {
 export function coveredKeys(state, assessment) {
   const covered = new Set();
   for (const c of state.confirmed) if (AREA_KEYS.has(c.key)) covered.add(c.key);
-  for (const s of assessment?.settled || []) if (AREA_KEYS.has(s.key)) covered.add(s.key);
+  for (const s of assessment?.settled || []) { const area = areaKeyFor(s.key); if (area) covered.add(area); }
   if (state.done && state.answers) { covered.add('occurrence'); covered.add('problem'); covered.add('better'); }
   return covered;
 }
@@ -232,10 +285,14 @@ export function coveredKeys(state, assessment) {
 // The sidebar's data, assembled from state only (the route adds the budget block from the ledger). Confirmed
 // requirements are the structured context as it stands: what the assessment settled in the reader's own words,
 // what the conversation settled, what the reader confirmed, and, once finished, the three See answers.
-export function sidebarView({ state, assessment, imports = [], see = null }) {
+export function sidebarView({ state, assessment, imports = [], see = null, assessmentState = null }) {
   const confirmed = new Map();
   for (const s of assessment?.settled || []) {
-    if (AREA_KEYS.has(s.key)) confirmed.set(s.key, { key: s.key, label: areaLabel(s.key), value: s.answer, source: 'import' });
+    const area = areaKeyFor(s.key);
+    if (!area) continue;
+    const prior = confirmed.get(area);
+    if (prior && prior.source === 'import') prior.value = `${prior.value} / ${s.answer}`;
+    else confirmed.set(area, { key: area, label: areaLabel(area), value: s.answer, source: 'import' });
   }
   for (const c of state.confirmed) confirmed.set(c.key, { key: c.key, label: c.label || areaLabel(c.key), value: c.value, source: c.source });
   if (state.done && state.answers) {
@@ -251,6 +308,10 @@ export function sidebarView({ state, assessment, imports = [], see = null }) {
       settled: (assessment?.settled || []).map((s) => ({ key: s.key, answer: s.answer })),
       openCount: (assessment?.open || []).length,
       hasAssessment: Boolean(assessment),
+      // Explicit read state (Dec 11 repair): never inert in silence. Null only when the caller
+      // did not compute it (exports); the coach view always does.
+      assessmentState,
+      notYetRead: assessmentState ? assessmentState.notYetRead : null,
     },
     seeAnswers: Array.isArray(see?.answers) && see.answers.length === 3 ? see.answers : null,
   };

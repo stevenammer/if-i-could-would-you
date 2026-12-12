@@ -154,3 +154,7 @@ function expandV6(ip) {
   const fill = tail !== undefined ? Array(Math.max(0, 8 - h.length - t.length)).fill('0') : [];
   return [...h, ...fill, ...t].map((p) => (p || '0').toLowerCase().replace(/^0+(?=.)/, ''));
 }
+
+// The one context packet (Dec 11 repair): assembled in lib/imports.mjs (pure, no cycle back into
+// this module's job runner) and re-exported here, where callers look for context assembly.
+export { assembleContext, assessStateView } from './imports.mjs';

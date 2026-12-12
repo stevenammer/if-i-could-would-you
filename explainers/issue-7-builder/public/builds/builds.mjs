@@ -1,7 +1,7 @@
 // My builds (CONTRACT L1 section 4): the reader's own projects (the cookie identity), newest first, with each one's
 // stage, last version, spend and debrief. Resume opens the exact stage; Start a new build never touches older ones.
 // Every value from the server is set with textContent.
-const STAGES = { see: 'See', spec: 'Spec', approve: 'Approve', send: 'Send', try: 'Try', give: 'Give' };
+const STAGES = { see: 'See it!', spec: 'Spec it!', approve: 'Spend it!', send: 'Spend it!', try: 'Build it!', give: 'Ready to share' };
 const $ = (s) => document.querySelector(s);
 const money = (micros) => `$${(Math.max(0, Number(micros) || 0) / 1_000_000).toFixed(2)}`;
 
@@ -14,7 +14,7 @@ function row(b) {
   const facts = document.createElement('p');
   facts.className = 'build-facts';
   const when = new Date(b.updatedAt);
-  facts.textContent = [`Stage: ${STAGES[b.stage] || b.stage}`, b.lastVersion ? `Version ${b.lastVersion}` : 'Not built yet',
+  facts.textContent = [`${STAGES[b.stage] || b.stage}`, b.lastVersion ? `Version ${b.lastVersion}` : 'Not built yet',
     `AI spend ${money(b.spentMicros)}`, b.hasDebrief ? 'Debrief ready' : null, `Last touched ${when.toLocaleDateString()}`].filter(Boolean).join(' · ');
   const actions = document.createElement('p');
   actions.className = 'row';

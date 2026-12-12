@@ -58,3 +58,79 @@ export function screenValue(value) {
   }
   return null;
 }
+
+// ------------------------------------------------------------------ redaction before any provider
+// Confirming a flagged import lets the rest of it be read. It never lets the private-looking part
+// itself reach a model: every provider-bound string passes through here first, confirmed or not.
+// The replacement carries no prefix of the value. Data URIs are protected spans: a gift's inline
+// image is not a secret, and shredding it would corrupt the page a fix call is trying to repair.
+const HIDDEN = '[private detail hidden]';
+const EXTRA_SECRET_PATTERNS = [
+  // [pattern, kind] pairs; kind names the flag the reader sees.
+  // A whole private key block, not just its header line.
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, 'key'],
+  // Credentials inside a URL or connection string: scheme://user:password@host
+  [/\b[a-z][a-z0-9+.-]*:\/\/[^\s/@:]+:([^\s/@]+)@/gi, 'key'],
+  // Authorization headers, basic included (bearer is already in the vendored pass).
+  [/\bAuthorization\s*:\s*(?:Basic|Bearer|Token)\s+([A-Za-z0-9._~+/=-]{8,})/gi, 'key'],
+  // Labeled assignments the vendored pass misses because the value is all letters, quoted, or
+  // JSON-shaped: "api_key": "hunterhunter", secret = '...', token: ...
+  [/["']?\b(?:api[_-]?key|apikey|secret(?:[_-]?key)?|access[_-]?token|auth[_-]?token|refresh[_-]?token|token|client[_-]?secret|password|passwd|passcode|credential|private[_-]?key)\b["']?\s*[:=]\s*["']?([^\s"',;}\]]{4,})/gi, 'key'],
+  // A password stated in words.
+  [/\b(?:password|passwd|passcode|pwd|pin)\b\s+is\s+["']?([^\s"']{4,})/gi, 'key'],
+  // Any email or phone shape, fictional domains and 555 numbers included: an import flags those,
+  // so confirming one must not send them either.
+  [/[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+/g, 'email'],
+  [/(?<![\d-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\d-])/g, 'phone'],
+  // Known key shapes split by single spaces, dashes or line breaks, as a wrapped paste produces:
+  // sk- abcd efgh..., ghp_ abcd..., AKIA ... . The total must still look like a key.
+  [/\b(?:sk|ghp|gho|ghu|ghs|ghr|github_pat|xox[baprs]|AKIA|AIza|sk_live|sk_test|pk_live)[\s_-]+[A-Za-z0-9][A-Za-z0-9_-]{7,}(?:[\s-][A-Za-z0-9_-]{4,}){1,6}\b/g, 'key'],
+];
+export function secretSpans(text) {
+  const s = String(text ?? '');
+  const spans = screenText(s).findings.map((f) => ({ start: f.start, end: f.end, kind: f.kind }));
+  for (const [pattern, kind] of EXTRA_SECRET_PATTERNS) {
+    pattern.lastIndex = 0;
+    let m;
+    while ((m = pattern.exec(s))) {
+      // Capture group 1, when present, is the value; the label itself may stay.
+      if (m[1]) {
+        const at = m[0].lastIndexOf(m[1]);
+        spans.push({ start: m.index + at, end: m.index + at + m[1].length, kind });
+      } else spans.push({ start: m.index, end: m.index + m[0].length, kind });
+      if (m[0].length === 0) pattern.lastIndex++;
+    }
+  }
+  spans.sort((a, b) => a.start - b.start || b.end - a.end);
+  const kept = [];
+  for (const span of spans) if (!kept.some((k) => k.start <= span.start && k.end >= span.end)) kept.push(span);
+  return kept;
+}
+
+export function redactSecrets(text) {
+  if (typeof text !== 'string' || text === '') return text;
+  // Zero-width and bidi marks inside a key are how a split secret hides from format checks.
+  const cleaned = text.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '');
+  // Protect data URIs, redact the rest, then put them back.
+  const protectedParts = [];
+  const shielded = cleaned.replace(/data:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[a-z0-9.+-]+(?:=[^;,]*)?)*,[^\s"'<>]+/gi, (m) => {
+    protectedParts.push(m);
+    return `\u0000${protectedParts.length - 1}\u0000`;
+  });
+  const spans = secretSpans(shielded);
+  let out = shielded;
+  for (const span of [...spans].sort((a, b) => b.start - a.start)) {
+    out = out.slice(0, span.start) + HIDDEN + out.slice(span.end);
+  }
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i) => protectedParts[Number(i)] ?? '');
+}
+
+// Every string in a JSON-ish value, keys included. Numbers, booleans and null pass through.
+export function redactSecretsDeep(value) {
+  if (typeof value === 'string') return redactSecrets(value);
+  if (Array.isArray(value)) return value.map(redactSecretsDeep);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [redactSecrets(k), redactSecretsDeep(v)]));
+  }
+  return value;
+}

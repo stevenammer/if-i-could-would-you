@@ -97,7 +97,7 @@ test('expireStale: only an unstarted reservation older than 3 minutes expires; a
   assert.equal((await ledger.reservation('idle')).state, 'expired');
   assert.equal((await ledger.reservation('sent')).state, 'reserved');
   clock.t = new Date(clock.t.getTime() + 3600_000);
-  assert.equal(await ledger.expireStale(), 0);
+  assert.equal(await ledger.expireStale(), 0, 'expire never touches a started reservation');
   assert.equal((await ledger.reservation('sent')).state, 'reserved');
   const r = await ledger.release('sent');
   assert.equal(r.micros, 900);
@@ -110,4 +110,18 @@ test('no row locks and no per-visitor spend columns in the ledger code or migrat
   const dir = new URL('../netlify/database/migrations/', import.meta.url);
   const texts = [readFileSync(new URL('../lib/ledger.mjs', import.meta.url), 'utf8'), ...readdirSync(dir).filter((f) => f.endsWith('.sql')).map((f) => readFileSync(new URL(f, dir), 'utf8'))];
   for (const t of texts) { assert.doesNotMatch(t, /spent_micros/i); assert.doesNotMatch(t, /for\s+update/i); }
+});
+
+test('fractional micros round up, a negative settle clamps to zero, site settle never charges person or network', async () => {
+  const { ledger } = await fresh({ total: 10_000, day: 10_000, network: 100, person: 100 });
+  await ledger.reserve({ key: 'frac', visitorId: 'v1', netHash: 'n1', micros: 10.2 });
+  assert.equal(Number((await ledger.reservation('frac')).micros), 11, 'reserve never rounds down');
+  assert.deepEqual(await ledger.settle('frac', -500), { ok: true, micros: 0 }, 'settle cannot create cap room');
+  assert.equal(await ledger.personRemaining('v1'), 100);
+  // A site-paid reservation that happens to carry visitor/network ids settles against total/day only.
+  await ledger.reserve({ key: 'site', payer: 'site', visitorId: 'v1', netHash: 'n1', micros: 500 });
+  assert.deepEqual(await ledger.settle('site', 500), { ok: true, micros: 500 });
+  assert.equal(await ledger.personRemaining('v1'), 100, 'site spend does not eat the person cap');
+  assert.equal((await ledger.reserve({ key: 'reader', visitorId: 'v1', netHash: 'n1', micros: 100 })).ok, true,
+    'network cap untouched by the site settle');
 });

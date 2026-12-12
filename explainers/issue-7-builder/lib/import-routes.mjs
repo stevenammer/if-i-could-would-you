@@ -8,14 +8,17 @@ import { runJob, VISION_IMAGES } from './jobs.mjs';
 import { MESSAGES } from './messages.mjs';
 import { specMarkdown } from './stages.mjs';
 import { coachMarkdown, coachState } from './coach.mjs';
+import { redactSecrets } from './privacy.mjs';
+import { appendEntry, ensureBackfill, deriveStage, THREAD_STAGES } from './thread.mjs';
 import { zipFiles } from './zip.mjs';
+import { DENIED_PERMISSIONS_POLICY } from './headers.mjs';
 import {
-  entDeep, IMPORT_KINDS, IMPORTED_LABEL, privacyFlags, findSecrets, redact, trimUtf8, byteLength, guessKind, cleanSource, importView,
-  contextMarkdown, turnsMarkdown, continuePrompt,
+  entDeep, IMPORT_KINDS, IMPORTED_LABEL, privacyFlags, trimUtf8, byteLength, guessKind, cleanSource, importView,
+  contextMarkdown, turnsMarkdown, continuePrompt, assessStateView,
 } from './imports.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' };
+const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'permissions-policy': DENIED_PERMISSIONS_POLICY };
 const ASSESS_MAX = () => reserveMicros({ call: 'import_assess', tier: 'fast', inputBytes: limitFor('import_assess', 'fast').maxInputBytes });
 const VISION_MAX = () => reserveMicros({ call: 'import_vision', tier: 'fast', inputBytes: limitFor('import_vision', 'fast').maxInputBytes });
 const TEXT_FILE = /\.(md|json|txt|html|htm|css|js|mjs|svg|csv)$/i;
@@ -24,6 +27,12 @@ export function registerImportRoutes(d) {
   const { on, json, fail, adult, ownProject, readJson, privacyCheck, createJob, refuseIfResting, rate, ctx, stages } = d;
   const { sql } = ctx;
   const nowIso = () => ctx.clock.now().toISOString();
+  // A file name or a chat title can carry a secret the text screen never sees, and both are echoed
+  // into the thread, the import list, the export and (for images) a prompt. Mask any flagged value
+  // in a label before it is stored or shown, the same masking the export applies to import text.
+  // A source label, file name or chat title can itself be the secret. It is hidden whole,
+  // with no first-four-characters excerpt, everywhere it is stored or echoed.
+  const maskLabel = (value) => (typeof value === 'string' && value ? redactSecrets(value) : value);
   const route = (tail) => new RegExp(`^/api/projects/([^/]+)/${tail}$`);
 
   async function importRow(project, importId) {
@@ -36,9 +45,15 @@ export function registerImportRoutes(d) {
   // Stores one import under the project's limits, in one transaction with the project row locked so two uploads can't
   // both squeeze past them: at most 10, and at most 102_400 bytes in all. What doesn't fit is cut, and the import
   // says so (trimmed, keptBytes). The privacy flags are worked out on the kept text, which is what a model could see.
-  async function addImports(project, items) {
+  // The composer attaches at any stage (See/Spec/Spend/Build); the client names the stage it
+  // is looking at so the attachment entry lands in that stage of the thread. Absent or invalid
+  // falls back to the derived stage, exactly as before.
+  const readStage = (value) => (THREAD_STAGES.includes(value) ? value : null);
+  async function addImports(project, items, stage = null) {
     return sql.transaction(async (tx) => {
-      await tx('SELECT id FROM projects WHERE id = $1 FOR UPDATE', [project.id]);
+      const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [project.id]))[0] || project;
+      // Thread: history lands before the new attachment entry (dedupe by import id).
+      await ensureBackfill(tx, fresh);
       const have = await tx('SELECT COUNT(*)::int AS n, COALESCE(SUM(kept_bytes), 0)::int AS bytes, COALESCE(MAX(n), 0)::int AS last FROM imports WHERE project_id = $1', [project.id]);
       let { n: count, bytes: used, last } = have[0];
       if (count + items.length > IMPORT_LIMITS.maxImports) fail(409, 'import_cap', MESSAGES.importCap, { maxImports: IMPORT_LIMITS.maxImports });
@@ -51,13 +66,34 @@ export function registerImportRoutes(d) {
         last += 1;
         const rows = await tx(`INSERT INTO imports (id, project_id, n, source, kind, text, bytes, kept_bytes, trimmed, file_name, privacy, created_at)
           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::timestamptz) RETURNING *`,
-        [id, project.id, last, item.source, item.kind, kept, full, keptBytes, keptBytes < full, item.fileName || null, JSON.stringify(privacyFlags(kept)), nowIso()]);
+        [id, project.id, last, maskLabel(item.source), item.kind, kept, full, keptBytes, keptBytes < full, maskLabel(item.fileName) || null, JSON.stringify(privacyFlags(kept)), nowIso()]);
         used += keptBytes;
-        out.push(importView(rows[0]));
+        const view = importView(rows[0]);
+        await appendEntry(tx, {
+          projectId: project.id, stage: stage || deriveStage(fresh), kind: 'attachment', author: 'you', at: nowIso(),
+          body: `Brought in ${view.fileName || view.source} (${view.kind}).`,
+          dedupeKey: `import:${view.id}`,
+          meta: { importId: view.id, source: view.source, importKind: view.kind, fileName: view.fileName,
+            bytes: view.bytes, keptBytes: view.keptBytes, trimmed: view.trimmed },
+        });
+        out.push(view);
       }
       await tx('UPDATE projects SET updated_at = $2::timestamptz WHERE id = $1', [project.id, nowIso()]);
       return out;
     });
+  }
+
+  // Auto-assess on import (Dec 11 repair, closing the A2 ownership gap): a successful import POST
+  // starts the same check the first See/coach view starts, through the stage routes' autoAssess —
+  // same count cap, See budget, privacy gate and persisted blocked state, no second copy of the
+  // logic. The import is already stored when this runs, so a trigger failure must not turn the
+  // 201 into an error the reader retries into a duplicate: the returned state then says plainly
+  // not-yet-read, and the next See view tries again.
+  async function assessAfterImport(project, visitor, request) {
+    try { return await stages.autoAssess(project, visitor, request); } catch {
+      const imports = await stages.importsOf(project.id);
+      return assessStateView({ imports, assessment: project.assessment || null, stored: project.assessment_state || null });
+    }
   }
 
   function readKind(value, fallback) {
@@ -78,7 +114,8 @@ export function registerImportRoutes(d) {
   // ------------------------------------------------------------------ paste
 
   on('POST', route('imports'), async (request, [id]) => {
-    const project = await ownProject(await adult(request), id);
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
     rate(request, 'imports', 30);
     const body = await readJson(request, 1024 * 1024);
     const source = readSource(body.source, { required: true });
@@ -86,8 +123,8 @@ export function registerImportRoutes(d) {
     if (!kind) fail(400, 'bad_request', 'Pick what it is: a chat, research, a spec or notes.');
     if (typeof body.text !== 'string' || !body.text.trim()) fail(400, 'bad_request', 'Paste some text first.');
     if (byteLength(body.text) > IMPORT_LIMITS.maxTotalBytes) fail(400, 'too_large', "That's more than 100 KB. Paste a shorter part, or upload it as a file and we'll keep what fits.");
-    const [view] = await addImports(project, [{ source, kind, text: body.text }]);
-    return json(201, view);
+    const [view] = await addImports(project, [{ source, kind, text: body.text }], readStage(body.stage));
+    return json(201, { ...view, assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
   // ------------------------------------------------------------------ any file
@@ -109,14 +146,15 @@ export function registerImportRoutes(d) {
     if (!file || typeof file === 'string') fail(400, 'bad_request', 'Send the file as a form upload in the field named file.');
     if (file.size > max) tooBig();
     if (file.size === 0) fail(400, 'empty_file', "That file is empty. Paste the text or pick another file.");
-    const name = String(file.name || 'file').replace(/[\u0000-\u001f\u007f/\\]/g, '_').slice(0, 200);
+    const name = maskLabel(String(file.name || 'file').replace(/[\u0000-\u001f\u007f/\\]/g, '_')).slice(0, 200);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const result = await extractFile({ name, mime: String(file.type || ''), bytes });
     if (!result.ok) fail(400, result.code === 'zip_bomb' ? 'zip_bomb' : result.code === 'unsupported' ? 'unsupported_file' : 'unreadable_file', result.message);
 
     if (result.type === 'chat') {
       // Nothing is stored as an import yet: the reader picks which conversations to bring in.
-      const conversations = result.conversations.slice(0, IMPORT_LIMITS.maxConversations);
+      const conversations = result.conversations.slice(0, IMPORT_LIMITS.maxConversations)
+        .map((c) => ({ ...c, title: maskLabel(c.title) }));
       await sql.transaction(async (tx) => {
         await tx('DELETE FROM import_pending WHERE project_id = $1', [project.id]);
         for (const [i, c] of conversations.entries()) {
@@ -130,16 +168,16 @@ export function registerImportRoutes(d) {
 
     const source = readSource(form.get('source'), { required: false }) || cleanSource(name, 'my file');
     if (result.type === 'image') {
-      const view = await readImage(request, project, visitor, { name, mime: result.mime, bytes, source, kind: readKind(form.get('kind'), 'notes') });
-      return json(201, view);
+      const view = await readImage(request, project, visitor, { name, mime: result.mime, bytes, source, kind: readKind(form.get('kind'), 'notes'), stage: readStage(form.get('stage')) });
+      return json(201, { ...view, assessmentState: await assessAfterImport(project, visitor, request) });
     }
-    const [view] = await addImports(project, [{ source, kind: readKind(form.get('kind'), guessKind(name, result.text)), text: result.text, fileName: name }]);
-    return json(201, view);
+    const [view] = await addImports(project, [{ source, kind: readKind(form.get('kind'), guessKind(name, result.text)), text: result.text, fileName: name }], readStage(form.get('stage')));
+    return json(201, { ...view, assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
   // An image is read by one vision call, charged to See like the assessment. It runs now, inside this request, so the
   // image is never stored; only the text it returns is kept, as an import with the file's name.
-  async function readImage(request, project, visitor, { name, mime, bytes, source, kind }) {
+  async function readImage(request, project, visitor, { name, mime, bytes, source, kind, stage = null }) {
     const count = (await sql('SELECT COUNT(*)::int AS n FROM imports WHERE project_id = $1', [project.id]))[0].n;
     if (count >= IMPORT_LIMITS.maxImports) fail(409, 'import_cap', MESSAGES.importCap, { maxImports: IMPORT_LIMITS.maxImports });
     await stages.refuseBusy(project.id, 'import_vision');
@@ -153,7 +191,7 @@ export function registerImportRoutes(d) {
       if (done.error_code === 'stage_cap') fail(402, 'stage_cap', done.message || MESSAGES.stageCapSee, { stage: 'see' });
       fail(400, 'unreadable_file', done.message || MESSAGES.imageUnread);
     }
-    const [view] = await addImports(project, [{ source, kind, text: String(done.result_json?.text || ''), fileName: name }]);
+    const [view] = await addImports(project, [{ source, kind, text: String(done.result_json?.text || ''), fileName: name }], stage);
     // The job row keeps only which import it made, not the text.
     await sql('UPDATE jobs SET result_json = $2::jsonb WHERE id = $1', [job.id, JSON.stringify({ importId: view.id })]);
     return { ...view, jobId: job.id };
@@ -162,7 +200,8 @@ export function registerImportRoutes(d) {
   // ------------------------------------------------------------------ chat-export pick
 
   on('POST', route('imports/pick'), async (request, [id]) => {
-    const project = await ownProject(await adult(request), id);
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
     rate(request, 'imports', 30);
     const body = await readJson(request, 16 * 1024);
     const refs = Array.isArray(body.refs) ? body.refs : null;
@@ -171,9 +210,9 @@ export function registerImportRoutes(d) {
     }
     const rows = await sql('SELECT * FROM import_pending WHERE project_id = $1 AND ref = ANY($2::text[]) ORDER BY n', [project.id, refs]);
     if (rows.length !== refs.length) fail(404, 'not_found', "That conversation isn't in the last export you brought. Upload it again.");
-    const items = rows.map((r) => ({ source: cleanSource(`${r.provider}: ${r.title}`), kind: 'chat', text: r.text, fileName: r.file_name }));
-    const imports = await addImports(project, items);
-    return json(201, { imports });
+    const items = rows.map((r) => ({ source: cleanSource(maskLabel(`${r.provider}: ${r.title}`)), kind: 'chat', text: r.text, fileName: r.file_name }));
+    const imports = await addImports(project, items, readStage(body.stage));
+    return json(201, { imports, assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
   // ------------------------------------------------------------------ list, change, confirm, delete
@@ -183,8 +222,13 @@ export function registerImportRoutes(d) {
     const imports = await stages.importsOf(project.id);
     const assessed = new Set(project.assessment?.importIds || []);
     const list = imports.map((i) => ({ ...i, assessed: assessed.has(String(i.id)) }));
+    // Same assessmentState the coach view returns (assessStateView), derived read-only here: the
+    // import POST, the confirm POST and the See view are what start a check; this list only
+    // reports where it stands.
+    const assessing = (await sql(`SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'import_assess' AND status IN ('queued', 'running')`, [project.id]))[0].n > 0;
     return json(200, {
       imports: list, label: IMPORTED_LABEL,
+      assessmentState: assessStateView({ imports, assessment: project.assessment || null, stored: project.assessment_state || null, assessing }),
       totalBytes: imports.reduce((n, i) => n + i.keptBytes, 0), maxBytes: IMPORT_LIMITS.maxTotalBytes, maxImports: IMPORT_LIMITS.maxImports,
       assessedAt: project.assessment?.at || null,
       // A sendable import the last assessment didn't see: the screen offers "Check what changed".
@@ -204,10 +248,15 @@ export function registerImportRoutes(d) {
   });
 
   on('POST', route('imports/([^/]+)/confirm'), async (request, [id, importId]) => {
-    const project = await ownProject(await adult(request), id);
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
     const row = await importRow(project, importId);
     const rows = await sql('UPDATE imports SET confirmed = true WHERE id = $1 AND project_id = $2 RETURNING *', [row.id, project.id]);
-    return json(200, importView(rows[0]));
+    // Confirming is what makes a privacy-flagged import sendable, so the confirm itself
+    // starts the same capped, budgeted, privacy-gated assessment an import POST starts:
+    // the reader does not have to visit See to get what they just approved read. Before
+    // this confirm the import was never sendable and never assessed.
+    return json(200, { ...importView(rows[0]), assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
   on('DELETE', route('imports/([^/]+)'), async (request, [id, importId]) => {
@@ -290,7 +339,9 @@ export function registerImportRoutes(d) {
       for (const i of imports) add(`imports/${String(i.n).padStart(2, '0')}-${i.source.replace(/[^A-Za-z0-9._ -]+/g, '_').replace(/\s+/g, '-').slice(0, 40) || 'import'}.txt`, i.text);
     }
     add('CONTINUE_IN_ANOTHER_AI.md', continuePrompt({ files: files.map((f) => f.path) }));
-    const secrets = imports.flatMap((i) => findSecrets(i.text).map((s) => s.value));
-    return files.map((f) => (f.binary || !secrets.length ? f : { ...f, content: redact(f.content, secrets) }));
+    // The export tells the reader to paste it into another AI, so every text file and every
+    // file path is redacted, not only values found inside the imports themselves. A secret
+    // echoed into the spec, the assessment or the coach notes is hidden here too.
+    return files.map((f) => (f.binary ? f : { ...f, path: redactSecrets(f.path), content: redactSecrets(f.content) }));
   }
 }

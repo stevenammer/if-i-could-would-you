@@ -33,20 +33,62 @@
       <pre id="term-log"></pre>
     </aside>
 
-    <!-- EXPORT: every screen from See on (CONTRACT v5 section 3b). Free, no AI call. -->
-    <div id="export-bar" class="export-bar" hidden>
-      <button type="button" data-export>Export everything so far (free)</button>
-      <label for="export-format">As</label>
-      <select id="export-format">
-        <option value="zip">a zip of files</option>
-        <option value="md">one Markdown file</option>
-      </select>
-      <label><input type="checkbox" id="export-imports"> Include what I brought</label>
-      <p id="export-error" class="error" role="alert" hidden></p>
-    </div>
+    <!-- Four stages over the same project: See it! / Spec it! / Spend it! / Build it!. The stepper and the
+         next-action box are filled in by app.mjs; moving between stages never throws away typed context. -->
+    <nav id="stage-stepper" aria-label="Your four stages" hidden>
+      <ol id="stage-list"></ol>
+    </nav>
+    <!-- The living post: one post per stage, the conversation underneath it, and the same
+         composer throughout. The stage screens below are the old controls under the hood,
+         collapsed; the reader never has to open them. Primary controls that must stay
+         deliberate (spend authorization, preview, share, fix approval) are moved into the
+         post by app.mjs, handlers and all. -->
+    <section id="thread-box" aria-labelledby="living-title" hidden>
+      <article id="living-post" class="living-post" data-coach="spec-review">
+        <p id="living-kicker" class="post-kicker"></p>
+        <h2 id="living-title" tabindex="-1"></h2>
+        <div id="living-play"></div>
+        <div id="living-body"></div>
+        <div id="living-slot"></div>
+      </article>
+      <p id="spec-restored" class="hint" role="status" hidden>You're back where you left off.</p>
+      <h3 class="comments-title">Comments</h3>
+      <ol id="thread-list" class="thread-list" aria-label="Conversation thread"></ol>
+      <!-- One composer, always on screen, compact like a messaging app: a one-line
+           summary of spending and capacity (tap it for every figure behind it),
+           then attach / talk / one-line input / send. Detailed costs, token
+           counts and explanations live one tap away in the details panel; nothing
+           is removed. Build progress and warnings still show the moment they exist. -->
+      <div class="composer" id="thread-composer">
+        <div class="composer-status">
+          <button type="button" id="thread-details-toggle" aria-expanded="false" aria-controls="thread-details">
+            <span class="sr-only">Cost and capacity details. </span><span id="thread-summary">Costs and capacity</span><span class="composer-chevron" aria-hidden="true">&#9662;</span>
+          </button>
+          <button type="button" id="thread-advance">Spec it!</button>
+        </div>
+        <div id="thread-details" hidden>
+          <p id="thread-tally" role="status"></p>
+          <p id="thread-reply-cost" role="status" data-money></p>
+          <p id="thread-context" role="status"></p>
+          <p id="thread-costs" role="status" data-money></p>
+        </div>
+        <p id="thread-progress" role="status" hidden></p>
+        <div class="composer-bar">
+          <button type="button" id="thread-attach" data-coach="see-context"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span class="sr-only">Attach</span></button>
+          <button type="button" id="thread-mic" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg><span class="sr-only">Talk</span></button>
+          <label for="thread-input" id="thread-label" class="sr-only">Comment</label>
+          <textarea id="thread-input" rows="1" maxlength="2000" aria-describedby="thread-reply-cost thread-privacy" data-coach="see-idea"></textarea>
+          <button type="button" id="thread-send" class="primary">Post</button>
+        </div>
+        <p id="thread-privacy" class="privacy-warn" role="status"></p>
+        <p id="thread-note" class="hint" role="status" hidden></p>
+        <p id="thread-error" class="error" role="alert" hidden></p>
+      </div>
+    </section>
 
     <!-- START -->
     <section data-step="start" aria-labelledby="start-title">
+      <p class="hero-kicker">Issue 7 &middot; the workshop</p>
       <h1 id="start-title" tabindex="-1">Let's make somebody a present.</h1>
       <p>No coding experience? Perfect. That's kind of the point.</p>
       <p id="inapp" class="notice" hidden><span>You're inside the LinkedIn app. Tap the menu and choose Open in browser, or your gift can get lost when you close this.</span> <button type="button" class="copy-link">Copy link</button></p>
@@ -104,11 +146,13 @@
 
     <!-- SEE -->
     <section data-step="see" aria-labelledby="see-title" hidden>
-      <h2 id="see-title" tabindex="-1">See it. Tell me what you'd like to make.</h2>
+      <h2 id="see-title" class="sr-only" tabindex="-1">See it!</h2>
+      <details class="under-hood" id="see-more">
+        <summary>Other ways: paste something in, answer questions, or search</summary>
       <p class="hint">First names only. Use a nickname or make up the details. The gift can still feel personal.</p>
       <div class="imports-slot">
       <div data-imports class="imports" aria-labelledby="imports-title">
-        <h3 id="imports-title" data-coach="see-context">Already worked on this somewhere? Bring it in.</h3>
+        <h3 id="imports-title">Already worked on this somewhere? Bring it in.</h3>
         <p class="hint">Chats with ChatGPT or Claude, research, a plan, your notes. Up to 10 things and 100 KB of text in all. The more you bring, the fewer questions you get, and the more of your budget is left for building.</p>
         <details id="import-paste-box">
           <summary>Paste it</summary>
@@ -150,7 +194,7 @@
       </div>
       <div class="question" data-q="0">
         <label for="q0">Who's it for?</label>
-        <input id="q0" data-coach="see-idea" maxlength="300" autocomplete="off" aria-describedby="q0-hint q0-privacy">
+        <input id="q0" maxlength="300" autocomplete="off" aria-describedby="q0-hint q0-privacy">
         <p id="q0-hint" class="hint">A first name or a nickname is plenty. Like "my sister Maya".</p>
         <p id="q0-privacy" class="privacy-warn" role="status"></p>
       </div>
@@ -219,7 +263,7 @@
 
       <details class="search-box" data-stage="see">
         <summary>Look for what's already out there</summary>
-        <p class="hint">Up to three searches here. Each one uses a little of the AI help budget.</p>
+        <p class="hint">Up to three searches here. Each search that runs costs a flat $0.0020 of the AI help budget (a set charge, not metered by tokens); a search that fails costs nothing.</p>
         <label for="see-search-q">Search for</label>
         <input id="see-search-q" class="search-q" maxlength="200" autocomplete="off">
         <button type="button" class="search-go">Search</button>
@@ -228,12 +272,14 @@
         <p class="hint search-label" hidden>Found by search. Nobody has checked it.</p>
         <ol class="search-results"></ol>
       </details>
+      </details>
     </section>
 
     <!-- SPEC -->
     <section data-step="spec" aria-labelledby="spec-title" hidden>
-      <h2 id="spec-title" tabindex="-1">Spec it. Turn your idea into a plan.</h2>
-      <p id="spec-restored" class="hint" role="status" hidden>You're back where you left off.</p>
+      <h2 id="spec-title" class="sr-only" tabindex="-1">Spec it!</h2>
+      <details class="under-hood" id="spec-more">
+        <summary>Edit the details yourself, start from a sample, or get a second opinion</summary>
       <div id="spec-draft" class="spec-draft" hidden>
         <h3>Your plan so far</h3>
         <p id="spec-draft-title"></p>
@@ -268,7 +314,7 @@
 
       <details class="search-box" data-stage="spec">
         <summary>Look for what's already out there</summary>
-        <p class="hint">Up to three searches here. Each one uses a little of the AI help budget.</p>
+        <p class="hint">Up to three searches here. Each search that runs costs a flat $0.0020 of the AI help budget (a set charge, not metered by tokens); a search that fails costs nothing.</p>
         <label for="spec-search-q">Search for</label>
         <input id="spec-search-q" class="search-q" maxlength="200" autocomplete="off">
         <button type="button" class="search-go">Search</button>
@@ -327,7 +373,7 @@
         <p id="spec-error" class="error" role="alert" hidden></p>
       </form>
 
-      <div id="correction" data-coach="spec-review">
+      <div id="correction">
         <h3>Here's what the AI thinks you want. Did it get anything wrong?</h3>
         <label for="correction-input">What did I get wrong? (optional)</label>
         <textarea id="correction-input" rows="2" maxlength="1000"></textarea>
@@ -337,47 +383,12 @@
         </div>
       </div>
       <p><button type="button" class="link start-over">Start over (free)</button></p>
-    </section>
-
-    <!-- APPROVE -->
-    <section data-step="approve" aria-labelledby="approve-title" hidden>
-      <h2 id="approve-title" tabindex="-1">Send it. Give the AI permission.</h2>
-      <p>You're giving the AI permission to build this one gift using this plan.</p>
-      <div class="perm">
-        <h3>What the AI gets</h3><p>Your plan, below, and the building rules. Nothing else from you.</p>
-        <h3>What it can change</h3><p>Only this one gift page.</p>
-        <h3>What it can't touch</h3><p>Your device, your files, other websites, and your other projects.</p>
-        <p class="hint">Real coding agents can ask for much more, like whole folders. Read those requests every time.</p>
-      </div>
-      <h3>Your plan</h3>
-      <dl id="approve-spec" class="spec-view"></dl>
-      <fieldset class="tier">
-        <legend>Fast or Best?</legend>
-        <label><input type="radio" name="tier" value="fast" checked> Fast. Quicker and lighter.</label>
-        <label><input type="radio" name="tier" value="best"> Best. A coding agent builds a few files, runs its own checks and fixes them. Slower, and it uses more of the free budget.</label>
-      </fieldset>
-      <div class="meter" data-money role="group" aria-labelledby="meter-title">
-        <p id="meter-title"><strong>Free. No card, no account, you won't be charged.</strong></p>
-        <p>This isn't a bill. It's how much of the free AI budget you've used.</p>
-        <p id="meter-line"></p>
-      </div>
-      <div class="terminal-only">
-        <label for="approve-yn">Build this gift with this plan? (y/n)</label>
-        <input id="approve-yn" autocomplete="off" aria-describedby="approve-yn-help" maxlength="5">
-        <p id="approve-yn-help" class="hint">Type y or yes and press Enter to approve. Type n to go back.</p>
-      </div>
-      <div id="turnstile-build" class="turnstile"></div>
-      <p id="approve-error" class="error" role="alert" hidden></p>
-      <div class="row">
-        <button type="button" id="approve-budget" class="primary" data-go="send">Next: pick Fast or Best and set a budget for this build</button>
-        <button type="button" id="approve-back">Change the plan</button>
-      </div>
-      <p><button type="button" class="link start-over">Start over (free)</button></p>
+      </details>
     </section>
 
     <!-- SEND (waiting) -->
     <section data-step="send" aria-labelledby="send-title" hidden>
-      <h2 id="send-title" tabindex="-1">Building your gift</h2>
+      <h2 id="send-title" class="sr-only" tabindex="-1">Spend it!</h2>
       <p id="send-status" role="status"></p>
       <ol id="send-events" class="events" aria-label="What the builder did" hidden></ol>
       <p id="send-slow" class="slow" hidden></p>
@@ -393,32 +404,36 @@
 
       <div id="spend">
         <h3>Your budget, one try at a time</h3>
-        <p id="spend-line"></p>
+        <p id="spend-line" class="meter" data-money></p>
         <p data-prep hidden></p>
         <form data-spend novalidate>
           <fieldset>
             <legend>Fast or Best?</legend>
-            <label><input type="radio" name="tier" value="fast" checked> Fast</label>
-            <label><input type="radio" name="tier" value="best"> Best</label>
+            <label><input type="radio" name="tier" value="fast" checked> Fast. Quicker and lighter, and it usually uses less of the budget.</label>
+            <label><input type="radio" name="tier" value="best"> Best. A coding agent builds a few files, runs its own checks and fixes them. Slower, and it uses more of the free budget.</label>
           </fieldset>
           <label for="spend-budget">The most this try can use, in dollars</label>
           <input id="spend-budget" data-coach="send-budget" name="budget" type="number" step="0.01" inputmode="decimal" aria-describedby="spend-hint">
           <p id="spend-hint" class="hint" data-money></p>
           <p id="spend-error" class="error" role="alert" hidden></p>
+          <p class="hint">Pressing Send it is your go-ahead to spend up to the budget above on this one try. Nothing is spent until you press it, and the try stops before going over what you allowed.</p>
+          <div id="turnstile-build" class="turnstile"></div>
           <button type="submit" id="spend-send" class="primary">Send it</button>
         </form>
         <h3>Your tries</h3>
         <ol data-turns class="turns"></ol>
         <button type="button" id="spend-try" hidden>Try the newest version</button>
       </div>
+      <details class="under-hood"><summary>More options</summary>
       <p><button type="button" class="link start-over">Start over (free)</button></p>
+      </details>
     </section>
 
     <!-- TRY -->
     <section data-step="try" aria-labelledby="try-title" hidden>
-      <h2 id="try-title" tabindex="-1">Try it. Looking right and working right aren't the same thing.</h2>
+      <h2 id="try-title" class="sr-only" tabindex="-1">Build it!</h2>
+      <p id="build-status" class="hint" role="status"></p>
       <p id="try-pending" class="notice" hidden></p>
-      <p class="plan-title">Your plan: <strong id="try-plan-title"></strong></p>
       <div class="gift-stage" id="gift-stage">
         <iframe id="preview-frame" sandbox="allow-scripts" title="Your gift preview" referrerpolicy="no-referrer"></iframe>
         <div class="row">
@@ -428,6 +443,30 @@
       </div>
       <p id="gift-note" class="notice" role="status" hidden></p>
       <ol id="checks" class="checks" data-coach="try-check"></ol>
+      <div class="row" id="try-actions">
+        <button type="button" id="try-good" class="primary">It works. Let's give it.</button>
+        <button type="button" id="try-recheck" hidden>Check again</button>
+        <button type="button" id="try-spend">Build it again with my own budget</button>
+      </div>
+      <p id="recheck-slow" class="slow" role="status" hidden></p>
+      <div id="fix-card" class="fix-card" hidden>
+        <h3>Ask for a change</h3>
+        <p id="fix-card-note" class="hint" role="status"></p>
+        <fieldset class="fix-tier">
+          <legend>Fix it with Fast or Best?</legend>
+          <label><input type="radio" name="fix-tier" value="fast"> Fast. Quicker and lighter, and it usually uses less of the budget.</label>
+          <label><input type="radio" name="fix-tier" value="best"> Best. A coding agent builds a few files, runs its own checks and fixes them. Slower, and it uses more of the free budget.</label>
+        </fieldset>
+        <p id="fix-card-cost" class="hint" data-money></p>
+        <p id="fix-card-error" class="error" role="alert" hidden></p>
+        <div class="row">
+          <button type="button" id="fix-approve" class="primary" hidden>Approve this fix</button>
+          <button type="button" id="fix-card-fresh" hidden>Fresh start (free)</button>
+        </div>
+      </div>
+      <details class="under-hood" id="try-more">
+        <summary>The plan, checks in detail, versions, and the detailed fix form</summary>
+      <p class="plan-title">Your plan: <strong id="try-plan-title"></strong></p>
       <details id="try-plan">
         <summary>The plan you approved</summary>
         <dl id="try-spec" class="spec-view"></dl>
@@ -440,15 +479,9 @@
         <li>Is it good enough to give?</li>
         <li>Could someone use this without seeing the screen or using a mouse?</li>
       </ul>
-      <div class="row">
-        <button type="button" id="try-good" class="primary">It works. Let's give it.</button>
-        <button type="button" id="try-recheck" hidden>Check again</button>
-        <button type="button" id="try-spend">Build it again with my own budget</button>
-      </div>
-      <p id="recheck-slow" class="slow" role="status" hidden></p>
 
       <details id="fix-box">
-        <summary>Something's off? Ask for a fix</summary>
+        <summary>Something's off? Comment on it and ask for a fix</summary>
         <p class="hint">Tell the AI what you did, what you expected, and what actually happened.</p>
         <label for="fix-tapped">What I did</label><input id="fix-tapped" maxlength="1000">
         <label for="fix-expected">What I expected</label><input id="fix-expected" maxlength="1000">
@@ -464,16 +497,18 @@
         </div>
       </details>
 
+      <h3>What each try cost</h3>
+      <ol id="build-tries" class="turns"></ol>
       <h3>Versions</h3>
       <p class="hint">Every version is kept while your project is here. You can go back to any of them.</p>
       <ol id="versions" class="versions"></ol>
       <p><button type="button" class="link start-over">Start over (free)</button></p>
+      </details>
     </section>
 
     <!-- GIVE -->
     <section data-step="give" aria-labelledby="give-title" hidden>
-      <h2 id="give-title" tabindex="-1">Ready to give it away?</h2>
-      <p class="plan-title">Your plan: <strong id="give-plan-title"></strong></p>
+      <h2 id="give-title" class="sr-only" tabindex="-1">Build it! Share it.</h2>
       <div id="share-before">
         <p>Anybody with this link will be able to open your gift for up to 30 days.</p>
         <p>It's not password protected, and the person you send it to can forward it to somebody else.</p>
@@ -494,6 +529,9 @@
         <p id="share-off" class="notice" hidden>This link is off now.</p>
       </div>
       <p>You made that. Now imagine what else you could make.</p>
+      <details class="under-hood" id="give-more">
+        <summary>Download it, keep a copy, or delete this project</summary>
+      <p class="plan-title">Your plan: <strong id="give-plan-title"></strong></p>
 
       <details class="more">
         <summary>More options (desktop)</summary>
@@ -521,6 +559,7 @@
         <button type="button" id="delete-no">Keep it</button>
       </div>
       <p><button type="button" class="link start-over">Start over (free)</button></p>
+      </details>
     </section>
 
     <!-- DEBRIEF (CONTRACT L1 section 3): offered once a build has ended, kept with the project. -->
@@ -531,6 +570,7 @@
       <p id="debrief-status" role="status"></p>
       <p id="debrief-error" class="error" role="alert" hidden></p>
       <div id="debrief-body" hidden>
+        <p id="debrief-cost" class="hint" role="status"></p>
         <p class="coach-label" id="debrief-label"></p>
         <p id="debrief-summary"></p>
         <h3>What worked</h3>
@@ -546,6 +586,21 @@
         <p class="row"><a class="button" href="/builds/">My builds</a> <a class="button" href="/?start=see&amp;new=1">Start a new build</a> <a class="button" href="/learn/">Read the newsletter</a></p>
       </div>
     </section>
+    <details class="under-hood" id="export-details" hidden>
+      <summary>Download or export everything so far (free)</summary>
+    <!-- EXPORT: every screen from See on (CONTRACT v5 section 3b). Free, no AI call. -->
+    <div id="export-bar" class="export-bar" >
+      <button type="button" data-export>Export everything so far (free)</button>
+      <label for="export-format">As</label>
+      <select id="export-format">
+        <option value="zip">a zip of files</option>
+        <option value="md">one Markdown file</option>
+      </select>
+      <label><input type="checkbox" id="export-imports"> Include what I brought</label>
+      <p id="export-error" class="error" role="alert" hidden></p>
+    </div>
+
+    </details>
   </main>
   <footer class="foot"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="report.html">Report a problem</a> · <a href="guide.html">Build it yourself</a></footer>
   <script type="module" src="app.mjs"></script>

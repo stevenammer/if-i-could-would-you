@@ -225,8 +225,8 @@ test('8.3 three searches per stage, the 4th is 409; bad results are dropped; hos
   assert.equal((await client.post(`/api/projects/${id}/search`, { stage: 'see', query: 'gift quiz game' })).status, 202);
   const st2 = await waitJob(client, id);
   assert.equal(st2.status, 'failed');
-  assert.equal(st2.message, "Search didn't answer. That one still counts. Try different words, or skip it.");
-  assert.equal(await spend(), spentBefore + 4_000, 'a started search that failed settles at its reserve');
+  assert.equal(st2.message, "Search didn't answer. That one counts toward your three searches but cost nothing. Try different words, or skip it.");
+  assert.equal(await spend(), spentBefore + 2_000, 'a failed search settles at 0: the flat charge is for a search that ran');
 
   assert.equal((await client.post(`/api/projects/${id}/search`, { stage: 'see', query: 'digital card' })).status, 202);
   assert.equal((await waitJob(client, id)).status, 'done');
@@ -240,6 +240,9 @@ test('8.3 three searches per stage, the 4th is 409; bad results are dropped; hos
   const list = await client.get(`/api/projects/${id}/search?stage=see`);
   assert.equal(list.data.used, 3);
   assert.equal(list.data.max, 3);
+  assert.equal(list.data.chargeMicros, 2_000);
+  assert.equal(list.data.chargeBasis, 'flat', 'the search charge is labeled flat, never metered');
+  assert.equal(list.data.failedChargeMicros, 0);
   assert.equal(list.data.results.length, 2, 'the failed one stored nothing');
   assert.deepEqual(list.data.results[0].results, [{ title: 'good-repo', url: 'https://github.com/a/good-repo', snippet: hostile, source: 'fake', license: 'MIT' }]);
   assert.equal((await client.get(`/api/projects/${id}/search?stage=spec`)).data.used, 0, 'each stage counts its own');
@@ -349,10 +352,13 @@ test('8.4 spec.json and spec.md match the saved spec and its hash; spec/export m
   assert.match(exp.data.prompt, /at most 8000 characters, one line per change/);
   assert.match(exp.data.prompt, /<part>: <change> because <reason>/);
   assert.equal(s.calls().length, 0);
-  // Incomplete: the file starts with what's missing.
+  // Incomplete: the file starts with what's missing. (Dec 11 repair: empty moment/behaviors are
+  // seeded as a marked draft from the See answers this project already has, so only the fields
+  // nothing settled — for_whom, look — are still missing.)
   await client.put(`/api/projects/${id}/spec`, { spec: { title: 'Half' } });
   const half = (await client.get(`/api/projects/${id}/spec.md`)).data;
-  assert.match(half, /^Not finished yet: for_whom, moment, look, behaviors/);
+  assert.match(half, /^Not finished yet: for_whom, look/);
+  assert.match(half, /## Draft seed/);
   assert.equal((await client.get(`/api/projects/${id}/spec.json`)).data.complete, false);
 });
 
@@ -644,7 +650,10 @@ test('8.6 two turns with different tiers both run; GET /send shows both with the
   assert.equal(send.data.tiers.best.maxMicros, AGENT.maxMicros);
   assert.ok(send.data.tiers.fast.typicalMicros > 0 && send.data.tiers.best.typicalMicros > 0);
   const budget = (await client.get(`/api/projects/${id}/budget`)).data;
-  assert.deepEqual(budget.send, { spentMicros: send.data.spentMicros, turns: 2 });
+  // Attribution (migration 0011): the send block also splits settled from pending and totals
+  // the provider-reported tokens (five fake calls: build, check, agent, check, and one more).
+  assert.deepEqual(budget.send, { spentMicros: send.data.spentMicros, settledMicros: send.data.spentMicros, pendingMicros: 0,
+    tokens: { inputTokens: 6000, cachedTokens: null, outputTokens: 17_000, thoughtTokens: 2000 }, tokensComplete: true, turns: 2 });
 });
 
 test('8.6 a Fast turn on the default budget then a Best turn at 500_000: both run, and what the person has left drops after each', async () => {

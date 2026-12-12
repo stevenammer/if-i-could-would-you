@@ -3,7 +3,7 @@
 import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { builderHeaders } from './lib/headers.mjs';
+import { builderHeaders, DENIED_PERMISSIONS_POLICY } from './lib/headers.mjs';
 import { FEATURED_GIFTS, playPage } from './lib/featured.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -20,7 +20,11 @@ if (!giftOrigin) {
   process.exit(1);
 }
 const headers = builderHeaders({ giftOrigin });
-const lines = ['/*', ...Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`), '  strict-transport-security: max-age=31536000', ''];
+// /* is the builder pages (microphone=(self) for Talk dictation). The /api/* rule after it
+// re-denies microphone/camera/geolocation for the function routes: later matching rules win
+// for a repeated header, and the API responses also set the denied policy themselves.
+const lines = ['/*', ...Object.entries(headers).map(([k, v]) => `  ${k}: ${v}`), '  strict-transport-security: max-age=31536000', '',
+  '/api/*', `  permissions-policy: ${DENIED_PERMISSIONS_POLICY}`, ''];
 writeFileSync(join(dist, '_headers'), lines.join('\n'));
 // CONTRACT L1 section 2: /play/<slug> is a page on this site, with the gift in a sandboxed frame from the gift origin.
 const builderOrigin = (process.env.URL || process.env.BUILDER_ORIGIN || '').replace(/\/$/, '');

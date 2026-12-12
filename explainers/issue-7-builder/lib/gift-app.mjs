@@ -5,6 +5,7 @@
 import { SAMPLE_GIFT_HTML } from './sample-gift.mjs';
 import { contentTypeOf } from './engine/bundle.mjs';
 import { featuredGift, playPage } from './featured.mjs';
+import { DENIED_PERMISSIONS_POLICY } from './headers.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHARE_ID = /^[A-Za-z0-9_-]{22,64}$/;
@@ -27,7 +28,7 @@ export const bundleHeaders = (ctx, path) => ({
   'cross-origin-resource-policy': 'cross-origin',
   'access-control-allow-origin': '*',
   'referrer-policy': 'no-referrer',
-  'permissions-policy': 'geolocation=(), camera=(), microphone=()',
+  'permissions-policy': DENIED_PERMISSIONS_POLICY,
   'x-robots-tag': 'noindex',
   'cache-control': 'private, no-store',
 });
@@ -39,7 +40,7 @@ const rawHeaders = (ctx) => ({
   'x-content-type-options': 'nosniff',
   'cross-origin-resource-policy': 'cross-origin',
   'referrer-policy': 'no-referrer',
-  'permissions-policy': 'geolocation=(), camera=(), microphone=()',
+  'permissions-policy': DENIED_PERMISSIONS_POLICY,
   'x-robots-tag': 'noindex',
   'cache-control': 'private, no-store',
 });
@@ -50,7 +51,7 @@ const wrapperHeaders = {
   'x-robots-tag': 'noindex',
   'cross-origin-opener-policy': 'same-origin',
   'referrer-policy': 'no-referrer',
-  'permissions-policy': 'geolocation=(), camera=(), microphone=()',
+  'permissions-policy': DENIED_PERMISSIONS_POLICY,
   'x-content-type-options': 'nosniff',
   'cache-control': 'private, no-store',
 };
@@ -151,7 +152,7 @@ export function createGiftApp(ctx) {
 
   return async function handle(request) {
     const url = new URL(request.url);
-    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response("That action isn't allowed here.", { status: 405 });
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response("That action isn't allowed here.", { status: 405, headers: wrapperHeaders });
     let m;
     // Bundle routes: /raw/<id>/c/<cap>/[path] (preview) and /raw/<id>/[path] (published).
     if ((m = /^\/raw\/([^/]+)\/c\/([^/]+)\/(.*)$/.exec(url.pathname)) && CAP.test(m[2])) {
@@ -164,7 +165,7 @@ export function createGiftApp(ctx) {
     // Featured gifts (CONTRACT L1 section 2): /raw/play/<slug> and /play/<slug>. Unknown slugs are 404.
     if ((m = /^\/raw\/play\/([^/]+)$/.exec(url.pathname))) {
       const gift = featuredGift(m[1]);
-      return gift ? new Response(gift.html, { status: 200, headers: rawHeaders(ctx) }) : new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      return gift ? new Response(gift.html, { status: 200, headers: rawHeaders(ctx) }) : new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8', 'permissions-policy': DENIED_PERMISSIONS_POLICY, 'x-content-type-options': 'nosniff' } });
     }
     if ((m = /^\/play\/([^/]+)\/?$/.exec(url.pathname))) {
       const gift = featuredGift(m[1]);

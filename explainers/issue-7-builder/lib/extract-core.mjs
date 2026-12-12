@@ -9,8 +9,24 @@ export const TEXT_EXTS = new Set(['txt', 'md', 'markdown', 'csv', 'tsv', 'yaml',
 export const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'webp', 'gif', 'heic']);
 
 export class ExtractError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+  // `detail` is server-log material only (error name/code/message from the parser that failed, never file
+  // content): lib/extract.mjs logs it and strips it before the result reaches any caller or reader.
+  constructor(code, message, detail = null) { super(message); this.code = code; this.detail = detail; }
 }
+
+// The loggable shape of a parser/worker failure: name, code and a bounded message. Nothing else crosses.
+export function errorDetail(error) {
+  if (!error || typeof error !== 'object') return { name: 'Error', code: null, message: String(error ?? 'unknown error').slice(0, 300) };
+  return {
+    name: String(error.name || 'Error').slice(0, 80),
+    code: error.code === undefined || error.code === null ? null : String(error.code).slice(0, 80),
+    message: String(error.message || error).slice(0, 300),
+  };
+}
+
+// Reader-facing sentence for a failure on our side (worker died, parser would not load): it must never claim
+// the format is unsupported, because the same file may read fine on a retry.
+export const WORKER_FAILURE = "We couldn't read that file here. Try again, or paste the text instead.";
 
 export function extOf(name) {
   const m = /\.([a-z0-9]{1,12})$/i.exec(String(name || ''));
@@ -63,7 +79,7 @@ export function readZip(bytes, want, { maxEntries = 1000, maxBytes = 50 * 1024 *
     if (!want(file.name)) return;
     const chunks = [];
     file.ondata = (err, chunk, final) => {
-      if (err) throw new ExtractError('parse', 'That archive is damaged.');
+      if (err) throw new ExtractError('parse', 'That archive is damaged.', errorDetail(err));
       total += chunk.length;
       if (total > maxBytes) throw bomb();
       chunks.push(chunk);
@@ -76,7 +92,7 @@ export function readZip(bytes, want, { maxEntries = 1000, maxBytes = 50 * 1024 *
     unzip.push(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes), true);
   } catch (error) {
     if (error instanceof ExtractError) throw error;
-    throw new ExtractError('parse', 'That archive is damaged.');
+    throw new ExtractError('parse', 'That archive is damaged.', errorDetail(error));
   }
   return out;
 }
@@ -89,6 +105,17 @@ function concat(chunks) {
   return out;
 }
 export const isZip = (bytes) => bytes.length > 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 3 || bytes[2] === 5) ;
+
+// PDF magic: the %PDF-<version> header may sit anywhere in the first 1024 bytes (the spec allows leading
+// junk). `strong` also demands the %%EOF trailer near the end, which is what lets magic override a lying
+// extension (.txt/.md) without rerouting plain text that merely starts with "%PDF-".
+export function isPdf(bytes, strong = false) {
+  const head = Buffer.from(bytes.subarray(0, 1024)).toString('latin1');
+  if (!/%PDF-\d\.\d/.test(head)) return false;
+  if (!strong) return true;
+  const tail = Buffer.from(bytes.subarray(Math.max(0, bytes.length - 2048))).toString('latin1');
+  return tail.includes('%%EOF');
+}
 
 // ------------------------------------------------------------------ formats
 
@@ -266,16 +293,40 @@ export function chatExport(value, { maxConversations = 500 } = {}) {
 // ------------------------------------------------------------------ the dispatcher
 
 // Returns { type: 'text', text } | { type: 'chat', conversations } | { type: 'image', mime }.
-// Throws ExtractError('unsupported' | 'parse' | 'zip_bomb' | 'empty').
+// Throws ExtractError('unsupported' | 'parse' | 'zip_bomb' | 'empty' | 'worker_error'). The code is the honest
+// failure class: 'unsupported' only when we truly have no reader for the format, 'parse' when the file is a
+// format we read but damaged or mislabeled, 'worker_error' when our side failed (parser would not load).
+//
+// Dispatch is extension first, corrected by magic bytes and MIME where the extension is missing, unknown, or
+// provably lying: a real PDF (header + %%EOF) reads as a PDF even named .txt/.md or extensionless (Android
+// pickers hand over both), zip bytes under a text name are refused as the archive they are rather than read
+// as text, and a .docx/.odt/.zip without zip magic is damaged, not unsupported. Plain text that merely
+// starts with "%PDF-" keeps reading as text under a text name (weak magic never overrides an extension).
 export async function extractCore({ name, mime = '', bytes, limits = {} }) {
   const ext = extOf(name);
+  const type = String(mime || '').toLowerCase().split(';')[0].trim();
   const zipLimits = { maxEntries: limits.zipMaxEntries ?? 1000, maxBytes: limits.zipMaxUncompressedBytes ?? 50 * 1024 * 1024 };
   if (IMAGE_EXTS.has(ext) || /^image\/(png|jpe?g|webp|gif|heic|heif)$/i.test(mime)) return { type: 'image', mime: imageMime(ext, mime) };
+  const pdfMagic = isPdf(bytes);
+  const zipMagic = isZip(bytes);
+  const mimePdf = type === 'application/pdf' || type === 'application/x-pdf';
+  const mimeDocx = type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const mimeOdt = type === 'application/vnd.oasis.opendocument.text';
+  const mimeZip = type === 'application/zip' || type === 'application/x-zip-compressed';
+  // Which container reader, if any, the evidence points at. Strong PDF magic beats every name; a .pdf name
+  // or (with no usable extension) a PDF header/MIME goes to the PDF reader so a damaged PDF says so.
+  const container = isPdf(bytes, true) || ext === 'pdf' || (!TEXT_EXTS.has(ext) && (pdfMagic || mimePdf)) ? 'pdf'
+    : ext === 'docx' || (!TEXT_EXTS.has(ext) && mimeDocx) ? 'docx'
+    : ext === 'odt' || (!TEXT_EXTS.has(ext) && mimeOdt) ? 'odt'
+    : ext === 'zip' || (!TEXT_EXTS.has(ext) && (zipMagic || mimeZip)) ? 'zip'
+    : null;
   let text;
-  if (ext === 'docx') text = docxText(bytes, zipLimits);
-  else if (ext === 'odt') text = odtText(bytes, zipLimits);
-  else if (ext === 'pdf') text = await pdfText(bytes);
-  else if (ext === 'zip' || (isZip(bytes) && !TEXT_EXTS.has(ext))) {
+  if (container === 'pdf') text = await pdfText(bytes);
+  else if (container === 'docx' || container === 'odt') {
+    if (!zipMagic) throw new ExtractError('parse', `That ${container === 'docx' ? 'Word document' : 'document'} is damaged, or it isn't really a .${container} file. Paste the text or save it as PDF.`);
+    text = container === 'docx' ? docxText(bytes, zipLimits) : odtText(bytes, zipLimits);
+  } else if (container === 'zip') {
+    if (!zipMagic) throw new ExtractError('parse', "That archive is damaged, or it isn't really a .zip file. Paste the text or save it as PDF or a doc.");
     const files = readZip(bytes, (n) => /(^|\/)conversations\.json$/.test(n) && !n.startsWith('/') && !/(^|\/)\.\.(\/|$)/.test(n), zipLimits);
     const json = [...files.values()][0];
     let parsed = null;
@@ -283,6 +334,9 @@ export async function extractCore({ name, mime = '', bytes, limits = {} }) {
     const conversations = parsed ? chatExport(parsed, limits) : null;
     if (!conversations) throw new ExtractError('unsupported', unsupported('zip'));
     return { type: 'chat', conversations };
+  } else if (zipMagic) {
+    // Zip bytes under a text name (.txt/.md/.json/...): refuse as what it is; never decode archive bytes as text.
+    throw new ExtractError('parse', `That file is really a zip archive, not a .${ext} file. Unzip it and bring the file inside, or paste the text.`);
   } else if (ext === 'rtf') text = rtfText(utf8(bytes));
   else if (ext === 'html' || ext === 'htm') text = htmlText(utf8(bytes));
   else if (ext === 'xml') text = xmlText(utf8(bytes));
@@ -294,7 +348,11 @@ export async function extractCore({ name, mime = '', bytes, limits = {} }) {
     if (conversations) return { type: 'chat', conversations };
     text = raw;
   } else if (TEXT_EXTS.has(ext) || /^text\//i.test(mime) || (!ext && looksLikeText(bytes))) {
-    if (!looksLikeText(bytes)) throw new ExtractError('parse', unsupported(ext));
+    if (!looksLikeText(bytes)) {
+      throw new ExtractError('parse', ext
+        ? `That .${ext} file doesn't look like readable text, so it may be damaged or saved in another format. Paste the text or save it as ${saveAsAdvice(ext)}.`
+        : "That file doesn't look like readable text, so it may be damaged or saved in another format. Paste the text or save it as PDF or a doc.");
+    }
     text = utf8(bytes);
   } else throw new ExtractError('unsupported', unsupported(ext));
   text = cleanText(text);
@@ -322,17 +380,22 @@ function imageMime(ext, mime) {
 // PDF through unpdf (a serverless build of Mozilla's pdf.js). No eval, no font loading, no fetching anything: the
 // document is given as bytes, and only its text content is read.
 async function pdfText(bytes) {
+  let getDocumentProxy, extractText;
+  try {
+    // The import is separate on purpose: if unpdf itself cannot load in this shape (bundled function, missing
+    // external), that is our failure, not a damaged PDF and never "can't read .pdf files yet". The real error
+    // rides along as log-only detail so production can name it.
+    ({ getDocumentProxy, extractText } = await import('unpdf'));
+  } catch (error) {
+    throw new ExtractError('worker_error', WORKER_FAILURE, errorDetail(error));
+  }
   let pdf;
   try {
-    // The import is inside the try on purpose: if unpdf itself cannot load in this shape, that is a failed read of
-    // a supported format, and the reader gets the "couldn't read that PDF" answer below, never "can't read .pdf
-    // files yet" (which the worker's fallback would otherwise substitute for any non-ExtractError).
-    const { getDocumentProxy, extractText } = await import('unpdf');
     pdf = await getDocumentProxy(new Uint8Array(bytes), { isEvalSupported: false, disableFontFace: true, useSystemFonts: false, stopAtErrors: false,
       verbosity: 0, disableAutoFetch: true, disableStream: true, enableXfa: false, isOffscreenCanvasSupported: false, isImageDecoderSupported: false });
     const { text } = await extractText(pdf, { mergePages: true });
     return text;
-  } catch {
-    throw new ExtractError('parse', "We couldn't read that PDF. Paste the text or save it as a doc.");
+  } catch (error) {
+    throw new ExtractError('parse', "We couldn't read that PDF. Paste the text or save it as a doc.", errorDetail(error));
   } finally { try { await pdf?.destroy(); } catch {} }
 }

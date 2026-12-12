@@ -1,19 +1,48 @@
-:root { color-scheme: light; --ink: #1f1a14; --paper: #fffaf2; --accent: #8a4b0f; }
+/* Gift wrapper (the page a recipient opens): same warm near-black language as
+   the builder, one cream pill to open, the warning plain and legible. The
+   gift itself runs in its sealed frame below the banner. */
+:root { color-scheme: dark; --bg: #0c0c0b; --panel: #161614; --ink: #efece4;
+  --muted: #a8a49a; --line: #2a2925; --line-strong: #3b3a35; --cream: #ece6d6;
+  --live: #6ea8ff; --warn-bg: rgba(236, 230, 214, .11); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; font: 1.05rem/1.55 system-ui, sans-serif; color: var(--ink); background: var(--paper); min-height: 100dvh; }
-.wrap { max-width: 36rem; margin: 0 auto; padding: 2rem 1.25rem; }
-h1 { font-size: 1.6rem; line-height: 1.25; }
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1.25rem; }
-button, .actions a { min-height: 44px; padding: .55rem 1rem; border-radius: .5rem; font: inherit; }
-button { border: 2px solid var(--accent); background: #fff; color: var(--ink); cursor: pointer; }
-button.primary { background: var(--accent); color: #fff; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid #1d5fd1; outline-offset: 2px; }
+body { margin: 0; min-height: 100dvh; color: var(--ink);
+  font: 1.05rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(850px 500px at 78% -12%, rgba(169, 154, 232, .12), transparent 67%),
+    radial-gradient(680px 520px at 12% 22%, rgba(154, 203, 145, .08), transparent 70%),
+    var(--bg);
+  background-repeat: no-repeat; }
+.wrap { max-width: 38rem; margin: 0 auto; padding: clamp(2.2rem, 9vh, 4.5rem) 1.25rem 2rem; }
+.wrap::before { content: "IF I COULD, WOULD YOU?  \00B7  ISSUE 7"; display: block;
+  font: 500 .72rem ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  letter-spacing: .1em; color: var(--muted); margin-bottom: 1.1rem; }
+h1 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-weight: 400; font-size: clamp(2.2rem, 8vw, 3.4rem); line-height: 1.06;
+  letter-spacing: -.028em; margin: 0 0 1rem; text-wrap: balance; }
+#warning { color: var(--muted); font-size: 1.05rem; max-width: 52ch;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+  padding: 1rem 1.1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; margin-top: 1.4rem; }
+button, .actions a { display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: .6rem 1.25rem; border-radius: 999px; font: inherit; font-weight: 600; }
+button { border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); cursor: pointer;
+  transition: transform 170ms cubic-bezier(.2, .75, .25, 1), background 170ms ease; }
+button:hover { transform: translateY(-1px); }
+button:active { transform: translateY(1px) scale(.98); }
+button.primary { background: var(--cream); border-color: var(--cream); color: #0c0c0b;
+  font-weight: 700; min-height: 3.4rem; padding-inline: 1.9rem; font-size: 1.08rem;
+  box-shadow: 0 8px 24px rgba(110, 168, 255, .18); }
+button.primary:hover { background: #fffaf0; }
+a { color: var(--live); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+#declined { color: var(--muted); margin-top: 1.2rem; }
 #stage { position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; background: #fff; }
-.banner { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .5rem .75rem; background: #fff3d6; border-bottom: 1px solid #e0c48a; font-size: .95rem; }
-.banner button { min-height: 40px; padding: .3rem .8rem; }
+.banner { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+  padding: .55rem .85rem; background: #141311; color: var(--ink);
+  border-bottom: 1px solid var(--line); font-size: .95rem; }
+.banner button { min-height: 44px; padding: .35rem .95rem; }
 #frame-slot { flex: 1; display: flex; }
 iframe.gift { flex: 1; width: 100%; border: 0; }
-#frame-note { margin: 0; padding: .5rem .75rem; background: #fde8e8; }
+#frame-note { margin: 0; padding: .6rem .85rem; background: rgba(242, 139, 130, .16); color: #f6c9c4; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

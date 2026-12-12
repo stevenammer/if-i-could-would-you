@@ -10,6 +10,7 @@ export async function runPurge(ctx) {
   const d7 = new Date(now.getTime() - 7 * DAY).toISOString();
   const d14 = new Date(now.getTime() - 14 * DAY).toISOString();
   await ctx.ledger.expireStale();
+  await ctx.ledger.settleOrphans(); // started rows orphaned by a dead worker settle at reserve
   await sql(`DELETE FROM shares WHERE expires_at <= $1::timestamptz`, [nowIso]);
 
   const candidates = await sql(`SELECT p.id, p.keep, p.created_at,

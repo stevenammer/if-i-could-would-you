@@ -1,5 +1,13 @@
 // Security headers for the builder's pages. The CSP's frame-src names the gift site (round 8: without it, previews
 // go blank on a deploy preview). build.mjs writes the same values into dist/_headers from the GIFT_ORIGIN env var.
+//
+// Permissions-Policy is per surface. Builder pages run the composer's Talk dictation
+// (SpeechRecognition), so microphone is allowed for this origin only: (self) never delegates to
+// the cross-origin gift frame (which also carries no allow attribute and a sandbox without
+// microphone), and camera/geolocation stay denied everywhere. Every non-page surface (the API,
+// downloads, the gift wrapper and raw gift) uses the denied policy instead.
+export const BUILDER_PERMISSIONS_POLICY = 'camera=(), microphone=(self), geolocation=()';
+export const DENIED_PERMISSIONS_POLICY = 'geolocation=(), camera=(), microphone=()';
 export function builderCsp({ giftOrigin }) {
   return [
     "default-src 'self'",
@@ -22,7 +30,7 @@ export function builderHeaders({ giftOrigin }) {
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'no-referrer',
     'x-frame-options': 'DENY',
-    'permissions-policy': 'camera=(), microphone=(), geolocation=()',
+    'permissions-policy': BUILDER_PERMISSIONS_POLICY,
     'cross-origin-opener-policy': 'same-origin',
   };
 }

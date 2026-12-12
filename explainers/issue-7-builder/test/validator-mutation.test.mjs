@@ -90,8 +90,12 @@ test('globals: a fetch parameter and a local window object are fine, where the g
   ok(page('<p>x</p>', 'const window = { open: 1 }; window.open;'));
 });
 
-test('document members: a local object with a cookie property is fine, where document.cookie is banned', () => {
-  ok(page('<p>x</p>', "const jar = { cookie: 'a=b' }; jar.cookie;"));
+test('document members: .cookie/.location/.domain are banned on any object, alias or not', () => {
+  // Track D (Dec 11): const d = document; d.location = ... and box.d.location navigated the gift
+  // frame past the document-only check, so these member names are refused on every object. The
+  // property key in an object literal stays fine; reading it back by that name does not.
+  bad(page('<p>x</p>', "const jar = { cookie: 'a=b' }; jar.cookie;"), 'banned_member');
+  bad(page('<p>x</p>', "const jar = { cookie: 'a=b' }; document.title = jar['coo' + 'kie'];"), 'banned_member');
 });
 
 test('timers: identifier and member arguments are fine, a call result is a string_timer (existing suite covers literals only)', () => {
@@ -277,9 +281,11 @@ test('scope: a banned name declared at the top protects uses inside nested funct
   ok(page('<p>x</p>', 'const fetch = () => 1; function f() { return fetch(); } f();'));
 });
 
-test('scope: a catch parameter and a destructured parameter shadow banned globals', () => {
+test('scope: a catch parameter shadows banned globals; a destructured parameter does not', () => {
   ok(page('<p>x</p>', 'try { throw 1; } catch (location) { location.x; }'));
-  ok(page('<p>x</p>', 'function f({ fetch, location }) { return fetch(location); }'));
+  // Deliberate hardening (Dec 11 security track): f({ fetch, location }) called with the window or
+  // the document hands out exactly what the member rules refuse, so the pattern itself is refused.
+  bad(page('<p>x</p>', 'function f({ fetch, location }) { return fetch(location); }'));
 });
 
 test('scope: a var declared in a block hoists to the whole function', () => {
@@ -298,4 +304,10 @@ test('script type: a module script in bundle mode collects its imports on the re
   const bundle = { base: '', paths: new Set(['app.js']) };
   const r = ok(raw('<script type="module">import x from "./app.js";</script>'), [], { bundle });
   assert.deepEqual(r.imports, ['./app.js']);
+});
+
+test('urls: a control character inside the scheme does not hide a javascript URI', () => {
+  const html = '<!DOCTYPE html><html><body><a href="java\tscript:alert(1)">x</a><button data-check="b1">b</button></body></html>';
+  const r = validateGift(html, { behaviorIds: ['b1'] });
+  assert.ok(r.violations.some((v) => v.rule === 'javascript_uri'), JSON.stringify(r.violations));
 });

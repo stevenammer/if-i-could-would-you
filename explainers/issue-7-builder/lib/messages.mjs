@@ -38,7 +38,7 @@ export const MESSAGES = Object.freeze({
   stageCapSee: "That's all the AI help this idea gets on the See step. Download your See file and keep going.",
   stageCapSpec: "That's all the AI help this plan gets on the Spec step. Edit the plan yourself from here, or approve it.",
   turnBudget: 'That try hit the budget you set before it finished. Only what it used counts against your budget. Set a bigger budget, or try again.',
-  searchFailed: "Search didn't answer. That one still counts. Try different words, or skip it.",
+  searchFailed: "Search didn't answer. That one counts toward your three searches but cost nothing. Try different words, or skip it.",
   seeIncomplete: 'Finish the questions first. Then your See file is ready.',
   questStopped: "This one needs a person, not an AI. The AI help is off for it.",
   helperConfused: 'The AI helper got confused. Try again, or keep going without it.',

@@ -3,26 +3,32 @@
 // The worker gets only a job id; provider, model, spec, owner, max tokens and reserve all come from the job row.
 import { createHash } from 'node:crypto';
 import { reserveMicros, usageMicros, limitFor, CAPS, SEARCH_MICROS, stageCap, STAGE_LIMITS } from './caps.mjs';
-import { classifyProviderError } from './errors.mjs';
+import { classifyProviderError, rejectedBeforeGeneration } from './errors.mjs';
 import { ladderFor } from './providers/index.mjs';
 import { ProviderError } from './providers/errors.mjs';
 import { validateGift } from './validator.mjs';
 import { prepareRawDocument } from './inject.mjs';
-import { buildRequest, fixRequest, coachRequest, moderationRequest, specModerationRequest, extractHtml, SPEC_DRAFT_SCHEMA } from './prompts.mjs';
+import { buildRequest, fixRequest, coachRequest, moderationRequest, specModerationRequest, extractHtml, SPEC_DRAFT_SCHEMA, discussRequest } from './prompts.mjs';
 import { bundleMetaCsp } from './inject.mjs';
 import { extOf } from './engine/bundle.mjs';
 import { killSwitchOn } from './engine/incidents.mjs';
-import { normalizeSpec } from './spec.mjs';
+import { normalizeSpec, seedSpec, recordSpecRevision, applyImportedSpec, applyCoachSpec, currentSpecApproved } from './spec.mjs';
 import { seeAssistRequest, specReviseRequest } from './prompts.mjs';
-import { stageUsed, stageOfKind, validAssist, validRevise } from './stages.mjs';
+import { stageUsed, stageOfKind, validAssist, validRevise, jobSpend } from './stages.mjs';
+import { usageTokens } from './ledger.mjs';
 import { validateQuest, deriveQuest, safetyStop, nextQuestion as nextQuestionFn } from './quest.mjs';
 import { createSearchProvider, cleanResults, searchRecord } from './search.mjs';
 import { MESSAGES } from './messages.mjs';
 import { importAssessRequest, importVisionRequest } from './prompts.mjs';
-import { validAssessment, autofillQuest, specFromText } from './imports.mjs';
+import { validAssessment, autofillQuest, specFromText, loadContextPacket } from './imports.mjs';
+import { redactSecrets, redactSecretsDeep } from './privacy.mjs';
 import { questCoachRequest, questExtractRequest } from './prompts.mjs';
 import { validQuestCoachReply, validQuestExtract } from './stages.mjs';
 import { coachState, applyTurn, applyExtract, areaLabel } from './coach.mjs';
+import { appendEntry, appendEntrySafe, ensureBackfill, specRevisionEntry, queueSectionText, queueResolutionEntry, coachCommentBody } from './thread.mjs';
+import { renderBuildPlan, BUILD_PLAN_MAX } from './buildplan.mjs';
+import { queuedComments } from './thread.mjs';
+import { screenText } from './privacy.mjs';
 
 const TERMINAL = new Set(['done', 'failed', 'blocked', 'safety_rule', 'check_pending', 'resting']);
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
@@ -41,7 +47,68 @@ export async function finishJob(ctx, job, status, { code = null, message = null,
   const rows = await ctx.sql(`UPDATE jobs SET status = $2, error_code = $3, message = $4, result_json = $5::jsonb, finished_at = $6::timestamptz
     WHERE id = $1 AND status IN ('queued', 'running') AND attempts = $7 RETURNING id`,
   [job.id, status, code, message, result ? JSON.stringify(result) : null, ctx.clock.now().toISOString(), job.attempts]);
+  if (rows.length) await threadOnFinish(ctx, job, status, { code, message, result });
   return rows.length > 0;
+}
+
+// Thread write-through at job completion (append hooks only; no job logic changes). Build/fix
+// outcomes and plain failures land as system entries; a failed See coach turn also keeps the
+// reader's words in the thread (the transcript only saves on success). Success entries for
+// coach/assessment/spec are appended inside those jobs' own transactions, so this hook skips
+// them. Best-effort throughout: the job outcome is already committed and dedupe keys make a
+// later backfill land any missed entry exactly once.
+async function threadOnFinish(ctx, job, status, { message, result }) {
+  try {
+    const sendKind = ['build', 'fix', 'agent_build'].includes(job.kind);
+    const failed = status !== 'done';
+    if (!sendKind && !(failed && ['quest_coach', 'spec_turn', 'quest_extract', 'import_assess', 'discuss'].includes(job.kind))) return;
+    const project = (await ctx.sql('SELECT * FROM projects WHERE id = $1', [job.project_id]))[0];
+    if (!project) return;
+    await ensureBackfill(ctx.sql, project).catch((e) => ctx.log?.('thread backfill skipped', job.id, e?.message));
+    const at = ctx.clock.now().toISOString();
+    if (sendKind) {
+      const version = result?.version;
+      const cost = await jobCost(ctx, job).catch(() => null);
+      await appendEntrySafe(ctx.sql, {
+        projectId: job.project_id, stage: 'build', kind: 'system', author: 'ai', jobId: job.id, at,
+        body: status === 'done'
+          ? `${job.kind === 'fix' || job.input_json?.report ? 'Fix' : 'Build'} finished${version ? `: version ${version} is ready to try` : ''}.`
+          : status === 'check_pending'
+            ? 'Build finished; its safety check is still pending.'
+            : `${job.kind === 'fix' || job.input_json?.report ? 'Fix' : 'Build'} didn't finish.${message ? ` ${message}` : ''}`,
+        dedupeKey: `job:${job.id}:finished`,
+        meta: { jobKind: job.kind, status, ...(version ? { version: Number(version) } : {}),
+          ...(cost?.costMicros != null ? { costMicros: cost.costMicros, chargedMicros: cost.chargedMicros, pendingMicros: cost.pendingMicros } : {}) },
+      }, ctx.log);
+      // Queued comments this job's snapshot applied: addressed when the build landed, returned
+      // to the queue when it did not, so a failed build never silently eats a reader comment.
+      const applied = Array.isArray(job.input_json?.queuedComments) ? job.input_json.queuedComments : [];
+      if (applied.length) {
+        await appendEntrySafe(ctx.sql, queueResolutionEntry({
+          projectId: job.project_id, jobId: job.id,
+          status: ['done', 'check_pending'].includes(status) ? 'addressed' : 'returned',
+          entryIds: applied.map((c) => c.id), seqs: applied.map((c) => c.seq), at,
+        }), ctx.log);
+      }
+      return;
+    }
+    if (job.kind === 'quest_coach' && typeof job.input_json?.message === 'string' && job.input_json.message) {
+      const index = coachState(project).messages.length;
+      await appendEntrySafe(ctx.sql, {
+        projectId: job.project_id, stage: 'see', kind: index === 0 ? 'post' : 'comment', author: 'you',
+        body: job.input_json.message, jobId: job.id, at, dedupeKey: `coach:see:${index}`,
+      }, ctx.log);
+    }
+    const stage = job.kind === 'spec_turn' ? 'spec' : job.kind === 'discuss' ? (job.input_json?.stage === 'spend' ? 'spend' : 'build') : 'see';
+    const what = { quest_coach: 'That coach turn', spec_turn: 'That coach turn', quest_extract: 'Turning the conversation into your plan', import_assess: 'Reading what you brought', discuss: 'That reply' }[job.kind];
+    const failCost = await jobCost(ctx, job).catch(() => null);
+    await appendEntrySafe(ctx.sql, {
+      projectId: job.project_id, stage, kind: 'system', author: 'system', jobId: job.id, at,
+      body: `${what} didn't finish.${message ? ` ${message}` : ''}`,
+      dedupeKey: `job:${job.id}:finished`,
+      meta: { jobKind: job.kind, status, ...(failCost?.costMicros != null ? { costMicros: failCost.costMicros, pendingMicros: failCost.pendingMicros } : {}) },
+    }, ctx.log);
+  } catch (error) { ctx.log?.('thread finish hook failed', job.id, error?.message); }
 }
 
 // Settles every reservation of this job that's still pending. Started ones settle at the reserve; unstarted release.
@@ -128,6 +195,7 @@ export async function runJob(ctx, jobId) {
     else if (job.kind === 'import_assess') await runImportAssess(ctx, job);
     else if (job.kind === 'import_vision') await runImportVision(ctx, job);
     else if (job.kind === 'recheck') await runRecheck(ctx, job);
+    else if (job.kind === 'discuss') await runDiscuss(ctx, job);
     else if (job.kind === 'agent_build') await runAgentBuild(ctx, job);
     else await runBuild(ctx, job);
   } catch (error) {
@@ -161,7 +229,10 @@ async function guard(ctx, job) {
     throw new Cancelled('under18');
   }
   if (row.status !== 'running' || Number(row.attempts) !== Number(job.attempts)) throw new Cancelled('superseded');
-  if ((job.kind === 'build' || job.kind === 'agent_build') && job.spec_rev !== null && Number(row.spec_rev) !== Number(job.spec_rev)) {
+  // A fix is authorized against a plan revision exactly like a build: if the plan changed
+  // after authorization (even while the job sat queued), the approval is void and the job
+  // must fail before spending, not build the old plan over the reader's edit.
+  if (['build', 'fix', 'agent_build'].includes(job.kind) && job.spec_rev !== null && job.spec_rev !== undefined && Number(row.spec_rev) !== Number(job.spec_rev)) {
     throw new JobStop('failed', 'spec_changed', MESSAGES.specChanged);
   }
   await ctx.sql('UPDATE jobs SET heartbeat_at = $2::timestamptz WHERE id = $1', [job.id, ctx.clock.now().toISOString()]);
@@ -185,7 +256,20 @@ async function checkStageAndTurn(ctx, job, call, micros) {
 
 // One provider call on one rung, with its own reservation. Returns a result or { error, status, message }.
 // A search passes its own provider and a flat amount (fixedMicros); everything else reserves by the price table.
+// The one door every provider call walks through (coach, assessment, Spec, Fast, moderation,
+// search, vision). Secret-shaped values are hidden here, after any reader confirmation, so no
+// prompt assembly path can send one by forgetting. The image payload is the one field left
+// alone: it is the picture the reader asked to have read, and redacting base64 would corrupt it.
+function redactRequest(request) {
+  if (!request || typeof request !== 'object') return request;
+  const out = { ...request };
+  for (const field of ['system', 'user', 'query']) if (typeof out[field] === 'string') out[field] = redactSecrets(out[field]);
+  for (const field of ['spec', 'imports', 'questCoach', 'feedback', 'message', 'discuss']) if (out[field] !== undefined) out[field] = redactSecretsDeep(out[field]);
+  return out;
+}
+
 export async function callOnce(ctx, job, { call, tier, payer, rung, request, inputBytes, fixedMicros = null, provider = null }) {
+  request = redactRequest(request);
   const micros = fixedMicros ?? reserveMicros({ call, tier, inputBytes, price: rung.price });
   const counted = (amount) => { if (call !== 'moderation') job._turnUsed = (job._turnUsed || 0) + amount; };
   // Reserve, then start. If the reservation expired before it could start (a late worker), its room may already be
@@ -196,9 +280,26 @@ export async function callOnce(ctx, job, { call, tier, payer, rung, request, inp
     await checkStageAndTurn(ctx, job, call, micros);
     const n = (job._calls = (job._calls || 0) + 1);
     const tryKey = `job:${job.id}:${job.attempts}:${n}`;
-    const reserved = await ctx.ledger.reserve({ key: tryKey, visitorId: job.visitor_id, netHash: job.net_hash, micros, payer });
+    // Attribution rides on the reservation (migration 0011): this job, its project and stage,
+    // the exact call (a moderation check inside a build job says so, instead of hiding in the
+    // host job's kind), and the rung that will serve it. The stage is the host job's: a
+    // moderation check belongs to Send exactly as stageUsed has always counted it.
+    // The stage cap is checked again inside the reserve transaction, under a per-project
+    // advisory lock (see ledger.reserve's guard): checkStageAndTurn above is only a
+    // pre-check, and two parallel See/Spec jobs could both pass it before either reserved,
+    // settling past the stage cap. Inside the transaction the second reserve sees the
+    // first one's pending row and refuses.
+    const stage = job.stage || stageOfKind(job.kind);
+    const stageGuard = (stage === 'see' || stage === 'spec') ? {
+      lockKey: `stage-cap:${job.project_id}:${stage}`,
+      check: async (tx) => (await stageUsed(tx, job.project_id, stage)) + micros <= stageCap(stage, ctx.env || {}),
+    } : null;
+    const reserved = await ctx.ledger.reserve({ key: tryKey, visitorId: job.visitor_id, netHash: job.net_hash, micros, payer, guard: stageGuard,
+      attribution: { projectId: job.project_id, jobId: job.id, stage, callKind: call,
+        provider: rung.rung, model: rung.model, priceName: rung.price } });
     if (!reserved.ok) {
       if (reserved.reason === 'total' || reserved.reason === 'day') throw new JobStop('resting', `cap_${reserved.reason}`, MESSAGES.resting);
+      if (reserved.reason === 'stage_cap') throw new JobStop('failed', 'stage_cap', stage === 'see' ? MESSAGES.stageCapSee : MESSAGES.stageCapSpec);
       throw new JobStop('failed', 'budget', MESSAGES.budgetUsedUp);
     }
     await guard(ctx, job);
@@ -220,20 +321,34 @@ export async function callOnce(ctx, job, { call, tier, payer, rung, request, inp
   } catch (error) {
     clearTimeout(timer);
     const status = error instanceof ProviderError ? error.status : 0;
-    // 6.6, 6.22 item 6: once the request was sent, any error settles at the full reserve (never released to zero).
-    // Only a request that provably never left (no credentials configured) settles at 0.
-    if (error instanceof ProviderError && error.sent === false) await ctx.ledger.settle(key, 0);
-    else { await ctx.ledger.settle(key, micros); counted(micros); }
     const message = String(error?.message || '');
-    return { error: status === 0 ? 'timeout' : classifyProviderError({ status, message, provider: rung.rung }), status, message };
+    const classification = status === 0 ? 'timeout' : classifyProviderError({ status, message, provider: rung.rung });
+    // Spending policy (Dec 11): an attempt the provider rejected before generation (busy,
+    // permission/billing rung, quota rest, model access) settles at 0, labeled rejected_zero -
+    // no reply was generated and the reader does not pay the full reserve for each retry of a
+    // busy signal. A flat-charge call (search) that failed also settles at 0: the flat charge
+    // is for a search that ran. Uncertain sent failures (5xx, timeout, blocked) still settle at
+    // the full reserve, because generation may have been billed. The reserve was cap-checked
+    // before the attempt either way, so no cap can be raced past by a zero settle.
+    if (error instanceof ProviderError && error.sent === false) await ctx.ledger.settle(key, 0, { source: 'unsent_zero' });
+    else if (fixedMicros !== null && fixedMicros !== undefined) await ctx.ledger.settle(key, 0, { source: 'rejected_zero' });
+    else if (rejectedBeforeGeneration(classification)) await ctx.ledger.settle(key, 0, { source: 'rejected_zero' });
+    else { await ctx.ledger.settle(key, micros, { source: 'error_reserve' }); counted(micros); job._spent = (job._spent || 0) + micros; }
+    return { error: classification, status, message };
   }
   clearTimeout(timer);
   const hasUsage = result.usage && (result.usage.promptTokenCount || result.usage.candidatesTokenCount);
   const actual = hasUsage ? Math.min(micros, usageMicros(result.usage, rung.price)) : micros;
-  await ctx.ledger.settle(key, actual);
+  // Record the provider's token counts beside the settled amount (item 14). A flat charge
+  // (search) and a reply with no usage reported settle as before, labeled as what they are,
+  // with token counts left unavailable rather than estimated from bytes.
+  const tokens = hasUsage ? usageTokens(result.usage) : null;
+  await ctx.ledger.settle(key, actual, tokens
+    ? { source: 'provider', ...tokens, providerRequestId: result.requestId || null }
+    : { source: fixedMicros !== null && fixedMicros !== undefined ? 'flat' : 'no_usage', providerRequestId: result.requestId || null });
   counted(actual);
   job._spent = (job._spent || 0) + actual;
-  return { ...result, rung: rung.rung };
+  return { ...result, rung: rung.rung, costMicros: actual, tokens, reservationKey: key };
 }
 
 // Walks the ladder: busy and retry stay on the rung (2 retries, backoff); next_rung moves down; rest stops.
@@ -276,6 +391,18 @@ export async function callLadder(ctx, job, { call, tier, payer, request, inputBy
   throw new JobStop('resting', 'providers_out', MESSAGES.resting);
 }
 
+// What one job has cost so far, from its reservations: every attempt, failed tries included.
+// This is the linkage a coach reply, an assessment or a build result carries (jobId +
+// settled cost + tokens where the provider reported them), so the screen never has to guess
+// which charge belongs to which comment. costMicros is every payer; chargedMicros is the
+// reader's share. Pending stays its own figure, never folded into the settled cost.
+async function jobCost(ctx, job) {
+  const [all, reader] = await Promise.all([jobSpend(ctx.sql, job.id), jobSpend(ctx.sql, job.id, { payer: 'reader' })]);
+  return { jobId: String(job.id), costMicros: all.settledMicros, chargedMicros: reader.settledMicros,
+    pendingMicros: all.pendingMicros, tokens: all.tokens, tokensComplete: all.tokensComplete,
+    approximate: all.approximate, usageSources: all.usageSources };
+}
+
 async function useFreeRecovery(ctx, job) {
   const rows = await ctx.sql(`UPDATE visitors SET free_recoveries_used = free_recoveries_used + 1
     WHERE id = $1 AND free_recoveries_used < $2 RETURNING free_recoveries_used`, [job.visitor_id, ctx.caps.freeRecoveries ?? CAPS.freeRecoveries]);
@@ -300,6 +427,20 @@ async function moderate(ctx, job, spec, html, request = moderationRequest(spec, 
   }
 }
 
+
+// One context packet for every planning/build prompt (Dec 11 repair, prompt construction only):
+// confirmed requirements, See answers, assessment, open assumptions/conflicts, a transcript
+// summary, and excerpts of the sendable imports, whole-item truncated to whatever room the call's
+// existing cap leaves after the rest of the prompt. Privacy-flagged imports the reader has not
+// confirmed are never queried, so they can never reach a prompt. The manifest travels with the
+// packet text, so omissions are disclosed to the model and available to the screen.
+const contextPacket = (ctx, project, maxBytes, opts) => loadContextPacket(ctx.sql, project, maxBytes, opts);
+const packetBudget = (capBytes, request) => capBytes - Buffer.byteLength(request.system + request.user) - 64;
+async function packetFor(ctx, project, capBytes, baseRequest, { reserveBytes = 0, includeQueued = true } = {}) {
+  const packet = await contextPacket(ctx, project, packetBudget(capBytes, baseRequest) - reserveBytes, { includeQueued });
+  return packet?.text ? packet : null;
+}
+
 async function runBuild(ctx, job) {
   const input = job.input_json || {};
   const spec = input.spec;
@@ -312,9 +453,34 @@ async function runBuild(ctx, job) {
     if (!rows.length) throw new JobStop('failed', 'no_version', MESSAGES.failed);
     previous = rows[0].html;
   }
+  const project = (await ctx.sql('SELECT * FROM projects WHERE id = $1', [job.project_id]))[0] || null;
+  const baseRequest = job.kind === 'fix'
+    ? fixRequest(spec, previous, { ...input.report, freshStart: input.freshStart })
+    : buildRequest(spec, {});
+  // The authorized queued-comment snapshot rides as its own section, reserved out of the
+  // packet budget so it always reaches the model whole; the packet itself excludes queued
+  // comments here, so nothing is duplicated and later comments never join a running job.
+  const queueSection = queueSectionText(Array.isArray(input.queuedComments) ? input.queuedComments : []);
+  // The plan artifact frozen at authorization (the Build post text). Jobs authorized before
+  // it existed render the same artifact here from the job's own spec/snapshot, so the agent
+  // always executes from a plan, never from a summary written afterwards.
+  let plan = typeof input.buildPlan === 'string' && input.buildPlan.trim() ? input.buildPlan : null;
+  if (!plan) {
+    try {
+      plan = renderBuildPlan({ spec, specRev: job.spec_rev, tier: job.tier, operation: job.kind === 'fix' ? 'fix' : 'build',
+        currentVersion: input.sourceVersion || project?.current_version || null,
+        queuedIncluded: Array.isArray(input.queuedComments) ? input.queuedComments : [],
+        assessment: project?.assessment || null, report: input.report || null });
+    } catch (error) { ctx.log?.('build plan render failed', job.id, error?.message); plan = null; }
+  }
+  const packet = await packetFor(ctx, project, limitFor(call, job.tier).maxInputBytes, baseRequest,
+    { reserveBytes: Buffer.byteLength(queueSection) + (plan ? Buffer.byteLength(plan) + 32 : 0), includeQueued: false });
+  const packetWithQueue = queueSection
+    ? { text: [packet?.text, queueSection].filter(Boolean).join('\n\n'), manifest: packet?.manifest || null }
+    : packet;
   const makeRequest = (extra) => (job.kind === 'fix'
-    ? fixRequest(spec, previous, { ...input.report, freshStart: input.freshStart, ...extra })
-    : buildRequest(spec, extra));
+    ? fixRequest(spec, previous, { ...input.report, freshStart: input.freshStart, packet: packetWithQueue, plan, ...extra })
+    : buildRequest(spec, { packet: packetWithQueue, plan, ...extra }));
   const sizeOf = (r) => Math.min(Buffer.byteLength(r.system + r.user), limitFor(call, job.tier).maxInputBytes);
   let approved = null;
   if (job.approval_id) {
@@ -352,6 +518,10 @@ async function commitVersion(ctx, job, spec, checked, result) {
   const verdict = await moderate(ctx, job, spec, checked.html);
   if (verdict === 'prohibited') throw new JobStop('blocked', 'prohibited', MESSAGES.blocked);
   await guard(ctx, job);
+  // versions.cost_micros is the ledger truth for this job: every settled attempt that produced
+  // this version (failed tries and site-paid moderation/regenerations included), the same sum
+  // jobCost reports - not just the successful calls' actuals job._spent accumulates.
+  const versionCostMicros = (await jobCost(ctx, job)).costMicros;
   const id = ctx.uuid();
   const now = ctx.clock.now().toISOString();
   await ctx.sql.transaction(async (tx) => {
@@ -359,12 +529,12 @@ async function commitVersion(ctx, job, spec, checked, result) {
     const n = Math.max(Number(max[0].n) + 1, Number(job.target_version) || 1);
     await tx(`INSERT INTO versions (id, project_id, n, html, raw, summary, cost_micros, validator_result, moderation, checksum, created_at)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11::timestamptz)`,
-    [id, job.project_id, n, checked.html, raw, job.kind === 'fix' ? 'fix' : 'build', job._spent || 0, JSON.stringify({ ok: true }), verdict, sha256(raw), now]);
+    [id, job.project_id, n, checked.html, raw, job.kind === 'fix' ? 'fix' : 'build', versionCostMicros, JSON.stringify({ ok: true }), verdict, sha256(raw), now]);
     await tx('SELECT i7_set_current_version($1, $2, $3::timestamptz)', [job.project_id, n, now]); // migration 006
     job._version = n;
   });
-  if (verdict === 'pending') await finishJob(ctx, job, 'check_pending', { code: 'check_pending', message: MESSAGES.checkPending, result: { version: job._version } });
-  else await finishJob(ctx, job, 'done', { result: { version: job._version, moderation: verdict } });
+  if (verdict === 'pending') await finishJob(ctx, job, 'check_pending', { code: 'check_pending', message: MESSAGES.checkPending, result: { version: job._version, ...(await jobCost(ctx, job)) } });
+  else await finishJob(ctx, job, 'done', { result: { version: job._version, moderation: verdict, ...(await jobCost(ctx, job)) } });
   await ctx.event?.('version', job.project_id);
 }
 
@@ -396,7 +566,9 @@ async function runSpecTurn(ctx, job) {
   const rows = await ctx.sql('SELECT * FROM projects WHERE id = $1', [job.project_id]);
   const project = rows[0];
   const message = job.input_json.message;
-  const request = coachRequest({ ...project, coach_turns: job.input_json.turn }, message);
+  const packet = await packetFor(ctx, project, limitFor('spec_turn', 'fast').maxInputBytes,
+    coachRequest({ ...project, coach_turns: job.input_json.turn }, message));
+  const request = coachRequest({ ...project, coach_turns: job.input_json.turn }, message, packet);
   const turn = Number(job.input_json.turn) || 1;
   const schema = turn >= 3 ? SPEC_DRAFT_SCHEMA : undefined;
   const inputBytes = Math.min(Buffer.byteLength(request.system + request.user), 24 * 1024);
@@ -409,12 +581,142 @@ async function runSpecTurn(ctx, job) {
   if (!reply) throw new JobStop('failed', 'invalid_output', MESSAGES.coachConfused);
   await guard(ctx, job);
   const now = ctx.clock.now().toISOString();
+  const cost = await jobCost(ctx, job);
   await ctx.sql.transaction(async (tx) => {
+    // Fresh row under lock: a manual save that landed while the coach was thinking is the
+    // spec this draft merges against, and the revision is computed from it — never a stale
+    // rev reused over the reader's edit.
+    const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0] || project;
+    await ensureBackfill(tx, fresh);
     await tx(`UPDATE projects SET coach = coach || $2::jsonb, updated_at = $3::timestamptz WHERE id = $1`,
-      [job.project_id, JSON.stringify([{ role: 'coach', text: reply.coach_message, phase: reply.phase, questions: reply.questions, takes: reply.takes, at: now }]), now]);
-    if (reply.spec_draft) await tx('UPDATE projects SET spec = $2::jsonb, spec_rev = spec_rev + 1 WHERE id = $1', [job.project_id, JSON.stringify(reply.spec_draft)]);
+      [job.project_id, JSON.stringify([{ role: 'coach', text: reply.coach_message, phase: reply.phase, questions: reply.questions, takes: reply.takes, at: now, ...cost }]), now]);
+    await appendEntry(tx, {
+      projectId: job.project_id, stage: 'spec', kind: 'comment', author: 'ai', body: coachCommentBody({ text: reply.coach_message, questions: reply.questions, takes: reply.takes }),
+      jobId: job.id, at: now, dedupeKey: `coach:spec:${Array.isArray(fresh.coach) ? fresh.coach.length : 0}`,
+      meta: { phase: reply.phase, ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
+    });
+    // An approved spec is not rewritten by a coach draft either; the coach message above
+    // still lands, and the reader's own save is what changes an approved plan.
+    if (reply.spec_draft && !(await currentSpecApproved(tx, fresh))) {
+      const applied = applyCoachSpec({ existing: fresh.spec, meta: fresh.spec_meta, draft: reply.spec_draft, at: now,
+        assumptions: (fresh.assessment?.assumptions || []).map((a) => a.text), conflicts: (fresh.assessment?.conflicts || []).map((c) => c.topic) });
+      const rev = Number(fresh.spec_rev || 0) + 1;
+      await tx('UPDATE projects SET spec = $2::jsonb, spec_rev = $3, spec_meta = $4::jsonb WHERE id = $1',
+        [job.project_id, JSON.stringify(applied.spec), rev, JSON.stringify(applied.meta)]);
+      await recordSpecRevision(tx, { id: ctx.uuid(), projectId: job.project_id, rev, spec: applied.spec, source: 'spec-coach', at: now });
+      await appendEntry(tx, specRevisionEntry({ projectId: job.project_id, rev, spec: applied.spec, source: 'spec-coach', at: now }));
+    }
   });
-  await finishJob(ctx, job, 'done', { result: { phase: reply.phase } });
+  await finishJob(ctx, job, 'done', { result: { phase: reply.phase, ...cost } });
+}
+
+// ------------------------------------------------------------------ Spend/Build discussion
+// One grounded reply in the thread. This job can only talk: it creates no build, mutates no
+// running job, and changes no approved plan. A suggested change lands as a proposed plan
+// revision entry (diffed against the current plan in the thread) and applies only when the
+// reader explicitly authorizes a build/fix naming it. The reader's comment was already
+// appended provisionally queued by the route; this reply's structured intent decides
+// whether it stays queued (a change suggestion, addressed by the next authorized build) or
+// leaves the queue as discussed (a pure question, or an ambiguous comment treated as
+// discussion with an offer to propose it). If this reply never succeeds the comment stays
+// queued, never forgotten. Money: one 'discuss' call through callLadder, attributed to
+// Send, reserving/settling through the ledger's person/total/day/network caps and the
+// resting/kill switches exactly like every other call; per-reply cost rides the entry meta.
+async function runDiscuss(ctx, job) {
+  const input = job.input_json || {};
+  const stage = input.stage === 'spend' ? 'spend' : 'build';
+  const message = String(input.message || '');
+  const project = (await ctx.sql('SELECT * FROM projects WHERE id = $1', [job.project_id]))[0];
+  if (!project) throw new JobStop('failed', 'gone', MESSAGES.failed);
+  const queued = await queuedComments(ctx.sql, job.project_id).catch(() => []);
+  // Grounding plan: the latest Build plan artifact in the thread (an authorized plan, or
+  // the latest discussed proposal), else the prospective artifact the next authorization
+  // would freeze. Never a summary written for the discussion.
+  const planRows = await ctx.sql(`SELECT body, meta FROM thread_entries WHERE project_id = $1 AND stage = 'build'
+    AND kind = 'revision' AND (meta->>'buildPlan' = 'true' OR meta->>'proposedPlan' = 'true') ORDER BY seq DESC LIMIT 1`, [job.project_id]);
+  let planText = planRows[0]?.body || null;
+  if (!planText) {
+    try {
+      planText = renderBuildPlan({ spec: project.spec, specRev: project.spec_rev, tier: null,
+        operation: project.current_version ? 'fix' : 'build', currentVersion: project.current_version || null,
+        queuedIncluded: queued.map((c) => ({ seq: c.seq, stage: c.stage, body: c.body })),
+        assessment: project.assessment || null });
+    } catch { planText = '(the plan is not written yet)'; }
+  }
+  const activeRows = await ctx.sql(`SELECT kind, status FROM jobs WHERE project_id = $1 AND status IN ('queued', 'running')
+    AND kind IN ('build', 'fix', 'agent_build') ORDER BY seq DESC LIMIT 1`, [job.project_id]);
+  const grounding = { stage, message, planText, currentVersion: project.current_version || null,
+    queued: queued.map((c) => ({ seq: c.seq, stage: c.stage, body: c.body })),
+    estimate: input.estimate || null, activeBuild: activeRows[0] || null };
+  const packet = await packetFor(ctx, project, limitFor('discuss', 'fast').maxInputBytes, discussRequest(grounding));
+  const request = discussRequest({ ...grounding, packet });
+  const inputBytes = Math.min(Buffer.byteLength(request.system + request.user), limitFor('discuss', 'fast').maxInputBytes);
+  const result = await callLadder(ctx, job, { call: 'discuss', tier: 'fast', payer: 'reader',
+    request: { ...request, json: true, discuss: grounding }, inputBytes });
+  stopOnModelKind(result);
+  const json = parseJson(result);
+  let reply = json && typeof json.reply === 'string' ? json.reply.trim().slice(0, 2000) : '';
+  if (!reply) throw new JobStop('failed', 'invalid_output', MESSAGES.coachConfused);
+  // Intent comes from the responder's structured output, never from guessing at the words
+  // here. A missing or unknown intent defaults to discussion (ambiguous), except that a
+  // reply carrying a proposal plan is plainly proposing a change. Questions and ambiguous
+  // comments are answered and marked discussed, never queued and never proposed.
+  const intent = ['question', 'change', 'ambiguous'].includes(json.intent) ? json.intent
+    : (typeof json.proposalPlan === 'string' && json.proposalPlan.trim() ? 'change' : 'ambiguous');
+  if (intent === 'ambiguous' && !/propos/i.test(reply)) {
+    reply = `${reply.slice(0, 1800)} If you would like that as a change, say so and I will propose it for your next build. Nothing is queued from this comment.`;
+  }
+  // A proposal must be a full revised plan artifact, different from the current one, inside
+  // the artifact bound, and free of flagged private information. Anything else is dropped
+  // (the reply still lands) rather than stored as a plan the reader might authorize.
+  let proposalPlan = intent === 'change' && typeof json.proposalPlan === 'string' ? json.proposalPlan.trim() : null;
+  if (proposalPlan && (proposalPlan === planText.trim() || !proposalPlan.startsWith('Build plan:')
+    || Buffer.byteLength(proposalPlan) > BUILD_PLAN_MAX || !screenText(proposalPlan).ok)) proposalPlan = null;
+  // The plain-language what/why the reader sees first. A missing, malformed or flagged
+  // summary falls back to a deterministic one from the reader's own words, so a proposal
+  // never lands as bare technical plan text.
+  let proposalSummary = null;
+  if (proposalPlan) {
+    const s = json.proposalSummary;
+    const what = s && typeof s.what === 'string' ? s.what.trim().slice(0, 300) : '';
+    const why = s && typeof s.why === 'string' ? s.why.trim().slice(0, 300) : '';
+    proposalSummary = what && why && screenText(`${what} ${why}`).ok
+      ? { what, why }
+      : { what: `Change the plan as you asked: ${message.trim().slice(0, 240)}`,
+          why: 'So the next build follows that instead of the current plan, if you authorize it.' };
+  }
+  await guard(ctx, job);
+  const now = ctx.clock.now().toISOString();
+  const cost = await jobCost(ctx, job);
+  let proposalEntryId = null;
+  await ctx.sql.transaction(async (tx) => {
+    const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0] || project;
+    await ensureBackfill(tx, fresh);
+    await appendEntry(tx, {
+      projectId: job.project_id, stage, kind: 'comment', author: 'ai', body: reply,
+      jobId: job.id, at: now, dedupeKey: `discuss:${job.id}:reply`,
+      meta: { discussion: true, intent, ...(input.entryId ? { inReplyTo: input.entryId } : {}),
+        ...(intent !== 'change' && input.entryId ? { queueResolution: 'discussed', entryIds: [input.entryId] } : {}),
+        ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
+    });
+    if (proposalPlan) {
+      // Stamp the revision the discussion was grounded in (the job's spec_rev, frozen when
+      // the comment was taken), never the fresh revision at reply time: a plan edit landing
+      // while the reply was in flight must make this proposal stale at authorization, not
+      // launder it into a proposal against a plan it was never discussed against. If the
+      // edit landed before the job even started, the stamp is older than the grounding and
+      // authorization refuses fail-closed; discussing again proposes against the new plan.
+      const discussedRev = Number(job.spec_rev ?? project.spec_rev ?? 0);
+      const appended = await appendEntry(tx, {
+        projectId: job.project_id, stage: 'build', kind: 'revision', author: 'ai', body: proposalPlan,
+        jobId: job.id, at: now, specRev: discussedRev, dedupeKey: `discuss:${job.id}:proposal`,
+        // No costMicros here: the reply entry above carries the settled cost once.
+        meta: { proposedPlan: true, proposalSummary, specRev: discussedRev, discussionStage: stage },
+      });
+      proposalEntryId = appended.entry.id;
+    }
+  });
+  await finishJob(ctx, job, 'done', { result: { reply, intent, ...(proposalEntryId ? { proposalEntryId, proposalSummary } : {}), ...cost } });
 }
 
 // ------------------------------------------------------------------ Best: the agent engine (CONTRACT v3)
@@ -459,8 +761,15 @@ async function runAgentBuild(ctx, job) {
   }
 
   // 2. The engine run. Its id is this job's id, so a repeat worker call resumes the same run.
+  // Same packet as Fast, assembled at job creation under the app role and frozen into the job
+  // input: the engine worker's least-privilege role deliberately cannot read imports, so it
+  // must never assemble the packet itself. Approved spec and hash untouched; the engine renders
+  // context.text into the agent's spec file. Jobs created before this carry no packet and build
+  // from the approved spec alone, exactly as before.
   const request = { runId: job.id, projectId: job.project_id, approvalId: job.approval_id, specHash: approved.spec_hash, spec,
-    maxMicros: Number(approved.max_micros), tier: 'best' };
+    maxMicros: Number(approved.max_micros), tier: 'best',
+    ...(typeof input.buildPlan === 'string' && input.buildPlan.trim() ? { buildPlan: input.buildPlan } : {}),
+    ...(input.context?.text ? { context: input.context } : {}) };
   if (input.report) request.feedback = input.report;
   if (input.sourceVersionId) request.baseVersionId = input.sourceVersionId;
   await engine.start(request);
@@ -505,6 +814,9 @@ async function runAgentBuild(ctx, job) {
   const html = Buffer.from(index.content).toString('utf8');
   const raw = prepareRawDocument(html, { csp: bundleMetaCsp(ctx.giftOrigin) });
   const manifest = (status.bundle?.files || []).map((f) => ({ path: f.path, bytes: f.bytes, sha256: f.sha256 }));
+  // Same ledger-exact semantics as Fast: settled sum over this job's reservations (gateway
+  // calls, moderation, failed attempts), not the engine's own spent figure.
+  const versionCostMicros = (await jobCost(ctx, job)).costMicros;
   const id = ctx.uuid();
   const now = ctx.clock.now().toISOString();
   await ctx.sql.transaction(async (tx) => {
@@ -512,14 +824,14 @@ async function runAgentBuild(ctx, job) {
     const n = Math.max(Number(max[0].n) + 1, Number(job.target_version) || 1);
     await tx(`INSERT INTO versions (id, project_id, n, html, raw, summary, cost_micros, validator_result, moderation, checksum, created_at, files)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11::timestamptz, $12::jsonb)`,
-    [id, job.project_id, n, html, raw, input.report ? 'fix' : 'build', job._spent || 0, JSON.stringify({ ok: true, bundle: true }), verdict,
+    [id, job.project_id, n, html, raw, input.report ? 'fix' : 'build', versionCostMicros, JSON.stringify({ ok: true, bundle: true }), verdict,
       sha256(raw + JSON.stringify(manifest)), now, JSON.stringify(manifest)]);
     for (const f of files) await tx('INSERT INTO version_files (version_id, path, content) VALUES ($1, $2, $3)', [id, f.path, Buffer.from(f.content)]);
     await tx('SELECT i7_set_current_version($1, $2, $3::timestamptz)', [job.project_id, n, now]); // migration 006
     job._version = n;
   });
-  if (verdict === 'pending') await finishJob(ctx, job, 'check_pending', { code: 'check_pending', message: MESSAGES.checkPending, result: { version: job._version } });
-  else await finishJob(ctx, job, 'done', { result: { version: job._version, moderation: verdict } });
+  if (verdict === 'pending') await finishJob(ctx, job, 'check_pending', { code: 'check_pending', message: MESSAGES.checkPending, result: { version: job._version, ...(await jobCost(ctx, job)) } });
+  else await finishJob(ctx, job, 'done', { result: { version: job._version, moderation: verdict, ...(await jobCost(ctx, job)) } });
   await ctx.event?.('version', job.project_id);
 }
 
@@ -545,7 +857,7 @@ function stopOnModelKind(result) {
 }
 
 // One bounded search, through callOnce: the stage cap, then the ledger, then the provider, with a flat SEARCH_MICROS.
-// A search that started and failed settles at its reserve (the ledger rule) and still counts.
+// A search that failed settles at 0 (the flat charge is for a search that ran) but still counts toward the search limit.
 async function runSearch(ctx, job) {
   const input = job.input_json || {};
   const at = () => ctx.clock.now().toISOString();
@@ -578,7 +890,8 @@ async function runQuestCoach(ctx, job) {
   if (state.done) throw new JobStop('failed', 'coach_done', 'The coach already handed this over to the plan step.');
   const message = String(job.input_json?.message || '');
   const max = limitFor('quest_coach', 'fast').maxInputBytes;
-  const request = questCoachRequest(project, state, message);
+  const packet = await packetFor(ctx, project, max, questCoachRequest(project, state, message));
+  const request = questCoachRequest(project, state, message, packet);
   const inputBytes = Math.min(Buffer.byteLength(request.system + request.user), max);
   const result = await callHelper(ctx, job, { call: 'quest_coach', tier: 'fast', payer: 'reader', request: { ...request, json: true }, inputBytes });
   stopOnModelKind(result);
@@ -586,12 +899,25 @@ async function runQuestCoach(ctx, job) {
   if (!reply) throw new JobStop('failed', 'invalid_output', MESSAGES.coachConfused);
   await guard(ctx, job);
   const now = ctx.clock.now().toISOString();
+  const cost = await jobCost(ctx, job);
   await ctx.sql.transaction(async (tx) => {
-    const fresh = (await tx('SELECT quest_coach FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0];
-    const next = applyTurn(coachState({ quest_coach: fresh?.quest_coach }), message, reply);
+    const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0];
+    const before = coachState({ quest_coach: fresh?.quest_coach });
+    await ensureBackfill(tx, fresh || project);
+    const next = applyTurn(before, message, reply, cost);
     await tx('UPDATE projects SET quest_coach = $2::jsonb, updated_at = $3::timestamptz WHERE id = $1', [job.project_id, JSON.stringify(next), now]);
+    const at = before.messages.length;
+    await appendEntry(tx, {
+      projectId: job.project_id, stage: 'see', kind: at === 0 ? 'post' : 'comment', author: 'you',
+      body: message, jobId: job.id, at: now, dedupeKey: `coach:see:${at}`,
+    });
+    await appendEntry(tx, {
+      projectId: job.project_id, stage: 'see', kind: 'comment', author: 'ai',
+      body: reply.reply, jobId: job.id, at: now, dedupeKey: `coach:see:${at + 1}`,
+      meta: { ...(cost?.costMicros != null ? { costMicros: cost.costMicros } : {}) },
+    });
   });
-  await finishJob(ctx, job, 'done', { result: { reply: reply.reply, ready: reply.ready } });
+  await finishJob(ctx, job, 'done', { result: { reply: reply.reply, ready: reply.ready, ...cost } });
 }
 
 // The extraction: Issue 4's second call. The transcript becomes the three See answers, written into project.see
@@ -605,7 +931,8 @@ async function runQuestExtract(ctx, job) {
   if (state.done) throw new JobStop('failed', 'coach_done', 'The coach already handed this over to the plan step.');
   if (!state.messages.some((m) => m.role === 'user')) throw new JobStop('failed', 'coach_empty', 'Answer at least one question first, then turn it into your plan.');
   const max = limitFor('quest_extract', 'fast').maxInputBytes;
-  const request = questExtractRequest(project, state);
+  const packet = await packetFor(ctx, project, max, questExtractRequest(project, state));
+  const request = questExtractRequest(project, state, packet);
   const inputBytes = Math.min(Buffer.byteLength(request.system + request.user), max);
   const result = await callHelper(ctx, job, { call: 'quest_extract', tier: 'fast', payer: 'reader', request: { ...request, json: true }, inputBytes });
   stopOnModelKind(result);
@@ -616,13 +943,29 @@ async function runQuestExtract(ctx, job) {
   await guard(ctx, job);
   const now = ctx.clock.now().toISOString();
   await ctx.sql.transaction(async (tx) => {
-    const fresh = (await tx('SELECT quest_coach, see FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0];
+    const fresh = (await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]))[0];
+    await ensureBackfill(tx, fresh || project);
     const next = applyExtract(coachState({ quest_coach: fresh?.quest_coach }), extract);
     const see = { ...(fresh?.see || {}), answers: [extract.occurrence, extract.problem, extract.better] };
     await tx('UPDATE projects SET quest_coach = $2::jsonb, see = $3::jsonb, updated_at = $4::timestamptz WHERE id = $1',
       [job.project_id, JSON.stringify(next), JSON.stringify(see), now]);
+    // Deterministic seed: the hand-off to Spec starts from a populated draft, not the empty template.
+    // Never over an approved spec (see currentSpecApproved).
+    const seeded = fresh && !(await currentSpecApproved(tx, fresh)) ? seedSpec({ existing: fresh.spec, existingMeta: fresh.spec_meta || null,
+      confirmed: next.confirmed, assessment: fresh.assessment, see, at: now }) : null;
+    if (seeded) {
+      const rev = Number(fresh?.spec_rev || 0) + 1;
+      await tx('UPDATE projects SET spec = $2::jsonb, spec_rev = $3, spec_meta = $4::jsonb WHERE id = $1',
+        [job.project_id, JSON.stringify(seeded.spec), rev, JSON.stringify(seeded.meta)]);
+      await recordSpecRevision(tx, { id: ctx.uuid(), projectId: job.project_id, rev, spec: seeded.spec, source: 'context-seed', at: now });
+      await appendEntry(tx, specRevisionEntry({ projectId: job.project_id, rev, spec: seeded.spec, source: 'context-seed', at: now }));
+    }
+    await appendEntry(tx, {
+      projectId: job.project_id, stage: 'see', kind: 'system', author: 'system', jobId: job.id, at: now,
+      body: 'The conversation became your See answers. On to the plan.', dedupeKey: 'see:extract',
+    });
   });
-  await finishJob(ctx, job, 'done', { result: { answers: [extract.occurrence, extract.problem, extract.better], assumptions: extract.assumptions } });
+  await finishJob(ctx, job, 'done', { result: { answers: [extract.occurrence, extract.problem, extract.better], assumptions: extract.assumptions, ...(await jobCost(ctx, job)) } });
 }
 
 // The See helper: one model call that rewrites deriveQuest's memo in plain words. Its output is a labeled draft.
@@ -641,7 +984,7 @@ async function runSeeAssist(ctx, job) {
   const reply = validAssist(parseJson(result));
   if (!reply) throw new JobStop('failed', 'invalid_output', MESSAGES.helperConfused);
   await guard(ctx, job);
-  await finishJob(ctx, job, 'done', { result: reply });
+  await finishJob(ctx, job, 'done', { result: { ...reply, ...(await jobCost(ctx, job)) } });
 }
 
 // The Spec revise pass: a proposal only. Nothing changes until the reader saves it with PUT /spec.
@@ -664,7 +1007,7 @@ async function runSpecRevise(ctx, job) {
   const reply = validRevise(parseJson(result), normalizeSpec);
   if (!reply) throw new JobStop('failed', 'invalid_output', MESSAGES.helperConfused);
   await guard(ctx, job);
-  await finishJob(ctx, job, 'done', { result: reply });
+  await finishJob(ctx, job, 'done', { result: { ...reply, ...(await jobCost(ctx, job)) } });
 }
 
 // ------------------------------------------------------------------ CONTRACT v5: what the reader brought
@@ -675,7 +1018,11 @@ export const VISION_IMAGES = new Map();
 
 // One assessment of every sendable import (no flag, or a flag the reader confirmed), charged to See as the reader's.
 async function runImportAssess(ctx, job) {
-  const imports = await ctx.sql(`SELECT id, source, kind, text FROM imports WHERE project_id = $1 AND (privacy = '[]'::jsonb OR confirmed = true) ORDER BY n`, [job.project_id]);
+  const rows = await ctx.sql(`SELECT id, source, kind, text FROM imports WHERE project_id = $1 AND (privacy = '[]'::jsonb OR confirmed = true) ORDER BY n`, [job.project_id]);
+  // Confirmed means the rest may be read. The private-looking part is hidden before the prompt
+  // is assembled, and the assessment checks its quotes against this same redacted text, so a
+  // stored quote can never carry the secret back into later prompts, the seed or the thread.
+  const imports = rows.map((i) => ({ ...i, source: redactSecrets(i.source), text: redactSecrets(i.text) }));
   if (!imports.length) throw new JobStop('failed', 'nothing_to_assess', MESSAGES.nothingToAssess);
   const max = limitFor('import_assess', 'fast').maxInputBytes;
   const request = importAssessRequest(imports, max);
@@ -686,10 +1033,12 @@ async function runImportAssess(ctx, job) {
   if (!assessment) throw new JobStop('failed', 'invalid_output', MESSAGES.helperConfused);
   await guard(ctx, job);
   const at = ctx.clock.now().toISOString();
-  const stored = { ...assessment, at, importIds: imports.map((i) => String(i.id)) };
+  const cost = await jobCost(ctx, job);
+  const stored = { ...assessment, at, importIds: imports.map((i) => String(i.id)), ...cost };
   await ctx.sql.transaction(async (tx) => {
-    const rows = await tx('SELECT quest, see, spec FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]);
+    const rows = await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]);
     const project = rows[0];
+    await ensureBackfill(tx, project);
     const quest = autofillQuest(project.quest, assessment);
     let see = project.see;
     try {
@@ -697,20 +1046,45 @@ async function runImportAssess(ctx, job) {
       if (!safetyStop(quest) && v.confirmed && !nextQuestionOf(quest)) see = { ...(see || {}), answers: ['occurrence', 'problem', 'better'].map((k) => String(v.answers[k].value).slice(0, 1000)) };
     } catch {}
     // A plan the reader brought back (this app's spec.json, or a JSON plan in another AI's reply) starts Spec, when
-    // there's no plan yet. Saving it bumps the revision like any edit.
-    let spec = null;
-    if (!project.spec) {
+    // there's no plan yet — or only the deterministic seed draft, which auto-assess on an earlier
+    // import may have written before the plan itself arrived; a reader-brought plan outranks the
+    // placeholder seed, never reader-confirmed, coach-written or earlier imported content
+    // (applyImportedSpec checks the fields themselves, not just the seeded flag, and keeps
+    // tombstoned fields cleared). An approved spec is never rewritten here either.
+    // Otherwise the deterministic seed fills empty fields from the assessment,
+    // confirmed context and See answers, so Spec and export are populated whenever context exists.
+    let specWrite = null;
+    if (!(await currentSpecApproved(tx, project))) {
       for (const i of [...imports].reverse()) {
         if (i.kind !== 'spec') continue;
         const found = specFromText(i.text);
-        if (found) { const n = normalizeSpec(found); if (n.title || n.behaviors?.length) { spec = n; break; } }
+        if (!found) continue;
+        const applied = applyImportedSpec({ existing: project.spec, meta: project.spec_meta, imported: found, at,
+          assumptions: assessment.assumptions.map((a) => a.text), conflicts: assessment.conflicts.map((c) => c.topic) });
+        if (applied) { specWrite = { ...applied, source: 'imported-spec' }; break; }
+      }
+      if (!specWrite) {
+        const seeded = seedSpec({ existing: project.spec, existingMeta: project.spec_meta || null, confirmed: coachState(project).confirmed, assessment, see, at });
+        if (seeded) specWrite = { spec: seeded.spec, meta: seeded.meta, source: 'context-seed' };
       }
     }
-    await tx(`UPDATE projects SET assessment = $2::jsonb, adaptive = $3::jsonb, quest = $4::jsonb, see = $5::jsonb, updated_at = $6::timestamptz
-      ${spec ? ', spec = $7::jsonb, spec_rev = spec_rev + 1' : ''} WHERE id = $1`,
-    [job.project_id, JSON.stringify(stored), JSON.stringify({ answers: {}, at }), JSON.stringify(quest), see ? JSON.stringify(see) : null, at, ...(spec ? [JSON.stringify(spec)] : [])]);
+    const assessState = { status: 'assessed', reason: null, message: 'Read and checked.', importIds: stored.importIds, jobId: String(job.id), updatedAt: at };
+    const rev = Number(project.spec_rev || 0) + 1;
+    await tx(`UPDATE projects SET assessment = $2::jsonb, adaptive = $3::jsonb, quest = $4::jsonb, see = $5::jsonb, updated_at = $6::timestamptz, assessment_state = $7::jsonb
+      ${specWrite ? ', spec = $8::jsonb, spec_rev = $9, spec_meta = $10::jsonb' : ''} WHERE id = $1`,
+    [job.project_id, JSON.stringify(stored), JSON.stringify({ answers: {}, at }), JSON.stringify(quest), see ? JSON.stringify(see) : null, at, JSON.stringify(assessState),
+      ...(specWrite ? [JSON.stringify(specWrite.spec), rev, JSON.stringify(specWrite.meta)] : [])]);
+    if (specWrite) {
+      await recordSpecRevision(tx, { id: ctx.uuid(), projectId: job.project_id, rev, spec: specWrite.spec, source: specWrite.source, at });
+      await appendEntry(tx, specRevisionEntry({ projectId: job.project_id, rev, spec: specWrite.spec, source: specWrite.source, at }));
+    }
+    await appendEntry(tx, {
+      projectId: job.project_id, stage: 'see', kind: 'system', author: 'ai', jobId: job.id, at,
+      body: 'Read what you brought and checked it against your idea.',
+      dedupeKey: `assessment:${at}`, meta: { importIds: stored.importIds },
+    });
   });
-  await finishJob(ctx, job, 'done', { result: assessment });
+  await finishJob(ctx, job, 'done', { result: { ...assessment, ...cost } });
 }
 
 // One vision read of an uploaded image, charged to See. The text it returns is stored by the file route as an import.
@@ -725,7 +1099,7 @@ async function runImportVision(ctx, job) {
   const text = String(result.text || '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 4000);
   if (!text) throw new JobStop('failed', 'invalid_output', MESSAGES.imageUnread);
   await guard(ctx, job);
-  await finishJob(ctx, job, 'done', { result: { text } });
+  await finishJob(ctx, job, 'done', { result: { text, ...(await jobCost(ctx, job)) } });
 }
 
 function nextQuestionOf(quest) {

@@ -3,37 +3,102 @@
 // refused, and every answer is Cache-Control: private, no-store. Every model or search call here is a job that goes
 // through callOnce, so it reserves, starts, settles or releases through the ledger. Nothing else spends.
 import { emptyQuest, validateQuest, answerQuest, safetyStop, nextQuestion, playback, deriveQuest, STEPS } from './quest.mjs';
-import { specComplete, specProblems, specHash } from './spec.mjs';
-import { reserveMicros, limitFor, stageCap, SEARCH_MICROS, STAGE_LIMITS, TURN_BUDGET, AGENT, CAPS, expectedMicros } from './caps.mjs';
-import { stageUsed, jobsUsed, seeMarkdown, specMarkdown, specExport, readFeedback, dollars, dollarsUp, dollarsDown, DRAFT_LABEL, FEEDBACK_LABEL, mdReader } from './stages.mjs';
+import { specComplete, specProblems, specHash, seedSpec, recordSpecRevision, specRevisions, specStateView, currentSpecApproved } from './spec.mjs';
+import { reserveMicros, limitFor, stageCap, SEARCH_MICROS, STAGE_LIMITS, TURN_BUDGET, AGENT, CAPS, expectedMicros, IMPORT_LIMITS } from './caps.mjs';
+import { stageUsed, jobsUsed, stageSpend, jobsSpend, callKindSpend, seeMarkdown, specMarkdown, specExport, readFeedback, dollars, dollarsUp, dollarsDown, DRAFT_LABEL, FEEDBACK_LABEL, mdReader } from './stages.mjs';
 import { searchRecord, SEARCH_LABEL } from './search.mjs';
 import { MESSAGES } from './messages.mjs';
-import { adaptiveItems, checkAdaptiveAnswer, autofillQuest, seeAdaptiveSections, importView, prefillMap, projectedQuest, entDeep, mdDataReader } from './imports.mjs';
+import { adaptiveItems, checkAdaptiveAnswer, autofillQuest, seeAdaptiveSections, importView, prefillMap, projectedQuest, entDeep, mdDataReader, assessStateView, loadContextPacket } from './imports.mjs';
 import { coachState, parseCoachMessage, applyCorrection, sidebarView, readerTurns, OPENER } from './coach.mjs';
+import { appendEntry, ensureBackfill, listEntries, queuedCount, queuedComments, queueStates, deriveStage, specRevisionEntry, THREAD_STAGES } from './thread.mjs';
+import { renderBuildPlan } from './buildplan.mjs';
+import { DENIED_PERMISSIONS_POLICY } from './headers.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' };
+const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'permissions-policy': DENIED_PERMISSIONS_POLICY };
 const SEND_KINDS = "('build', 'fix', 'agent_build')";
 const ASSIST_MAX = () => reserveMicros({ call: 'see_assist', tier: 'fast', inputBytes: limitFor('see_assist', 'fast').maxInputBytes });
 const REVISE_MAX = () => reserveMicros({ call: 'spec_revise', tier: 'fast', inputBytes: limitFor('spec_revise', 'fast').maxInputBytes });
 export const SPEC_TURN_MAX = () => reserveMicros({ call: 'spec_turn', tier: 'fast', inputBytes: limitFor('spec_turn', 'fast').maxInputBytes });
 const QUEST_COACH_MAX = () => reserveMicros({ call: 'quest_coach', tier: 'fast', inputBytes: limitFor('quest_coach', 'fast').maxInputBytes });
 const QUEST_EXTRACT_MAX = () => reserveMicros({ call: 'quest_extract', tier: 'fast', inputBytes: limitFor('quest_extract', 'fast').maxInputBytes });
+const ASSESS_MAX = () => reserveMicros({ call: 'import_assess', tier: 'fast', inputBytes: limitFor('import_assess', 'fast').maxInputBytes });
+const DISCUSS_MAX = () => reserveMicros({ call: 'discuss', tier: 'fast', inputBytes: limitFor('discuss', 'fast').maxInputBytes });
 
 const markdown = (body, filename) => new Response(body, { status: 200, headers: {
   'content-type': 'text/markdown; charset=utf-8', 'content-disposition': `attachment; filename="${filename}"`, 'x-content-type-options': 'nosniff', ...NO_STORE } });
 
 export function registerStageRoutes(d) {
-  const { on, json, fail, adult, ownProject, readJson, privacyCheck, activeJob, createJob, refuseIfResting, rate, ctx } = d;
+  const { on, json, fail, adult, ownProject, readJson, privacyCheck, activeJob, createJob, refuseIfResting, rate, ctx, agentMaxMicros } = d;
   const { sql } = ctx;
   const nowIso = () => ctx.clock.now().toISOString();
 
   // ------------------------------------------------------------------ shared pieces
 
+  // usedMicros is settled plus pending (what the cap checks); the split and the token totals
+  // ride along so the screen can say which part is final and what the provider reported.
+  // tokens is null when no settled call reported usage: unavailable, never estimated.
   async function stageBlock(projectId, stage) {
     const capMicros = stageCap(stage, ctx.env);
-    const usedMicros = await stageUsed(sql, projectId, stage);
-    return { capMicros, usedMicros, remainingMicros: Math.max(0, capMicros - usedMicros) };
+    const spend = await stageSpend(sql, projectId, stage);
+    return { capMicros, usedMicros: spend.usedMicros, settledMicros: spend.settledMicros, pendingMicros: spend.pendingMicros,
+      remainingMicros: Math.max(0, capMicros - spend.usedMicros), tokens: spend.tokens, tokensComplete: spend.tokensComplete };
+  }
+  // The whole cost picture in one shape (Track C): stage breakdown with labeled denominators
+  // (stage caps for See/Spec, the per-person cap overall), settled vs pending kept separate,
+  // site-paid debrief named as itself, tokens null when unavailable. /budget and /thread both
+  // carry it, so every screen and every reload refreshes from the same ledger sums.
+  async function budgetView(project, visitor) {
+    const see = await stageBlock(project.id, 'see');
+    const spec = await stageBlock(project.id, 'spec');
+    const sendSpend = await stageSpend(sql, project.id, 'send');
+    const debriefSpend = await callKindSpend(sql, project.id, 'debrief');
+    const blocks = [see, spec, sendSpend, debriefSpend];
+    const known = blocks.filter((b) => b.tokens);
+    const sumTokens = (key) => known.some((b) => b.tokens[key] !== null)
+      ? known.reduce((n, b) => n + (b.tokens[key] || 0), 0) : null;
+    const settledMicros = blocks.reduce((n, b) => n + b.settledMicros, 0);
+    const pendingMicros = blocks.reduce((n, b) => n + b.pendingMicros, 0);
+    return {
+      see, spec,
+      send: { spentMicros: sendSpend.usedMicros, settledMicros: sendSpend.settledMicros, pendingMicros: sendSpend.pendingMicros,
+        tokens: sendSpend.tokens, tokensComplete: sendSpend.tokensComplete, turns: await countJobs(project.id, `kind IN ${SEND_KINDS}`) },
+      debrief: { payer: 'site', spentMicros: debriefSpend.usedMicros, settledMicros: debriefSpend.settledMicros,
+        pendingMicros: debriefSpend.pendingMicros, tokens: debriefSpend.tokens, tokensComplete: debriefSpend.tokensComplete },
+      settledMicros, pendingMicros, usedMicros: settledMicros + pendingMicros,
+      tokens: known.length ? { inputTokens: sumTokens('inputTokens'), cachedTokens: sumTokens('cachedTokens'),
+        outputTokens: sumTokens('outputTokens'), thoughtTokens: sumTokens('thoughtTokens') } : null,
+      tokensComplete: known.length > 0 && blocks.every((b) => b.tokensComplete || (b.settledMicros ?? b.usedMicros) === 0),
+      charged: await chargedOf(project.id),
+      prep: await prepOf(project.id),
+      person: { capMicros: ctx.ledger.caps.person ?? CAPS.person, remainingMicros: visitor ? await ctx.ledger.personRemaining(visitor.id) : null },
+      resting: Boolean(await ctx.restReason()),
+    };
+  }
+  // What one reply costs, before the reader sends (Dec 11 usability round): the same code
+  // pricing the ledger reserves and settles with, grounded in this project's actual
+  // plan/packet size. typicalMicros is expectedMicros at that input size; maxMicros is the
+  // one-try reserve cap at the call's full input bound. An estimate, never a charge; the
+  // settled cost lands on the reply entry itself. Coach and discussion stages carry the
+  // same shape so every composer says the same thing.
+  function replyCostsView(project, packet, state, queued) {
+    const packetBytes = packet?.manifest?.bytes || 0;
+    const specBytes = project.spec ? Buffer.byteLength(JSON.stringify(project.spec)) : 0;
+    const queuedBytes = (queued || []).reduce((n, c) => n + Buffer.byteLength(c.body) + 96, 0);
+    const view = (call, inputBytes) => {
+      const limit = limitFor(call, 'fast');
+      const bytes = Math.max(0, Math.min(inputBytes, limit.maxInputBytes));
+      return { call, inputBytes: bytes,
+        typicalMicros: expectedMicros({ call, tier: 'fast', inputBytes: bytes }),
+        maxMicros: reserveMicros({ call, tier: 'fast', inputBytes: limit.maxInputBytes }),
+        basis: 'the size of your plan and what you brought in' };
+    };
+    const discuss = view('discuss', specBytes + packetBytes + queuedBytes + 2000);
+    return {
+      see: view('quest_coach', packetBytes + Buffer.byteLength(JSON.stringify(state?.messages || [])) + 2000),
+      spec: view('spec_turn', specBytes + packetBytes + 2000),
+      spend: discuss, build: discuss,
+    };
   }
   // The route's stage check, before any job exists: the stage cap first (the ledger's caps decide later, in reserve).
   async function refuseOverStage(projectId, stage, micros) {
@@ -52,9 +117,66 @@ export function registerStageRoutes(d) {
       .map((r) => ({ n: r.n, query: r.query, results: r.results || [], at: new Date(r.created_at).toISOString() }));
   }
 
+  // Auto-assess (Dec 11 repair): what the reader brought used to sit inert until they found the
+  // "Check what you brought" button. Now the first See/coach view after an import starts the same
+  // assessment job the button starts, under the same limits: the assessment count cap, the See
+  // stage budget at worst-case reserve, one job at a time, and the resting switches. Privacy-flagged
+  // imports are never sendable, so they are never assessed before the reader confirms them. When it
+  // cannot run, the reason is persisted (projects.assessment_state) and returned in the view, so
+  // "not yet read" is explicit state, never silence. Returns the assessStateView for the response.
+  async function autoAssess(project, visitor, request) {
+    const imports = await importsOf(project.id);
+    const active = await activeJob(project.id);
+    const assessing = active?.kind === 'import_assess';
+    const view = assessStateView({ imports, assessment: project.assessment || null, stored: project.assessment_state || null, assessing });
+    if (!view.unassessedImportIds.length || assessing || !visitor || !request) return view;
+    const persist = async (state) => {
+      const stored = { status: state.status, reason: state.reason, message: state.message, importIds: view.unassessedImportIds, jobId: state.jobId || null, updatedAt: nowIso() };
+      if (JSON.stringify(project.assessment_state || null) !== JSON.stringify(stored)) {
+        await sql('UPDATE projects SET assessment_state = $2::jsonb WHERE id = $1', [project.id, JSON.stringify(stored)]);
+        project.assessment_state = stored;
+      }
+      return assessStateView({ imports, assessment: project.assessment || null, stored, assessing: state.status === 'assessing' });
+    };
+    if (active) return persist({ status: 'blocked', reason: 'busy' });
+    const used = await countJobs(project.id, "kind = 'import_assess'");
+    if (used >= STAGE_LIMITS.assessments) return persist({ status: 'blocked', reason: 'assessment_cap' });
+    const see = await stageBlock(project.id, 'see');
+    if (see.usedMicros + ASSESS_MAX() > see.capMicros) return persist({ status: 'blocked', reason: 'see_budget' });
+    if (await ctx.restReason()) return persist({ status: 'blocked', reason: 'resting' });
+    const job = await createJob(project, visitor, request, { kind: 'import_assess', key: `${project.id}:assess:${used + 1}`, stage: 'see', input: { auto: true } });
+    if (!job.existing) ctx.enqueue(job.id);
+    return persist({ status: 'assessing', reason: null, jobId: job.id });
+  }
+
+
+  // Deterministic spec seed on read (Dec 11 repair): whenever confirmed/assessment/See context
+  // exists, empty spec fields are filled from it and persisted as a marked draft with a revision
+  // row, so spec.json/spec.md/export are populated instead of rendering the empty template. An
+  // empty project seeds nothing and exports honestly. Reader-written fields are never overwritten.
+  async function ensureSpecSeed(project) {
+    // An approved spec is reader-confirmed: a read must not top it up and silently void the
+    // approval by bumping the revision. Only the reader's own save changes it from here.
+    if (await currentSpecApproved(sql, project)) return project;
+    const seeded = seedSpec({ existing: project.spec, existingMeta: project.spec_meta || null, confirmed: coachState(project).confirmed,
+      assessment: project.assessment || null, see: project.see || null, at: nowIso() });
+    if (!seeded) return project;
+    const rev = Number(project.spec_rev || 0) + 1;
+    const rows = await sql(`UPDATE projects SET spec = $2::jsonb, spec_rev = $3, spec_meta = $4::jsonb, updated_at = $5::timestamptz
+      WHERE id = $1 AND spec_rev = $6 RETURNING *`,
+    [project.id, JSON.stringify(seeded.spec), rev, JSON.stringify(seeded.meta), nowIso(), Number(project.spec_rev || 0)]);
+    if (!rows.length) return (await sql('SELECT * FROM projects WHERE id = $1', [project.id]))[0] || project;
+    await recordSpecRevision(sql, { id: ctx.uuid(), projectId: project.id, rev, spec: seeded.spec, source: 'context-seed', at: nowIso() });
+    // Thread write-through: backfill (which now includes this revision) lands history first,
+    // then the revision entry itself, deduped by rev either way.
+    await ensureBackfill(sql, rows[0]);
+    await appendEntry(sql, specRevisionEntry({ projectId: project.id, rev, spec: seeded.spec, source: 'context-seed', at: nowIso() }));
+    return rows[0];
+  }
+
   // ------------------------------------------------------------------ See: the Vision Quest (section 3)
 
-  async function questView(project) {
+  async function questView(project, visitor = null, request = null) {
     const quest = project.quest || emptyQuest('reader');
     const { answers, confirmed } = validateQuest(quest);
     const stopped = safetyStop(quest);
@@ -84,7 +206,7 @@ export function registerStageRoutes(d) {
       playback: !stopped && answers.setting ? playback(quest) : null,
       done, stopped, draft,
       budget: await stageBlock(project.id, 'see'),
-      assessment, adaptive: {
+      assessment, assessmentState: await autoAssess(project, visitor, request), adaptive: {
         items: items.map((item) => ({ ...item, answer: adaptiveAnswers[item.key] || null })), prefilled,
         // What the screen shows so the reader can change a prefilled answer: the guide's question and the answer now.
         prefilledAnswers: prefilled.map((key) => {
@@ -96,8 +218,9 @@ export function registerStageRoutes(d) {
   }
 
   on('GET', /^\/api\/projects\/([^/]+)\/quest$/, async (request, [id]) => {
-    const project = await ownProject(await adult(request), id);
-    return json(200, await questView(project));
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
+    return json(200, await questView(project, visitor, request));
   });
 
   // ------------------------------------------------------------------ See: the Vision Quest coach
@@ -105,17 +228,24 @@ export function registerStageRoutes(d) {
   // The coach's whole view in one read: the conversation, and the sidebar (confirmed context, assumptions,
   // what's still open, what the reader brought) assembled from the project's own records, plus the budget
   // block from the same ledger sums the budget page uses. Reading it spends nothing and calls nothing.
-  async function coachView(project, visitor) {
+  async function coachView(project, visitor, request = null) {
     const state = coachState(project);
     const imports = await importsOf(project.id);
+    const assessmentState = await autoAssess(project, visitor, request);
+    project = await ensureSpecSeed(project);
+    const packet = await loadContextPacket(sql, project, Math.max(0, limitFor('quest_coach', 'fast').maxInputBytes - Buffer.byteLength(JSON.stringify(state.messages)) - 4096));
     return {
       opener: OPENER,
       messages: state.messages,
       ready: state.ready, done: state.done, answers: state.answers,
       turns: { used: readerTurns(state), max: STAGE_LIMITS.questCoachTurns },
       canFinish: !state.done && readerTurns(state) >= 1,
-      sidebar: sidebarView({ state, assessment: project.assessment || null, imports, see: project.see || null }),
+      sidebar: sidebarView({ state, assessment: project.assessment || null, imports, see: project.see || null, assessmentState }),
       assessment: project.assessment || null,
+      assessmentState,
+      contextManifest: packet?.manifest || null,
+      estimate: await estimateView(project, packet),
+      replyCosts: replyCostsView(project, packet, state, []),
       budget: await stageBlock(project.id, 'see'),
       person: { capMicros: ctx.ledger.caps.person ?? CAPS.person, remainingMicros: visitor ? await ctx.ledger.personRemaining(visitor.id) : null },
     };
@@ -124,28 +254,36 @@ export function registerStageRoutes(d) {
   on('GET', /^\/api\/projects\/([^/]+)\/quest-coach$/, async (request, [id]) => {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
-    return json(200, await coachView(project, visitor));
+    return json(200, await coachView(project, visitor, request));
   });
+
+  // One See coach turn, shared by the coach route and the thread composer (POST /thread/comment
+  // in See): same parse, privacy screen, turn cap, stage budget and job. No second copy.
+  async function startQuestCoachTurn(project, visitor, request, message) {
+    const state = coachState(project);
+    if (state.done) fail(409, 'coach_done', 'The coach already handed this over to the plan step.');
+    const parsed = parseCoachMessage({ message }, state);
+    if (parsed.error) fail(400, 'bad_request', parsed.error);
+    privacyCheck(parsed.message);
+    if (readerTurns(state) >= STAGE_LIMITS.questCoachTurns) fail(409, 'coach_cap', "That's a long conversation. Turn it into your plan, or start a new gift.");
+    const running = await refuseBusy(project.id, 'quest_coach');
+    if (running) return { jobId: running.id, existing: true };
+    await refuseOverStage(project.id, 'see', QUEST_COACH_MAX());
+    await refuseIfResting();
+    const used = await countJobs(project.id, "kind = 'quest_coach'");
+    const job = await createJob(project, visitor, request, { kind: 'quest_coach', key: `${project.id}:quest-coach:${used + 1}`, stage: 'see', input: { message: parsed.message } });
+    if (!job.existing) ctx.enqueue(job.id);
+    return { jobId: job.id, existing: Boolean(job.existing) };
+  }
 
   on('POST', /^\/api\/projects\/([^/]+)\/quest-coach$/, async (request, [id]) => {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
     rate(request, 'quest-coach', 12);
     const body = await readJson(request, 8 * 1024);
-    const state = coachState(project);
-    if (state.done) fail(409, 'coach_done', 'The coach already handed this over to the plan step.');
-    const parsed = parseCoachMessage(body, state);
-    if (parsed.error) fail(400, 'bad_request', parsed.error);
-    privacyCheck(parsed.message);
-    if (readerTurns(state) >= STAGE_LIMITS.questCoachTurns) fail(409, 'coach_cap', "That's a long conversation. Turn it into your plan, or start a new gift.");
-    const running = await refuseBusy(project.id, 'quest_coach');
-    if (running) return json(202, { jobId: running.id, existing: true });
-    await refuseOverStage(project.id, 'see', QUEST_COACH_MAX());
-    await refuseIfResting();
-    const used = await countJobs(project.id, "kind = 'quest_coach'");
-    const job = await createJob(project, visitor, request, { kind: 'quest_coach', key: `${project.id}:quest-coach:${used + 1}`, stage: 'see', input: { message: parsed.message } });
-    if (!job.existing) ctx.enqueue(job.id);
-    return json(202, { jobId: job.id });
+    if (Object.keys(body).some((key) => key !== 'message')) fail(400, 'bad_request', 'Unexpected field.');
+    const turn = await startQuestCoachTurn(project, visitor, request, body.message);
+    return json(202, turn.existing ? { jobId: turn.jobId, existing: true } : { jobId: turn.jobId });
   });
 
   on('POST', /^\/api\/projects\/([^/]+)\/quest-coach\/finish$/, async (request, [id]) => {
@@ -190,7 +328,7 @@ export function registerStageRoutes(d) {
       WHERE id = $1 AND quest_coach IS NOT DISTINCT FROM $4::jsonb RETURNING *`,
     [project.id, JSON.stringify(next), nowIso(), project.quest_coach ? JSON.stringify(project.quest_coach) : null]);
     if (!updated.length) fail(409, 'busy_project', 'Try that again.');
-    return json(200, await coachView(updated[0], visitor));
+    return json(200, await coachView(updated[0], visitor, request));
   });
 
   // Answering is free: no job, no provider call, no ledger row.
@@ -363,27 +501,37 @@ export function registerStageRoutes(d) {
     const stage = url.searchParams.get('stage');
     if (stage !== 'see' && stage !== 'spec') fail(400, 'bad_request', 'Ask for stage=see or stage=spec.');
     const used = await countJobs(project.id, "kind = 'search' AND stage = $2 AND COALESCE(input_json->>'provider', '') <> 'none'", [stage]);
-    return json(200, { stage, used, max: STAGE_LIMITS.searchesPerStage, label: SEARCH_LABEL, connected: Boolean(ctx.search), results: await searches(project.id, stage) });
+    return json(200, { stage, used, max: STAGE_LIMITS.searchesPerStage, label: SEARCH_LABEL, connected: Boolean(ctx.search),
+      // The charge is a flat site-set amount per search that runs, not metered provider usage;
+      // a failed search settles at 0. Named here so no surface presents it as a metered actual.
+      chargeMicros: SEARCH_MICROS, chargeBasis: 'flat', failedChargeMicros: 0,
+      results: await searches(project.id, stage) });
   });
 
   // ------------------------------------------------------------------ Spec: files, outside feedback, revise (section 5)
 
   on('GET', /^\/api\/projects\/([^/]+)\/spec\.json$/, async (request, [id]) => {
-    const project = await ownProject(await adult(request), id);
+    let project = await ownProject(await adult(request), id);
+    project = await ensureSpecSeed(project);
     const spec = project.spec || {};
-    return json(200, { version: 'spec/1', spec, specHash: specHash(spec), complete: specComplete(spec), problems: specProblems(spec) });
+    const specState = specStateView({ spec: project.spec, meta: project.spec_meta || null, revisions: await specRevisions(sql, project.id) });
+    return json(200, { version: 'spec/1', spec, specHash: specHash(spec), complete: specComplete(spec), problems: specProblems(spec), specState });
   });
 
   on('GET', /^\/api\/projects\/([^/]+)\/spec\.md$/, async (request, [id]) => {
-    const project = await ownProject(await adult(request), id);
+    let project = await ownProject(await adult(request), id);
+    project = await ensureSpecSeed(project);
     const hasImports = (await sql('SELECT 1 FROM imports WHERE project_id = $1 LIMIT 1', [project.id])).length > 0;
-    return markdown(specMarkdown({ spec: hasImports ? entDeep(project.spec || {}) : (project.spec || {}), searches: await searches(project.id, 'spec') }), `spec-${project.id}.md`);
+    return markdown(specMarkdown({ spec: hasImports ? entDeep(project.spec || {}) : (project.spec || {}), searches: await searches(project.id, 'spec'), meta: hasImports && project.spec_meta ? entDeep(project.spec_meta) : (project.spec_meta || null) }), `spec-${project.id}.md`);
   });
 
   // Free: no job, no provider call.
   on('GET', /^\/api\/projects\/([^/]+)\/spec\/export$/, async (request, [id]) => {
-    const project = await ownProject(await adult(request), id);
-    return json(200, specExport({ spec: project.spec || {}, searches: await searches(project.id, 'spec') }));
+    let project = await ownProject(await adult(request), id);
+    project = await ensureSpecSeed(project);
+    const hasImports = (await sql('SELECT 1 FROM imports WHERE project_id = $1 LIMIT 1', [project.id])).length > 0;
+    return json(200, specExport({ spec: hasImports ? entDeep(project.spec || {}) : (project.spec || {}), searches: await searches(project.id, 'spec'),
+      meta: hasImports && project.spec_meta ? entDeep(project.spec_meta) : (project.spec_meta || null) }));
   });
 
   on('POST', /^\/api\/projects\/([^/]+)\/spec\/feedback$/, async (request, [id]) => {
@@ -436,27 +584,225 @@ export function registerStageRoutes(d) {
     return json(202, { jobId: job.id });
   });
 
+  // ------------------------------------------------------------------ the thread (See Spec Send model)
+  // One persistent thread over the same project. GET backfills history lazily, then returns the
+  // entries plus the shared state the composer shows: current stage, upload tally, assessment
+  // state and the context manifest (the same packet manifest the coach view carries).
+  // POST /thread/comment is the one composer: it routes by the stage the reader is in to the
+  // existing handlers (See coach turn, Spec coach turn) and never duplicates their logic or
+  // bypasses their caps/privacy screens. In Spend and Build, a comment is recorded queued
+  // (never mutating an approved plan or a running job) and a discuss job replies in-thread,
+  // grounded in the plan artifact; discussion never builds or spends on a build, and a
+  // proposed plan revision applies only on explicit authorization. A Build comment with a
+  // version ready is also a queued fix request; the fix itself still goes through the
+  // existing approval + Turnstile flow.
+
+  on('GET', /^\/api\/projects\/([^/]+)\/thread$/, async (request, [id], url) => {
+    const visitor = await adult(request);
+    let project = await ownProject(visitor, id);
+    await ensureBackfill(sql, project);
+    project = await ensureSpecSeed(project);
+    const assessmentState = await autoAssess(project, visitor, request);
+    const imports = await importsOf(project.id);
+    const usedBytes = imports.reduce((n, i) => n + i.keptBytes, 0);
+    const state = coachState(project);
+    const packet = await loadContextPacket(sql, project, Math.max(0, limitFor('quest_coach', 'fast').maxInputBytes - Buffer.byteLength(JSON.stringify(state.messages)) - 4096));
+    const active = await activeJob(project.id);
+    const lastSend = (await sql(`SELECT kind FROM jobs WHERE project_id = $1 AND kind IN ('build', 'fix', 'agent_build') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
+    const afterSeq = Number(url.searchParams.get('after')) || 0;
+    const limit = Number(url.searchParams.get('limit')) || 100;
+    const applyingIds = Array.isArray(active?.input_json?.queuedComments)
+      ? active.input_json.queuedComments.map((c) => c.id) : [];
+    const { entries, hasMore } = await listEntries(sql, project.id, { afterSeq, limit, applyingIds });
+    const queued = await queuedComments(sql, project.id, { applyingIds });
+    return json(200, {
+      entries, hasMore,
+      stage: deriveStage(project, { activeKind: active?.kind, lastSendKind: lastSend?.kind }),
+      specRev: Number(project.spec_rev || 0),
+      tally: {
+        usedBytes, maxBytes: IMPORT_LIMITS.maxTotalBytes,
+        remainingBytes: Math.max(0, IMPORT_LIMITS.maxTotalBytes - usedBytes),
+        count: imports.length, maxImports: IMPORT_LIMITS.maxImports,
+        remainingImports: Math.max(0, IMPORT_LIMITS.maxImports - imports.length),
+      },
+      assessmentState,
+      contextManifest: packet?.manifest || null,
+      estimate: await estimateView(project, packet),
+      replyCosts: replyCostsView(project, packet, state, queued),
+      activeJob: active ? { id: active.id, kind: active.kind, status: active.status } : null,
+      queuedCount: queued.length,
+      // Unresolved queued comments with honest status, so Spend/Build can surface exactly what
+      // the next authorized build will apply or has deferred, before any money moves.
+      queued: queued.map((c) => ({ id: c.id, seq: c.seq, stage: c.stage, body: c.body, queueStatus: c.queueStatus, queueReason: c.queueReason })),
+      // The Build living post's plan artifact: the latest authorized plan (or discussed
+      // proposal) from the thread, else the prospective artifact the next authorization
+      // would freeze, rendered by the same renderer. One text, discussed and executed.
+      buildPlan: await (async () => {
+        const rows = await sql(`SELECT id, body, meta, spec_rev FROM thread_entries WHERE project_id = $1 AND stage = 'build'
+          AND kind = 'revision' AND (meta->>'buildPlan' = 'true' OR meta->>'proposedPlan' = 'true') ORDER BY seq DESC LIMIT 1`, [project.id]);
+        if (rows.length) return { text: rows[0].body, entryId: rows[0].id, proposed: Boolean(rows[0].meta?.proposedPlan), proposalSummary: rows[0].meta?.proposalSummary || null, specRev: Number(rows[0].spec_rev || 0) };
+        try {
+          return { text: renderBuildPlan({ spec: project.spec, specRev: project.spec_rev, tier: null,
+            operation: project.current_version ? 'fix' : 'build', currentVersion: project.current_version || null,
+            queuedIncluded: queued.map((c) => ({ seq: c.seq, stage: c.stage, body: c.body })),
+            assessment: project.assessment || null, manifest: packet?.manifest || null }),
+            entryId: null, proposed: false, specRev: Number(project.spec_rev || 0) };
+        } catch { return null; }
+      })(),
+      budget: await budgetView(project, visitor),
+      // Build progress beyond the Send screen (Track C): the active job and, for Best, the
+      // engine's real recent events, so the thread at any stage (and after a reload) shows
+      // what is happening. Fast builds have no event source; their honest progress is the
+      // job status itself, never invented steps.
+      progress: active ? {
+        jobId: active.id, kind: active.kind, status: active.status,
+        events: active.kind === 'agent_build'
+          ? ((await ctx.engine.status(active.id).catch(() => null))?.events || []).slice(-20)
+            .map((e) => ({ t: e.t, kind: e.kind, text: String(e.text || '').slice(0, 200) }))
+          : [],
+      } : null,
+    });
+  });
+
+  on('POST', /^\/api\/projects\/([^/]+)\/thread\/comment$/, async (request, [id]) => {
+    const visitor = await adult(request);
+    const project = await ownProject(visitor, id);
+    rate(request, 'thread-comment', 12);
+    const body = await readJson(request, 8 * 1024);
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    if (!message) fail(400, 'bad_request', 'Say something first.');
+    if (message.length > 2000) fail(400, 'bad_request', 'Keep a comment under 2000 characters. For something longer, bring it in as an attachment instead.');
+    // The composer names each draft with a client id and reuses it when a send is retried after a
+    // network error, so a queued comment the server already stored lands once, not twice. A new
+    // draft (a deliberate repeat of the same words) carries a new id and lands as its own entry.
+    if (body.clientId !== undefined && (typeof body.clientId !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(body.clientId))) {
+      fail(400, 'bad_request', 'That comment id does not look right. Refresh and try again.');
+    }
+    const dedupeKey = body.clientId ? `comment:${body.clientId}` : undefined;
+    const active = await activeJob(project.id);
+    const lastSend = (await sql(`SELECT kind FROM jobs WHERE project_id = $1 AND kind IN ('build', 'fix', 'agent_build') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
+    const stage = THREAD_STAGES.includes(body.stage)
+      ? body.stage
+      : deriveStage(project, { activeKind: active?.kind, lastSendKind: lastSend?.kind });
+    privacyCheck(message);
+    await ensureBackfill(sql, project);
+
+    // Spend and Build comments are a conversation with the coding agent (Dec 11): the
+    // reader's words are appended provisionally queued first (never forgotten, running job
+    // never mutated), then a discuss job replies in-thread and its structured intent
+    // decides whether the comment stays queued (a change) or is marked discussed and
+    // leaves the queue (a question or an ambiguous musing),
+    // grounded in the actual plan artifact, current version, queued comments and packet.
+    // Discussion never triggers a build and never spends on one; a suggested change comes
+    // back as a proposed plan revision that applies only on explicit authorization.
+    // When a reply cannot run (discussion turn cap, person budget, resting switches), the
+    // comment still queues and the note says plainly that no reply is coming yet.
+    if (stage === 'spend' || stage === 'build') {
+      const fixRequest = stage === 'build' && Boolean(project.current_version);
+      const { entry, existing } = await appendEntry(sql, {
+        projectId: project.id, stage, kind: 'comment', author: 'you', body: message, at: nowIso(), dedupeKey,
+        specRev: Number(project.spec_rev || 0),
+        meta: { queued: true, ...(active ? { queuedForJobId: active.id } : {}), ...(fixRequest ? { fixRequest: true } : {}) },
+      });
+      if (existing) {
+        const state = (await queueStates(sql, project.id)).get(String(entry.id));
+        const discussed = state?.status === 'discussed';
+        return json(201, { entry: { ...entry, queueStatus: state?.status || 'queued', queued: !discussed },
+          existing, queued: !discussed, action: discussed ? 'discussed' : 'queued', stage, fixRequest,
+          note: discussed
+            ? 'Already saved and discussed; a question is not queued for a build.'
+            : 'Already saved in the thread; it stays queued for the next build.' });
+      }
+      const queuedOnly = (note) => json(201, { entry, existing, queued: true, action: 'queued', stage, fixRequest, note });
+      // One reply at a time, but words are never refused: a comment posted while a reply is
+      // being written queues like any other and is grounded into the next discussion/build.
+      const activeDiscuss = (await sql(`SELECT id FROM jobs WHERE project_id = $1 AND kind = 'discuss'
+        AND status IN ('queued', 'running') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
+      if (activeDiscuss) {
+        return queuedOnly('Saved and queued for the next build. I am still answering your last comment; this one is in the thread and the next build will address it.');
+      }
+      const used = await countJobs(project.id, "kind = 'discuss'");
+      if (used >= STAGE_LIMITS.discussTurns) {
+        return queuedOnly('Saved and queued for the next build. That is the discussion limit here, so no reply this time; authorizing a build is what applies it.');
+      }
+      if (await ctx.restReason()) {
+        return queuedOnly('Saved and queued for the next build. Replies are resting right now, so no answer yet; nothing has been spent.');
+      }
+      const remaining = await ctx.ledger.personRemaining(visitor.id).catch(() => null);
+      if (remaining !== null && remaining < DISCUSS_MAX()) {
+        return queuedOnly('Saved and queued for the next build. Your per-person budget does not cover a reply right now, so nothing was spent on one.');
+      }
+      const estimate = stage === 'spend' ? await (async () => {
+        const est = await estimateView(project).catch(() => null);
+        return { fastTypicalMicros: est?.fastTypicalMicros ?? null, fastFixTypicalMicros: est?.fastFixTypicalMicros ?? null,
+          basis: est?.basis ?? null, bestTypicalMicros: AGENT.expectedMicros, bestMaxMicros: agentMaxMicros ?? AGENT.maxMicros,
+          personRemainingMicros: remaining };
+      })() : null;
+      const job = await createJob(project, visitor, request, { kind: 'discuss', key: `discuss:${entry.id}`,
+        stage: 'send', input: { stage, message, entryId: entry.id, ...(estimate ? { estimate } : {}) } });
+      if (!job.existing) ctx.enqueue(job.id);
+      return json(202, { entry, existing, queued: true, action: 'discuss', stage, fixRequest, jobId: job.id,
+        note: active
+          ? 'Saved. The running build keeps going exactly as approved; the reply below is discussion only and changes nothing about it. A question is just answered; a change stays queued for the next build.'
+          : 'Saved. The reply is discussion only: nothing builds or spends on a build until you authorize it. A question is just answered and is not queued; a change stays queued for the next build.' });
+    }
+    if (stage === 'see' && !coachState(project).done) {
+      const turn = await startQuestCoachTurn(project, visitor, request, message);
+      return json(202, { jobId: turn.jobId, ...(turn.existing ? { existing: true } : {}), action: 'coach', stage: 'see' });
+    }
+    // Spec comments (and See comments after the coach handed over) go to the Spec coach, whose
+    // reply can revise the plan as a new revision entry. Same handler as POST /spec-turn.
+    const turn = await d.startSpecTurn(project, visitor, request, message);
+    return json(202, { jobId: turn.jobId, ...(turn.existing ? { existing: true } : {}), action: 'spec-coach', stage: 'spec' });
+  });
+
   // ------------------------------------------------------------------ Send page and the budget view (sections 6, 7)
 
   async function turnsOf(projectId) {
     const rows = await sql(`SELECT j.id, j.kind, j.tier, j.status, j.result_json, j.input_json, j.budget_micros, a.budget_micros AS approved_budget, a.max_micros, a.operation
       FROM jobs j LEFT JOIN approvals a ON a.id = j.approval_id WHERE j.project_id = $1 AND j.kind IN ${SEND_KINDS} ORDER BY j.seq`, [projectId]);
-    const used = await jobsUsed(sql, rows.map((r) => r.id));
-    const charged = await jobsUsed(sql, rows.map((r) => r.id), { payer: 'reader' });
+    const used = await jobsSpend(sql, rows.map((r) => r.id));
+    const charged = await jobsSpend(sql, rows.map((r) => r.id), { payer: 'reader' });
     return rows.map((r, i) => {
       const budget = r.approved_budget ?? r.budget_micros ?? r.max_micros;
       const turn = { n: i + 1, jobId: r.id, tier: r.tier, operation: r.operation || (r.kind === 'fix' || r.input_json?.report ? 'fix' : 'build'),
-        budgetMicros: budget === null || budget === undefined ? null : Number(budget), usedMicros: used.get(String(r.id)) || 0,
+        budgetMicros: budget === null || budget === undefined ? null : Number(budget),
+        usedMicros: used.get(String(r.id))?.usedMicros || 0,
+        settledMicros: used.get(String(r.id))?.settledMicros || 0,
+        pendingMicros: used.get(String(r.id))?.pendingMicros || 0,
         // CONTRACT v5: what this turn actually cost the reader (usedMicros also has the site-paid safety check).
-        chargedMicros: charged.get(String(r.id)) || 0, status: r.status };
+        chargedMicros: charged.get(String(r.id))?.usedMicros || 0,
+        tokens: used.get(String(r.id))?.tokens ?? null,
+        tokensComplete: used.get(String(r.id))?.tokensComplete ?? false,
+        approximate: used.get(String(r.id))?.approximate ?? false, status: r.status };
       if (r.result_json?.version) turn.version = Number(r.result_json.version);
       return turn;
     });
   }
-  const tiersView = () => ({
-    fast: { minMicros: TURN_BUDGET.fast.minMicros('build'), maxMicros: TURN_BUDGET.fast.maxMicros, typicalMicros: expectedMicros({ call: 'build', tier: 'fast', inputBytes: 4000 }), minFixMicros: TURN_BUDGET.fast.minMicros('fix') },
-    best: { minMicros: TURN_BUDGET.best.minMicros(), maxMicros: d.agentMaxMicros, typicalMicros: Math.min(AGENT.expectedMicros, d.agentMaxMicros) },
-  });
+  // Spend estimate context (Track C): the typical figure is grounded in this project's actual
+  // plan + context packet (attachments and queued comments included), not a flat 4 KB guess.
+  // It stays an estimate, labeled with its basis; the approved maximum is unchanged.
+  async function estimateView(project, packet = undefined) {
+    const pkt = packet === undefined
+      ? await loadContextPacket(sql, project, 12 * 1024).catch(() => null) : packet;
+    const specBytes = project.spec ? Buffer.byteLength(JSON.stringify(project.spec)) : 0;
+    const packetBytes = pkt?.manifest?.bytes || 0;
+    const inputBytes = Math.min(limitFor('build', 'fast').maxInputBytes, specBytes + packetBytes + 2000);
+    return {
+      inputBytes, specBytes, packetBytes,
+      fastTypicalMicros: expectedMicros({ call: 'build', tier: 'fast', inputBytes }),
+      fastFixTypicalMicros: expectedMicros({ call: 'fix', tier: 'fast', inputBytes }),
+      basis: 'your plan plus the context packet from what you brought in',
+    };
+  }
+  const tiersView = async (project) => {
+    const estimate = await estimateView(project);
+    return {
+      fast: { minMicros: TURN_BUDGET.fast.minMicros('build'), maxMicros: TURN_BUDGET.fast.maxMicros, typicalMicros: estimate.fastTypicalMicros, minFixMicros: TURN_BUDGET.fast.minMicros('fix') },
+      best: { minMicros: TURN_BUDGET.best.minMicros(), maxMicros: d.agentMaxMicros, typicalMicros: Math.min(AGENT.expectedMicros, d.agentMaxMicros) },
+      estimate,
+    };
+  };
 
   on('GET', /^\/api\/projects\/([^/]+)\/send$/, async (request, [id]) => {
     const visitor = await adult(request);
@@ -467,21 +813,15 @@ export function registerStageRoutes(d) {
       charged: await chargedOf(project.id),
       person: { capMicros: ctx.ledger.caps.person ?? CAPS.person, remainingMicros: await ctx.ledger.personRemaining(visitor.id) },
       prep: await prepOf(project.id),
-      tiers: tiersView(), maxTurns: STAGE_LIMITS.sendTurns, resting: Boolean(await ctx.restReason()),
+      tiers: await tiersView(project), maxTurns: STAGE_LIMITS.sendTurns, resting: Boolean(await ctx.restReason()),
+      queued: (await queuedComments(sql, project.id)).map((c) => ({ id: c.id, seq: c.seq, stage: c.stage, body: c.body, queueStatus: c.queueStatus, queueReason: c.queueReason })),
     });
   });
 
   on('GET', /^\/api\/projects\/([^/]+)\/budget$/, async (request, [id]) => {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
-    return json(200, {
-      see: await stageBlock(project.id, 'see'), spec: await stageBlock(project.id, 'spec'),
-      send: { spentMicros: await stageUsed(sql, project.id, 'send'), turns: await countJobs(project.id, `kind IN ${SEND_KINDS}`) },
-      charged: await chargedOf(project.id),
-      prep: await prepOf(project.id),
-      person: { capMicros: ctx.ledger.caps.person ?? CAPS.person, remainingMicros: await ctx.ledger.personRemaining(visitor.id) },
-      resting: Boolean(await ctx.restReason()),
-    });
+    return json(200, await budgetView(project, visitor));
   });
 
   // CONTRACT v5 section 1: what getting ready (See plus Spec) actually spent. The rest of the pot is the reader's to build with.
@@ -499,7 +839,7 @@ export function registerStageRoutes(d) {
 
   // The Send turn checks (section 6), used by approve and again by build and fix, all before any job or provider call.
   return {
-    questView, seeFile, importsOf, searches, turnsOf, stageBlock, refuseOverStage, refuseBusy, countJobs, prepOf,
+    questView, seeFile, importsOf, searches, turnsOf, stageBlock, refuseOverStage, refuseBusy, countJobs, prepOf, autoAssess, startQuestCoachTurn, estimateView,
     async checkTurn(project, visitor, { tier, operation, budgetMicros }) {
       if (budgetMicros !== null && budgetMicros !== undefined) {
         const name = tier === 'best' ? 'Best' : 'Fast';

@@ -1,0 +1,229 @@
+CAMO FINAL IMPORT v2 - Hide & Seek Garden + PAINTING, Week 7 builder
+==========================================================================
+Rebuild the original camouflage hide-and-seek game ("Hide & Seek
+Garden", Oct 11 2026) through the real builder: ONE self-contained
+HTML file, FAST path, Canvas 2D, no libraries, <64 KB. v2 headline:
+ACTUAL PAINTING - draw directly on the character, sample garden
+colors, paint body parts, stamp patterns, undo, change poses. A toy
+in itself, fun with no seeker/timer, NOT palette-picking. Garden +
+seeker preserved wherever compatible. Code copied from original
+game-core.js/game.js (comments stripped, logic unchanged, verified).
+Ask for nothing.
+
+SUPERSEDED (dead, do not revive):
+1. Three.js/WebGL: vendored module 1.21 MB breaks 1 MB/file cap;
+   stock Three.js failed the validator (19 violations). Canvas 2D
+   fallback (drawFallback) is the ONLY renderer.
+2. Bundle/multi-file: Fast single HTML file, inline CSS+JS.
+3. Render-diff/Delta-E detection research: detection stays original
+   (color-distance match + cover meter + sight cone + occlusion +
+   stillness), now fed by PAINTED colors (section 2).
+4. Renderer experiments (OGL, Zdog, Kiln, Stick Man, xatlas).
+5. v1 "no paint layer, pick 1 of 4 paints": REVERSED Dec 11 2026,
+   painting is core. Bedroom/Overlook research stays dead; garden,
+   seeker, HOME, 75s round stay alive.
+6. Multi-import, "<2.5 MiB bundle": this one file, <64 KB. No
+   personal/family names anywhere.
+
+==========================================================================
+1. ORIGINAL GAMEPLAY TO PRESERVE (README + code)
+==========================================================================
+- Procedural garden in code. No assets/network/accounts/storage/
+  telemetry. Session only, fresh each open.
+- Arena x -10..10, z -8..8. Player spawns (0,6), seeker (0,-2.4)
+  heading PI. Patrol loop below.
+- Seeker patrol 1.18 u/s, search 1.65; view half-angle PI*0.30
+  (108-degree cone); range 5+(1-camouflage)*2.2 x poseFactor.
+  Detects only in range+cone with unblocked line of sight. Never
+  through walls or to an unseen position.
+- Capture not instant: seenTime accumulates seen, decays 0.6/s
+  unseen, capture >=1.1s. On sighting search last-seen spot; sight
+  lost -> findPath BFS (0.5 step) there, then patrol. Status strings
+  exact in moveSeeker.
+- Cover: 5 spots (COVER below). Stillness: HIDE + inside radius +
+  camouflage >=0.9 + distance >2.25 => invisible; moving/mismatch
+  no. Cover meter in HUD.
+- HOME green circle (0,6.1), safe radius 0.72, always safe, reusable
+  mid-round; seeker never patrols it.
+- Round 75s: timer=win, capture, or pause-menu skip. Result card
+  character BIG (reveal): Play again / Paint again, design kept.
+- Controls WASD/arrows 3.5 u/s, Space hold=hide, Q hold=peek, P/POSE
+  button cycles pose. Touch joystick bottom-left (pointer capture,
+  knob limit 32px), HIDE toggle, PEEK hold, touch-action:none. Pause.
+- HUD timer, status, hint, camo meter + cover label, seen indicator.
+  Sound OFF default; sine beeps only: pick 420Hz, start 550, win
+  740+920, found 300+250. Camera centers player, scale=min(w/21.3,
+  h/17.3), peek x1.22, DPR cap 1.35, keys screen-mapped (up=-z).
+
+==========================================================================
+2. PAINTING SYSTEM (CORE - build first, make it delightful)
+==========================================================================
+FLOW: PAINT studio (no timer/seeker) -> "Let's play" -> round
+(move/pose/hide) -> reveal -> Play again or Paint again (design
+intact). Studio is load screen; painting alone = complete toy.
+STUDIO: character LARGE center (~62% of min(w,h)) in garden backdrop
+(drawFallback garden, fixed camera: fern patch/rose arch/grass/path)
+with real colors to sample. Bottom tool bar >=52px targets: Brush,
+Stamp, Fill, Sample, Undo, Redo, Clear; S/M/L; 4 pose buttons; colors
+= 4 original paints + grass #91c67f, path #d5c796, bark #956b49,
+cream #ffedaa, white, black + static <input type="color">. Current
+color = fat blob; stroke under finger, idle blink/bob.
+PAPER-DOLL: 5 parts, each own offscreen canvas 192x192 via
+document.createElement('canvas') (validator-safe; only svg/image/
+script/a/style creation banned), pre-filled cream #fff6e8: head
+(ellipse), body (blob), belly (ellipse over body), tail (tapered
+curve), legs (two rounded rects, shared canvas). Unit box 2.4x1.6,
+shape path fn per part in its 192-box. Render: save, pose transform,
+clip(shape), drawImage(part canvas), restore, thin outline.
+Eyes+smile on top, never paintable. Paint lives in part canvases:
+poses/rounds NEVER erase it.
+POSES: 4 layouts per-part [dx,dy,rot,sx,sy], lerp 0.25s. stand
+upright tail curled; crouch sy .72 head low; sprawl sy .5 legs
+splayed (rug); curl round ball tail wrapped. Changeable studio +
+while hiding (keeps hide). poseFactor: stand 1, crouch .92,
+sprawl/curl .85.
+BRUSH: pointerdown on character starts stroke. Hit-test parts
+topmost-first (belly, head, legs, tail, body): inverse-transform
+pointer to part space, ellipse test; paint into that part canvas
+(clip prevents overshoot). Re-hit-test per move: one gesture can
+paint across parts. Smooth: lineWidth S10/M22/L40 part-px, round
+cap/join, segment prev->current each pointermove (no dotted gaps).
+Pointer events + setPointerCapture + touch-action:none.
+STAMP: stamps along drag every ~26 part-px: dots, stripes, leaves
+(rotated ellipses), stars; cycle via Stamp re-tap or 4 mini buttons;
+current color. FILL: tap part fills its canvas. Presets: 4 original
+PAINTS as whole-outfit fill buttons (Fern #4e9b69, Rose #e985aa,
+Blueberry #8278ce, Sunshine #e9be55) - starting point only.
+EYEDROPPER: Sample tool, one tap takes exact color, auto-returns to
+Brush. Offscreen sample canvas = garden backdrop ONLY, rendered on
+studio entry/resize at backing size; backdrop tap getImageData
+(x*dpr,y*dpr,1,1), character tap reads part canvas pixel. Safe: all
+pixels self-drawn (never tainted), getImageData not banned.
+UNDO/REDO: before each stroke/stamp/fill/preset/clear push {partId,
+canvas copy} (all parts preset/clear) to undoStack cap 24, clear
+redoStack; undo swaps top/current (displaced -> redo). Disabled when
+empty. CLEAR two-tap ("Sure?" 3s, no alert) resets cream.
+CAMO FROM PAINT (exact edit): avgPaint() = weighted mean of part
+colors (1x1 drawImage+getImageData each; legs .5, belly .7, others
+1), cached, recompute stroke-end/fill/undo/clear/preset.
+paintedMatch(spot)=clamp01(1-dist(avg,spot.rgb)/441.7 + (nearest
+PAINTS preset zone==spot.zone ? .18:0)) - original paintMatch with
+painted average substituted, same 0.9 threshold/range. Edits:
+canSeekerSee takes camouflage number (delete paintMatch line),
+moveSeeker/syncHud use state.camo, range*=poseFactor, camo recomputed
+per frame. Fern paint in fern patch reaches >=0.9; rainbow must not.
+Patterns count via average only - for joy.
+IN-ROUND: drawFallback player rect REPLACED by paper-doll at player
+pos (~0.55 units tall standing), flip to facing, bob moving, flatten
+hiding. Garden/seeker/cone unchanged.
+
+==========================================================================
+3. REUSABLE CODE (verbatim; strip "export " inlining core)
+==========================================================================
+--- game-core.js IN FULL (4/4 node tests pass; paintMatch kept for
+    preset zone lookup; canSeekerSee edited per section 2) ---
+export const ARENA={minX:-10,maxX:10,minZ:-8,maxZ:8};export const PAINTS=[{id:'fern',name:'Fern green',color:'#4e9b69',rgb:[78,155,105],zone:'leafy'},{id:'rose',name:'Rose petal',color:'#e985aa',rgb:[233,133,170],zone:'flower'},{id:'violet',name:'Blueberry',color:'#8278ce',rgb:[130,120,206],zone:'flower'},{id:'sun',name:'Sunshine',color:'#e9be55',rgb:[233,190,85],zone:'leafy'},];export const COVER=[{id:'fern-patch',name:'Fern patch',x:-6,z:-4,radius:1.55,rgb:[76,143,91],zone:'leafy'},{id:'berry-bush',name:'Berry bush',x:6.5,z:-5,radius:1.45,rgb:[166,103,161],zone:'flower'},{id:'rose-arch',name:'Rose arch',x:-6.7,z:3.8,radius:1.4,rgb:[218,119,153],zone:'flower'},{id:'sunflower-bed',name:'Sunflower bed',x:6.5,z:4,radius:1.55,rgb:[218,177,77],zone:'leafy'},{id:'mossy-log',name:'Mossy log',x:0,z:-6,radius:1.4,rgb:[112,139,92],zone:'leafy'},];export const OBSTACLES=[{x:-6,z:-4,w:1.2,d:1.1,h:1.1},{x:6.5,z:-5,w:1.5,d:1.1,h:1.15},{x:-6.7,z:3.8,w:1.3,d:1.0,h:1.4},{x:6.5,z:4,w:1.4,d:1.1,h:1.15},{x:0,z:-6,w:2.5,d:0.7,h:1.0},{x:-2.8,z:0,w:0.75,d:3.5,h:1.4},{x:3,z:0,w:0.8,d:3.2,h:1.35},{x:0,z:3.6,w:3.4,d:0.65,h:1.15},{x:-2,z:-5.5,w:1.0,d:1.0,h:2.8},{x:3.6,z:-4.5,w:1.0,d:1.0,h:2.6},{x:-3.8,z:5.4,w:1.0,d:1.0,h:2.8},{x:3.5,z:5.5,w:1.0,d:1.0,h:2.6},];const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));export function nearestCover(x,z){return COVER.reduce((best,spot)=>{const d=Math.hypot(x-spot.x,z-spot.z);return!best || d<best.distance?{...spot,distance:d,inside:d<=spot.radius}:best;},null);}export function paintMatch(paintId,spot=null){const paint=PAINTS.find(p=>p.id===paintId);if (!paint)return 0;if (!spot)return 0.5;const rgbDistance=Math.hypot(...paint.rgb.map((c,i)=>c-spot.rgb[i]))/441.7;const zoneBonus=paint.zone===spot.zone?0.18:0;return Math.max(0,Math.min(1,1-rgbDistance+zoneBonus));}export function lineOfSight(from,to,obstacles=OBSTACLES){const dx=to.x-from.x,dz=to.z-from.z;const distance=Math.hypot(dx,dz);if (!distance)return true;for (let t=0.06;t<0.96;t+=0.035){const x=from.x+dx*t,z=from.z+dz*t;const rayY=(from.y??1.05)+((to.y??0.92)-(from.y??1.05))*t;if (obstacles.some(o=>Math.abs(x-o.x)<o.w/2 && Math.abs(z-o.z)<o.d/2 && rayY<o.h))return false;}return true;}export function isSafeHome(x,z){return Math.hypot(x,z-6.1)<=.72;}export function canSeekerSee(seeker,hider,heading,paintId,obstacles=OBSTACLES,{hidden=false}={}){if (isSafeHome(hider.x,hider.z))return false;const dx=hider.x-seeker.x,dz=hider.z-seeker.z;const distance=Math.hypot(dx,dz);const cover=nearestCover(hider.x,hider.z);const camouflage=paintMatch(paintId,cover);const range=5+(1-camouflage)*2.2;if (distance>range)return false;const angle=Math.atan2(dx,dz);const delta=Math.atan2(Math.sin(angle-heading),Math.cos(angle-heading));if (Math.abs(delta)>Math.PI*0.30)return false;if (!lineOfSight({...seeker,y:1.05},{...hider,y:0.9},obstacles))return false;return!(hidden && cover.inside && camouflage>=0.9 && distance>2.25);}export function moveWithinArena(position,dx,dz,speed=1,obstacles=OBSTACLES){const collides=p=>obstacles.some(o=>Math.abs(p.x-o.x)<o.w/2+0.34 && Math.abs(p.z-o.z)<o.d/2+0.34);const xOnly={x:clamp(position.x+dx*speed,ARENA.minX,ARENA.maxX),z:position.z};const afterX=collides(xOnly)?position:xOnly;const zOnly={x:afterX.x,z:clamp(position.z+dz*speed,ARENA.minZ,ARENA.maxZ)};return collides(zOnly)?afterX:zOnly;}export function findPath(start,goal,obstacles=OBSTACLES,step=0.5){const cols=Math.round((ARENA.maxX-ARENA.minX)/step)+1;const rows=Math.round((ARENA.maxZ-ARENA.minZ)/step)+1;const id=(x,z)=>z*cols+x;const pos=i=>({x:ARENA.minX+(i%cols)*step,z:ARENA.minZ+Math.floor(i/cols)*step});const isFree=(x,z)=>{if (x<0 || x>=cols || z<0 || z>=rows)return false;const p=pos(id(x,z));return!obstacles.some(o=>Math.abs(p.x-o.x)<o.w/2+.38 && Math.abs(p.z-o.z)<o.d/2+.38);};const nearest=p=>{const bx=Math.round((p.x-ARENA.minX)/step),bz=Math.round((p.z-ARENA.minZ)/step);let best=null;for (let radius=0;radius<Math.max(cols,rows)&& best===null;radius++){for (let z=bz-radius;z<=bz+radius;z++)for (let x=bx-radius;x<=bx+radius;x++){if (Math.abs(x-bx)!==radius && Math.abs(z-bz)!==radius)continue;if (isFree(x,z)){best=id(x,z);break;}}}return best;};const begin=nearest(start),finish=nearest(goal);if (begin===null || finish===null)return[goal];const parent=new Int32Array(cols*rows);parent.fill(-1);const seen=new Uint8Array(cols*rows),queue=new Int32Array(cols*rows);let head=0,tail=0;queue[tail++]=begin;seen[begin]=1;const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];while(head<tail &&!seen[finish]){const current=queue[head++],x=current%cols,z=Math.floor(current/cols);for (const[dx,dz]of dirs){const nx=x+dx,nz=z+dz;if (nx<0 || nx>=cols || nz<0 || nz>=rows ||!isFree(nx,nz))continue;const next=id(nx,nz);if (seen[next])continue;if (dx && dz &&(!isFree(x+dx,z)||!isFree(x,z+dz)))continue;seen[next]=1;parent[next]=current;queue[tail++]=next;}}if (!seen[finish])return[goal];const route=[];for (let cursor=finish;cursor!==begin;cursor=parent[cursor])route.push(pos(cursor));route.reverse();return route.length?route:[goal];}
+
+--- patrol waypoints (verbatim) ---
+const patrol=[{x:0,z:-2.4},{x:5,z:-2.4},{x:5,z:2.5},{x:0,z:2.7},{x:-5,z:2.6},{x:-5,z:-2.35},{x:0,z:-2.4}];
+
+--- drawFallback(): THE renderer (verbatim garden/seeker/cone; camera
+    follows player; cone range 5.9 half-angle 0.95 under obstacles.
+    Player tail REMOVED: draw paper-doll there. Studio backdrop =
+    this garden, fixed camera, no seeker/player. Needs canvas, ctx,
+    fallbackScale, state, COVER, OBSTACLES.) ---
+function drawFallback(){if (!fallbackCtx)return;const ctx=fallbackCtx,w=canvas.clientWidth,h=canvas.clientHeight,scale=fallbackScale*(state.peek?1.22:1);const sx=(x)=>w/2+(x-state.player.x)*scale,sy=(z)=>h/2+(z-state.player.z)*scale;const rect=(x,z,rw,rh,fill,radius=0)=>{ctx.fillStyle=fill;const px=sx(x-rw/2),py=sy(z-rh/2);if (radius){ctx.beginPath();ctx.roundRect(px,py,rw*scale,rh*scale,radius);ctx.fill();}else ctx.fillRect(px,py,rw*scale,rh*scale);};ctx.clearRect(0,0,w,h);ctx.fillStyle='#91c67f';ctx.fillRect(0,0,w,h);for (let x=-10;x<10;x+=2)for (let z=-8;z<8;z+=2){ctx.fillStyle=((x+z)/2)%2?'#99ce86':'#8fc47d';ctx.fillRect(sx(x),sy(z),2*scale,2*scale);}rect(0,0,2.7,18,'#d5c796');rect(0,-2.5,18,1.35,'#d5c796');for (const[spot,color]of COVER.map((spot,i)=>[spot,['#63a36e','#bd83ae','#df90ae','#e9bd58','#6e9e61'][i]])){ctx.fillStyle='#877b56';ctx.beginPath();ctx.ellipse(sx(spot.x),sy(spot.z),(spot.radius+.22)*scale,(spot.radius+.22)*scale,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(sx(spot.x),sy(spot.z),spot.radius*scale,spot.radius*scale,0,0,Math.PI*2);ctx.fill();for (let i=0;i<6;i++){const a=i*Math.PI/3;ctx.fillStyle='#ffedaa';ctx.beginPath();ctx.arc(sx(spot.x+Math.cos(a)*.45),sy(spot.z+Math.sin(a)*.45),.09*scale,0,7);ctx.fill();}}ctx.fillStyle='#ffeda3';ctx.beginPath();ctx.arc(sx(0),sy(6.1),1.18*scale,0,Math.PI*2);ctx.fill();ctx.fillStyle='#88bd79';ctx.beginPath();ctx.arc(sx(0),sy(6.1),.74*scale,0,Math.PI*2);ctx.fill();rect(0,6.68,2.3,1.0,'#ffe7a7',5);ctx.fillStyle='#54866c';ctx.font='900 11px system-ui';ctx.textAlign='center';ctx.fillText('HOME',sx(0),sy(6.68)+4);const bot=state.seeker,angle=state.seekHeading,range=5.9;ctx.fillStyle='#f5cf69aa';ctx.beginPath();ctx.moveTo(sx(bot.x),sy(bot.z));ctx.arc(sx(bot.x),sy(bot.z),range*scale,Math.PI/2-angle-.95,Math.PI/2-angle+.95);ctx.closePath();ctx.fill();for (const o of OBSTACLES)rect(o.x,o.z,o.w,o.d,o.h>2?'#956b49':'#9c7958',5);const paint=PAINTS.find(p=>p.id===state.paint);ctx.fillStyle='#647f8b';ctx.beginPath();ctx.roundRect(sx(bot.x)-.34*scale,sy(bot.z)-.3*scale,.68*scale,.6*scale,7);ctx.fill();ctx.fillStyle='#fff0b0';ctx.beginPath();ctx.arc(sx(bot.x),sy(bot.z)-.16*scale,.13*scale,0,7);ctx.fill();
+
+--- moveSeeker(dt) (verbatim; delete seekerGroup lines; arg
+    state.paint -> state.camo) ---
+function moveSeeker(dt){const bot=state.seeker;const hider=state.player;const safe=isSafeHome(hider.x,hider.z);const sees=canSeekerSee(bot,hider,state.seekHeading,state.paint,OBSTACLES,{hidden:state.hide});if (sees){state.seekMode='search';state.seekTarget={...hider};state.seekPath=[];state.seenTime+=dt;}else {state.seenTime=Math.max(0,state.seenTime-dt*.6);if (state.seekMode==='search' && state.seekTarget &&!state.seekPath.length)state.seekPath=findPath(bot,state.seekTarget);}if (state.seenTime>=1.1){endRound(true);return;}if (state.seekMode==='search' &&!state.seekTarget)state.seekMode='patrol';let target;if (state.seekMode==='search'){if (state.seekPath.length && Math.hypot(state.seekPath[0].x-bot.x,state.seekPath[0].z-bot.z)<.25)state.seekPath.shift();target=state.seekPath[0]|| state.seekTarget;if (Math.hypot(target.x-bot.x,target.z-bot.z)<.65){state.seekMode='patrol';state.seekTarget=null;state.seekPath=[];state.targetIndex=(state.targetIndex+1)%patrol.length;el('status').textContent='Bot is checking a clue';}}if (state.seekMode==='patrol'){target=patrol[state.targetIndex];if (Math.hypot(target.x-bot.x,target.z-bot.z)<.45)state.targetIndex=(state.targetIndex+1)%patrol.length;target=patrol[state.targetIndex];}const dx=target.x-bot.x,dz=target.z-bot.z,dist=Math.hypot(dx,dz);if (dist>.02){const speed=state.seekMode==='search'?1.65:1.18;const step=Math.min(dist,speed*dt);const next=moveWithinArena(bot,dx/dist*step,dz/dist*step,1);bot.x=next.x;bot.z=next.z;state.seekHeading=Math.atan2(dx,dz);if (seekerGroup)seekerGroup.rotation.y=state.seekHeading+Math.PI;}if (safe)el('status').textContent='You are safe at home';else if (state.seekMode==='search')el('status').textContent=sees?'The bot spotted a color flicker!':'Bot is checking a clue';else el('status').textContent=sees?'The bot is looking this way!':'The bot is on patrol';if (seekerGroup)seekerGroup.position.set(bot.x,0,bot.z);}
+
+--- syncHud() (verbatim; paintMatch(state.paint,cover) -> state.camo) ---
+function syncHud(){el('timer').textContent=`${Math.floor(state.time / 60)}:${String(Math.ceil(state.time % 60)).padStart(2, '0')}`;const cover=nearestCover(state.player.x,state.player.z);const match=paintMatch(state.paint,cover);const inside=cover.inside;const value=inside?Math.round(54+match*44):Math.max(8,Math.round(34-cover.distance*3));el('meter').style.width=`${value}%`;el('stealthText').textContent=inside?(match>.88?`Great match by the ${cover.name.toLowerCase()}!`:`Cover by the ${cover.name.toLowerCase()}, but paint stands out.`):`Closest: ${cover.name.toLowerCase()}`;}
+
+--- Specified, not copied (reimplement exactly) ---
+state: playing/paused/captured/hide/peek false, time 75, player
+{0,6}, seeker {0,-2.4}, seekHeading PI, seekMode 'patrol',
+targetIndex 0, seekTarget null, seekPath [], seenTime 0, input {0,0},
+keys Set, camo .5, pose 'stand', tool 'brush', brushSize M.
+setHide(on): hide=on, aria-pressed; on: input={0,0}, hint "Shhh...
+staying still helps you blend in."; off: "Find a cozy place that
+matches your paint."
+readInput: joystick+keys wasd/arrows, normalize >1. beep(f,d,delay):
+!soundOn return; lazy AudioContext sine->gain .045 exp-decay .001.
+startRound: reset player/seeker/heading/index/mode/target/path/
+seenTime/time/hide/peek; playing true; show HUD, hide overlays;
+touch iff matchMedia('(pointer: coarse)'); status "The bot is on
+patrol"; hint "The green HOME circle is a safe spot. Find cover that
+matches your paint!"; beep(550,.08); rAF. Design+pose kept.
+endRound(found,skipped): result+big character; skipped "Round
+skipped"/"You can start a fresh round whenever you feel ready.";
+found "Found! Great hiding!"/"The little bot spotted your colors.
+That was a lovely hiding round. Want another try?"; win "You hid the
+whole time!"/"The seeker checked the garden, but you stayed cleverly
+tucked away. You win this round!"; beeps 300,250 / 740,920.
+frame(now): dt=min(.05,elapsed); time-=dt; updatePlayer; moveSeeker;
+camo=paintedMatch(nearestCover(player)); cover.inside&&hide -> hint
+"Perfectly still by the <name>..."; syncHud; draw; time<=0 endRound
+(false); rAF while playing. Studio rAF: idle bob/blink, pose lerp.
+updatePlayer: zero input hiding; |input|>.08 moveWithinArena
+(player,dx*dt*3.5,dz*dt*3.5), clear hide, set facing.
+resize: fallbackScale=min(w/21.3,h/17.3); backing=client*min(dpr,
+1.35); setTransform(dpr,0,0,dpr,0,0); re-render sample canvas.
+bindControls: keys lowercase, preventDefault arrows+space, space=
+hide q=peek p=pose, blur clears. Joystick capture center left+54/
+top+57, knob clamp 32, input=offset/32, >8px cancels hide. Sound
+toggle beep(520,.07). Studio tools by id, addEventListener only.
+HTML ids: canvas#game; #studio(tool buttons #brush #stamp #fill
+#sample #undo #redo #clear, #sizeS/M/L, #swatches, input#colorPick,
+#presets, #poseBar, #start "Let's play"); #result(#resultTitle,
+#resultCopy,#again,#backToPaint); #pauseOverlay(#resume,#skip);
+#hud(#timer,#status,#pause,#hint,#meter,#stealthText);
+#touchControls(#joystick,#hideButton,#peekButton,#poseButton);
+#keyboardHelp; header "Hide & Seek Garden"/"Paint your chameleon,
+then find a cozy hiding spot."; #soundToggle.
+CSS ~4.5KB: mint gradient, rounded play area min(72vh,740px)/min-h
+490px (mobile calc(100dvh-116px)), canvas 100% touch-action:none,
+overlay cards, studio bar 52px+ icon+label buttons, swatches, HUD
+chips (meter #e9b850->#64ad7c), joystick, 62px touch buttons,
+[hidden]{display:none!important}, <=650px, reduced-motion.
+
+==========================================================================
+4. SMALL IMPROVEMENTS + VALIDATOR RESTRICTIONS
+==========================================================================
+Antenna amber when seeker sees you; seen indicator (seenTime/1.1);
+garden dressing (dots/canopies/rails, cover = sample targets);
+result confetti. Size left: patrol-reversed variant.
+VALIDATOR (each violation = fix turn): one file <64 KB inline CSS/
+JS; NO libraries/CDN/external fonts/images, URL literals (credits
+plain text), @import, non-data url(); NO fetch/XHR/WebSocket/Worker;
+NO storage/cookies; NO window/self/globalThis/top/parent/location/
+open/name/history identifiers (bare addEventListener/devicePixelRatio;
+undoStack never "history"); NO .constructor/.prototype/.source/.view/
+.defaultView/.ownerDocument; NO runtime-created svg/image/script/a/
+style (canvas OK); NO on* attributes; NO string timers/dynamic
+import/alert. rAF/pointer events/getImageData own canvas fine.
+
+==========================================================================
+5. ACCEPTANCE CRITERIA
+==========================================================================
+[ ] One file <64 KB, zero validator violations, logged-out gift, no
+    network/storage/accounts, fresh open, no personal names.
+[ ] Studio first, no timer/seeker, character large, paint forever;
+    painting alone fun (brush feel, stamps, fill, poses).
+[ ] Smooth freehand on every part, 3 sizes, touch+mouse, strokes
+    cross parts, no paint outside shapes, eyes visible.
+[ ] Sample tap grass/path/cover/character returns exact color, next
+    stroke paints it, tool auto-returns to Brush.
+[ ] Stamps dots/stripes/leaves/stars; Fill one part; 4 presets fill
+    whole character; any color via color input.
+[ ] Undo last stroke only, redo restores; Clear two-tap; paint
+    survives poses/rounds/Paint again.
+[ ] 4 poses change silhouette studio+hiding; sprawl/curl shrink
+    detection range.
+[ ] Fern paint+fern patch+HIDE+still uncaptured >2.25u; rainbow
+    same spot spotted, capture ~1.1s; meter tracks cover+match.
+[ ] Patrol/cone/occlusion/HOME/pathfind-investigate as section 1;
+    no beeline to unseen player; 75s win, pause, skip, big reveal.
+[ ] Joystick/HIDE/PEEK/POSE no scroll; WASD/Space/Q/P screen-mapped.
+    Sound off default, toggle beeps only.

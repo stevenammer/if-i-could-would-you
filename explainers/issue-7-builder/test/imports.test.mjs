@@ -101,7 +101,11 @@ test('privacy flags: keys, passwords, cards, emails, phones flagged with 4-chara
   assert.equal(confirmed.status, 200);
   assert.equal(confirmed.data.confirmed, true);
   assert.equal(confirmed.data.sendable, true);
-  assert.equal((await client.get(`/api/projects/${id}/imports`)).data.changed, true, 'a newly sendable import offers Check what changed');
+  assert.equal(confirmed.data.assessmentState.status, 'assessing', 'the confirm itself starts the check');
+  assert.equal((await waitJob(client, id)).status, 'done');
+  const afterConfirm = (await client.get(`/api/projects/${id}/imports`)).data;
+  assert.deepEqual(afterConfirm.imports.map((i) => i.assessed), [true, true], 'the confirmed import has now been read');
+  assert.equal(afterConfirm.changed, false);
   // Delete and patch.
   const p = await client.req('PATCH', `/api/projects/${id}/imports/${flagged.id}`, { source: 'old notes', kind: 'research' });
   assert.equal(p.status, 200);
@@ -240,8 +244,11 @@ test('an image is read by one vision call charged to See and kept only as text',
   const r = await upload(s, client, id, 'note.png', png);
   assert.equal(r.status, 201, JSON.stringify(r.data));
   assert.equal(r.data.fileName, 'note.png');
-  assert.equal(s.calls().length, before + 1);
-  assert.equal(s.calls().at(-1).call, 'import_vision');
+  // The stored import then auto-assesses like any other import POST: one vision call, then the check.
+  assert.equal(r.data.assessmentState.status, 'assessing', JSON.stringify(r.data.assessmentState));
+  assert.equal((await waitJob(client, id)).status, 'done');
+  assert.equal(s.calls().slice(before).filter((c) => c.call === 'import_vision').length, 1, 'exactly one vision call');
+  assert.equal(s.calls().length, before + 2, 'vision, then the auto-assessment');
   const row = (await s.ctx.sql('SELECT text FROM imports WHERE id = $1', [r.data.id]))[0];
   assert.match(row.text, /sticky note/);
   const budget = (await client.get(`/api/projects/${id}/budget`)).data;
@@ -382,7 +389,7 @@ test('export at any point: md and zip, free, with every file, CONTINUE_IN_ANOTHE
   assert.ok(imported, 'raw imports with include=imports');
   const all = names.map((n) => Buffer.from(files[n]).toString('utf8')).join('\n');
   assert.ok(!all.includes('hunter22') && !all.includes('maya@example.com'), 'flagged values never leave');
-  assert.ok(all.includes('hunt****'));
+  assert.ok(all.includes('[private detail hidden]'), 'flagged values are hidden whole, with no prefix kept');
   assert.deepEqual(JSON.parse(Buffer.from(files['spec.json']).toString('utf8')).title, SPEC.title);
   const plain = await client.get(`/api/projects/${id}/export?format=zip`);
   assert.equal(plain.status, 200);
@@ -592,4 +599,105 @@ test('hostile labels, file names and quotes never leave a raw tag in any exporte
   assert.equal(JSON.parse(Buffer.from(files['spec.json']).toString('utf8')).look, '<style>x</style>', 'spec.json parses back to the same plan');
   const specMd = (await client.get(`/api/projects/${id}/spec.md`)).data;
   assert.ok(!tag.test(specMd) && specMd.includes('&lt;script&gt;t&lt;/script&gt; card'));
+});
+
+// ------------------------------------------------------------------ auto-assess (Dec 11 repair)
+test('auto-assess: importing then looking at See starts the check with no button hunt; state goes assessing to assessed', async () => {
+  const { client, id } = await fresh();
+  s.setScript([]);
+  const posted = (await client.post(`/api/projects/${id}/imports`, { source: 'ChatGPT', kind: 'chat', text: 'occurrence: her birthday dinner\nproblem: the card never arrives on time' })).data;
+  assert.equal(posted.assessmentState.status, 'assessing', 'the import POST itself starts the check');
+  const first = (await client.get(`/api/projects/${id}/quest-coach`)).data;
+  assert.ok(['assessing', 'assessed'].includes(first.assessmentState.status), JSON.stringify(first.assessmentState));
+  assert.equal(first.assessmentState.notYetRead, first.assessmentState.status === 'assessing');
+  assert.equal(first.sidebar.imported.notYetRead, first.assessmentState.notYetRead);
+  assert.equal((await waitJob(client, id)).status, 'done');
+  const second = (await client.get(`/api/projects/${id}/quest-coach`)).data;
+  assert.equal(second.assessmentState.status, 'assessed');
+  assert.equal(second.assessmentState.notYetRead, false);
+  assert.ok(second.sidebar.confirmed.some((c) => c.key === 'occurrence'));
+  const jobs = (await s.ctx.sql("SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'import_assess'", [id]))[0].n;
+  await client.get(`/api/projects/${id}/quest-coach`);
+  assert.equal((await s.ctx.sql("SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'import_assess'", [id]))[0].n, jobs, 'a repeat view starts no second check');
+});
+
+test('auto-assess: a privacy-flagged import is confirm-gated, explicitly not yet read, and assessed only after confirm', async () => {
+  const { client, id } = await fresh();
+  s.setScript([]);
+  const imp = (await client.post(`/api/projects/${id}/imports`, { source: 'notes', kind: 'notes', text: 'problem: late cards. Reach me at reader@example.com for details.' })).data;
+  assert.equal(imp.sendable, false);
+  const view = (await client.get(`/api/projects/${id}/quest-coach`)).data;
+  assert.equal(view.assessmentState.status, 'awaiting_confirmation');
+  assert.match(view.assessmentState.message, /Not yet read/);
+  assert.equal((await s.ctx.sql("SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'import_assess'", [id]))[0].n, 0, 'nothing sendable, nothing sent');
+  // The confirm POST itself starts the check; no See/coach view is needed first.
+  const confirmed = (await client.post(`/api/projects/${id}/imports/${imp.id}/confirm`, {})).data;
+  assert.equal(confirmed.confirmed, true);
+  assert.equal(confirmed.assessmentState.status, 'assessing', JSON.stringify(confirmed.assessmentState));
+  assert.equal((await s.ctx.sql("SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'import_assess'", [id]))[0].n, 1,
+    'exactly one check, started by the confirm');
+  const after = (await client.get(`/api/projects/${id}/quest-coach`)).data;
+  assert.ok(['assessing', 'assessed'].includes(after.assessmentState.status), JSON.stringify(after.assessmentState));
+  assert.equal((await waitJob(client, id)).status, 'done');
+  const done = (await client.get(`/api/projects/${id}/imports`)).data;
+  assert.equal(done.assessmentState.status, 'assessed');
+});
+
+test('auto-assess: cap refusal is persisted, explicit state, not silence (assessment count and See budget)', async () => {
+  const { client, id } = await fresh();
+  const tiny = { usage: { promptTokenCount: 10, candidatesTokenCount: 10, thoughtsTokenCount: 0 } };
+  s.setScript([tiny, tiny, tiny, tiny, tiny]);
+  // The import POST itself starts check one (auto-assess on import); four manual checks reach the cap of five.
+  const posted = (await client.post(`/api/projects/${id}/imports`, { source: 'notes', kind: 'notes', text: 'problem: late cards' })).data;
+  assert.equal(posted.assessmentState.status, 'assessing', JSON.stringify(posted.assessmentState));
+  assert.equal((await waitJob(client, id)).status, 'done');
+  for (let i = 0; i < 4; i++) {
+    assert.equal((await client.post(`/api/projects/${id}/imports/assess`, {})).status, 202);
+    assert.equal((await waitJob(client, id)).status, 'done');
+  }
+  await client.post(`/api/projects/${id}/imports`, { source: 'notes', kind: 'notes', text: 'better: a page she opens on the day' });
+  const view = (await client.get(`/api/projects/${id}/quest-coach`)).data;
+  assert.equal(view.assessmentState.status, 'blocked');
+  assert.equal(view.assessmentState.reason, 'assessment_cap');
+  assert.match(view.assessmentState.message, /Not yet read/);
+  const stored = (await s.ctx.sql('SELECT assessment_state FROM projects WHERE id = $1', [id]))[0].assessment_state;
+  assert.equal(stored.reason, 'assessment_cap', 'the refusal is persisted, not just rendered once');
+
+  const s2 = await startServer({ STAGE_CAP_SEE_MICROS: '100000' });
+  try {
+    const f2 = await fresh(s2);
+    await f2.client.post(`/api/projects/${f2.id}/imports`, { source: 'notes', kind: 'notes', text: 'problem: late cards' });
+    const v2 = (await f2.client.get(`/api/projects/${f2.id}/quest-coach`)).data;
+    assert.equal(v2.assessmentState.status, 'blocked');
+    assert.equal(v2.assessmentState.reason, 'see_budget');
+    assert.equal(s2.calls().length, 0, 'no call was made or charged');
+  } finally { await s2.close(); }
+});
+
+test('auto-assess on import: the POST starts the check and GET /imports reports assessmentState, no See view needed', async () => {
+  const { client, id } = await fresh();
+  s.setScript([]);
+  const posted = (await client.post(`/api/projects/${id}/imports`, { source: 'ChatGPT', kind: 'chat', text: 'occurrence: her birthday dinner\nproblem: the card never arrives on time' })).data;
+  assert.equal(posted.assessmentState.status, 'assessing', JSON.stringify(posted.assessmentState));
+  assert.equal(posted.assessmentState.notYetRead, true);
+  assert.ok(posted.assessmentState.unassessedImportIds.includes(String(posted.id)));
+  const list = (await client.get(`/api/projects/${id}/imports`)).data;
+  assert.ok(['assessing', 'assessed'].includes(list.assessmentState.status), JSON.stringify(list.assessmentState));
+  assert.equal((await waitJob(client, id)).status, 'done');
+  const after = (await client.get(`/api/projects/${id}/imports`)).data;
+  assert.equal(after.assessmentState.status, 'assessed');
+  assert.equal(after.assessmentState.notYetRead, false);
+  assert.equal((await s.ctx.sql("SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'import_assess'", [id]))[0].n, 1, 'exactly one check, started by the POST');
+});
+
+test('auto-assess on import: a privacy-flagged paste starts nothing and says awaiting_confirmation in both responses', async () => {
+  const { client, id } = await fresh();
+  s.setScript([]);
+  const posted = (await client.post(`/api/projects/${id}/imports`, { source: 'notes', kind: 'notes', text: 'problem: late cards. Reach me at reader@example.com for details.' })).data;
+  assert.equal(posted.assessmentState.status, 'awaiting_confirmation', JSON.stringify(posted.assessmentState));
+  assert.equal(posted.assessmentState.notYetRead, true);
+  const list = (await client.get(`/api/projects/${id}/imports`)).data;
+  assert.equal(list.assessmentState.status, 'awaiting_confirmation');
+  assert.match(list.assessmentState.message, /Not yet read/);
+  assert.equal((await s.ctx.sql("SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'import_assess'", [id]))[0].n, 0, 'privacy gate holds on the POST path too');
 });

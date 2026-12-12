@@ -3,6 +3,8 @@
 import { productionSql } from './db.mjs';
 import { createContext } from './context.mjs';
 import { createBuilderApp } from './app.mjs';
+import { redactSecrets } from './privacy.mjs';
+import { DENIED_PERMISSIONS_POLICY } from './headers.mjs';
 
 let app;
 let ctx;
@@ -12,7 +14,9 @@ export function builderContext() {
   ctx = createContext({
     env: { ...process.env, BUILDER_ORIGIN: process.env.BUILDER_ORIGIN || origin },
     sql: productionSql(),
-    log: (...a) => console.error('[i7]', ...a.map((x) => String(x).slice(0, 200))),
+    // Logs carry ids and error names, never content: redact as a backstop in case an error
+    // message ever echoes reader text or a provider response.
+    log: (...a) => console.error('[i7]', ...a.map((x) => redactSecrets(String(x)).slice(0, 200))),
     enqueue: async (jobId) => {
       const response = await fetch(`${origin}/.netlify/functions/build-background`, {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-worker-secret': process.env.WORKER_SECRET || '' }, body: JSON.stringify({ jobId }),
@@ -26,5 +30,5 @@ export function builderApp() { app ??= createBuilderApp(builderContext()); retur
 export async function handle(request, context) {
   if (context?.ip) request.__ip = context.ip;
   const response = await builderApp()(request);
-  return response || new Response('Not found', { status: 404 });
+  return response || new Response('Not found', { status: 404, headers: { 'permissions-policy': DENIED_PERMISSIONS_POLICY } });
 }

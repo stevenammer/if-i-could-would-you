@@ -40,6 +40,8 @@ GRANT SELECT ON switches TO i7_worker;
 GRANT INSERT ON events TO i7_worker;
 GRANT USAGE ON SEQUENCE events_id_seq TO i7_worker;
 GRANT SELECT, INSERT, UPDATE ON honey_files TO i7_worker;
+-- EXTRA (Dec 11 thread layer): append its own build outcome entries; no update/delete, no imports.
+GRANT SELECT, INSERT ON thread_entries TO i7_worker;
 
 -- Login last (the tests apply everything above and skip this line).
 ALTER ROLE i7_worker LOGIN CONNECTION LIMIT 8 PASSWORD :'i7_worker_password';

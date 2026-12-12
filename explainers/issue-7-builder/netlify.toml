@@ -23,7 +23,10 @@
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
     X-Frame-Options = "DENY"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    # Builder pages only: microphone=(self) lets the composer Talk dictation run on this
+    # origin. It never delegates to the cross-origin gift frame (no allow attribute, sandbox
+    # without microphone, gift origin denies it too). Camera/geolocation stay denied.
+    Permissions-Policy = "camera=(), microphone=(self), geolocation=()"
     Strict-Transport-Security = "max-age=31536000"
     # Content-Security-Policy (with frame-src GIFT_ORIGIN) comes from dist/_headers, written by build.mjs.
 
@@ -32,3 +35,5 @@
   [headers.values]
     Cache-Control = "private, no-store"
     X-Robots-Tag = "noindex"
+    # Function routes are not pages: no microphone, camera or geolocation, whatever /* says.
+    Permissions-Policy = "geolocation=(), camera=(), microphone=()"

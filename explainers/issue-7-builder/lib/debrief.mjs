@@ -15,7 +15,10 @@ export { validateDebrief, fallbackDebrief, salvageDebrief };
 import { reserveMicros, limitFor, usageMicros } from './caps.mjs';
 import { ladderFor } from './providers/index.mjs';
 import { ProviderError } from './providers/errors.mjs';
-import { stageUsed, dollars } from './stages.mjs';
+import { stageUsed, dollars, callKindSpend } from './stages.mjs';
+import { usageTokens } from './ledger.mjs';
+import { redactSecrets } from './privacy.mjs';
+import { classifyProviderError, rejectedBeforeGeneration } from './errors.mjs';
 
 export const DEBRIEF_LABELS = Object.freeze({
   coach: "Written by AI from your project's own record. It can't change your project or spend anything.",
@@ -33,7 +36,8 @@ const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); 
 
 export async function buildEvidencePacket(sql, project) {
   const items = [];
-  const add = (evidenceId, kind, text) => items.push({ evidenceId, kind, text: clip(text, 280) });
+  // The packet is stored and sent, so it is redacted as it is built, not only at the call.
+  const add = (evidenceId, kind, text) => items.push({ evidenceId, kind, text: clip(redactSecrets(String(text ?? '')), 280) });
   const spec = project.spec || null;
   const see = project.see || null;
   const goal = spec?.title || see?.idea || see?.answers?.[2] || '';
@@ -127,14 +131,19 @@ function debriefRequest(packet) {
 // Reserve, start, call, settle: the ledger's own seam, one call, payer site. Returns the model's JSON or null.
 async function coachCall(ctx, project, visitor, packet) {
   if (await ctx.restReason()) return { json: null, why: 'resting' };
-  const request = debriefRequest(packet);
+  const rawRequest = debriefRequest(packet);
+  const request = { system: redactSecrets(rawRequest.system), user: redactSecrets(rawRequest.user) };
   const inputBytes = Buffer.byteLength(request.system + request.user);
   const rung = ladderFor(CALL_ROW, 'fast')[0];
   const limit = limitFor(CALL_ROW, 'fast');
   let micros;
   try { micros = reserveMicros({ call: CALL_ROW, tier: 'fast', inputBytes, price: rung.price }); } catch { return { json: null, why: 'too_large' }; }
   const key = `debrief:${project.id}`;
-  const reserved = await ctx.ledger.reserve({ key, visitorId: visitor.id, netHash: null, micros, payer: 'site' });
+  // Attributed to the project as a site-paid debrief (migration 0011): it belongs to no stage,
+  // and now says so in the ledger instead of joining to nothing.
+  const reserved = await ctx.ledger.reserve({ key, visitorId: visitor.id, netHash: null, micros, payer: 'site',
+    attribution: { projectId: project.id, jobId: null, stage: null, callKind: 'debrief',
+      provider: rung.rung, model: rung.model, priceName: rung.price } });
   if (!reserved.ok) return { json: null, why: `cap_${reserved.reason}` };
   if (!(await ctx.ledger.markStarted(key))) { await ctx.ledger.release(key); return { json: null, why: 'late_start' }; }
   const controller = new AbortController();
@@ -145,14 +154,22 @@ async function coachCall(ctx, project, visitor, packet) {
       new Promise((_, reject) => controller.signal.addEventListener('abort', () => reject(new ProviderError(0, 'timeout')), { once: true })),
     ]);
     const hasUsage = result.usage && (result.usage.promptTokenCount || result.usage.candidatesTokenCount);
-    await ctx.ledger.settle(key, hasUsage ? Math.min(micros, usageMicros(result.usage, rung.price)) : micros);
+    const tokens = hasUsage ? usageTokens(result.usage) : null;
+    await ctx.ledger.settle(key, hasUsage ? Math.min(micros, usageMicros(result.usage, rung.price)) : micros,
+      tokens ? { source: 'provider', ...tokens, providerRequestId: result.requestId || null }
+        : { source: 'no_usage', providerRequestId: result.requestId || null });
     if (result.kind !== 'ok') return { json: null, why: result.kind };
     let json = result.json;
     if (!json && result.text) { try { json = JSON.parse(result.text); } catch { json = null; } }
     return { json, why: json ? null : 'bad_json' };
   } catch (error) {
-    // Once a request was sent, it settles at the full reserve (the ledger rule); one that never left settles at 0.
-    await ctx.ledger.settle(key, error instanceof ProviderError && error.sent === false ? 0 : micros);
+    // Same spending policy as every call: never-left and rejected-before-generation settle at 0;
+    // an uncertain sent failure settles at the full reserve. Site-paid either way.
+    const unsent = error instanceof ProviderError && error.sent === false;
+    const rejected = !unsent && error instanceof ProviderError && error.status !== 0
+      && rejectedBeforeGeneration(classifyProviderError({ status: error.status, message: error.message, provider: rung.rung }));
+    await ctx.ledger.settle(key, unsent || rejected ? 0 : micros,
+      { source: unsent ? 'unsent_zero' : rejected ? 'rejected_zero' : 'error_reserve' });
     return { json: null, why: 'provider_error' };
   } finally { clearTimeout(timer); }
 }
@@ -179,6 +196,13 @@ export async function createDebrief(ctx, project, visitor) {
     const source = checked ? 'coach' : 'fallback';
     // source and evidence are set from the row when it's read back (debriefView), so they aren't stored twice.
     const { source: _s, evidence: _e, ...body } = checked || fallbackDebrief(packet, LESSONS);
+    // What the debrief itself cost, from its reservation: site-paid, labeled as such, with
+    // tokens where the provider reported them. Null when no call was ever reserved (resting,
+    // capped) — nothing was spent and there is no figure to show. A fallback after a failed
+    // call still carries that attempt's charge; hiding it would understate site spend.
+    const spend = await callKindSpend(sql, project.id, 'debrief');
+    body.cost = spend.attempts ? { payer: 'site', costMicros: spend.settledMicros, pendingMicros: spend.pendingMicros,
+      tokens: spend.tokens, tokensComplete: spend.tokensComplete, approximate: spend.approximate, usageSources: spend.usageSources } : null;
     const rows = await sql(`UPDATE debriefs SET state = 'ready', source = $2, body = $3::jsonb, packet = $4::jsonb, note = $5 WHERE project_id = $1 RETURNING *`,
       [project.id, source, JSON.stringify(body), JSON.stringify(packet), checked ? (salvaged ? 'points rebuilt from the record' : null) : (call.why || 'rejected').slice(0, 200)]);
     return { created: true, row: rows[0] };

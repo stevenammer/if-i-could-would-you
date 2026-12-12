@@ -5,18 +5,20 @@
    base classes the shell uses (.fc-card, .fc-btn, chips, .hidden) are defined here, so it looks like my study app
    in the builder's colors. */
 
+/* Dec 11 visual round: the ported tokens map onto the NextCall design system
+   in app.css (blue live, mint confirmed, cream/amber now, rose stop), so Study
+   is the same product as the builder in both skins. */
 :root, [data-skin] {
-  --text: var(--ink); --text-dim: var(--muted); --text-faint: var(--muted);
-  --teal: var(--accent); --teal-glow: color-mix(in srgb, var(--accent) 12%, transparent);
+  --text: var(--ink); --text-dim: var(--muted); --text-faint: var(--faint);
+  --teal: var(--live); --teal-glow: var(--live-tint);
   --border: var(--line); --panel: var(--panel); --bg-card: var(--panel);
-  --red: var(--err); --green: #1d6b35; --amber: #7a4d00;
-  --green-glow: color-mix(in srgb, #1d6b35 12%, transparent); --amber-glow: color-mix(in srgb, #7a4d00 12%, transparent);
-  --radius: .6rem; --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; --font-sans: var(--body-font);
-  --fc-signal-stop: var(--err); --fc-signal-now: #7a4d00; --fc-signal-confirmed: #1d6b35; --fc-tap-min: 44px;
-  --nc-border: var(--line); --nc-text: var(--ink); --nc-text-dim: var(--muted); --nc-panel: var(--panel);
-  --nc-elevated: var(--bg); --nc-font-body: var(--body-font);
+  --red: var(--err); --green: var(--good); --amber: var(--warn);
+  --green-glow: var(--good-tint); --amber-glow: var(--warn-bg);
+  --radius: 14px; --font-mono: var(--mono-font); --font-sans: var(--body-font);
+  --fc-signal-stop: var(--err); --fc-signal-now: var(--warn); --fc-signal-confirmed: var(--good); --fc-tap-min: 44px;
+  --nc-border: var(--line); --nc-text: var(--ink); --nc-text-dim: var(--muted); --nc-panel: var(--panel-2);
+  --nc-elevated: var(--elevated); --nc-font-body: var(--body-font);
 }
-[data-skin="terminal"] { --green: #5fd38a; --amber: #ffd75e; --fc-signal-now: #ffd75e; --fc-signal-confirmed: #5fd38a; }
 
 .hidden { display: none !important; }
 .fc-card { background: var(--panel); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem 1.15rem; margin: 0 0 1rem; }
@@ -751,3 +753,31 @@ body.study-session-active .study-modes {
 .flashcard-answer { font-size: 1rem; }
 .flashcard-category { font-size: .75rem; }
 .flashcard-hint { font-size: .8rem; }
+
+/* Visual pass: session controls are the only way out of focus mode, so they get
+   real tap targets instead of 12px links. */
+.study-session-actions .fc-btn-link { font-size: .95rem; min-height: 44px; min-width: 44px; padding: .5rem .6rem; }
+.fc-btn-link { min-height: 44px; }
+
+/* Dec 11 visual round: Study in the builder's design language. Glass cards,
+   serif card titles and flashcard prompts, pill modes at 44px, blue selected
+   states, mint confirmed. Presentation only; the ported rules above stand. */
+.fc-card { border-radius: var(--radius-lg); background-image: var(--glass-card);
+  box-shadow: var(--shadow-glass); padding: 1.15rem 1.25rem; }
+.fc-card-title { font-weight: 400; font-size: 1.45rem; letter-spacing: -.02em; }
+.fc-btn { border-radius: var(--radius-pill); font-weight: 700; box-shadow: var(--shadow-primary); }
+.fc-btn-secondary { box-shadow: none; }
+.fc-scenario-chip { min-height: 44px; padding: .45rem .95rem; font-size: .94rem; }
+.fc-scenario-chip.fc-chip-selected { border: 1px solid var(--live); background: var(--selected); }
+.study-mode-btn { min-height: 44px; }
+.study-modes { border-radius: var(--radius-pill); }
+.topic-chip { min-height: 44px; }
+.flashcard-front { background-image: var(--post-bg); border-radius: var(--radius-lg); }
+.flashcard-back { border-color: var(--good); border-radius: var(--radius-lg);
+  background-image: linear-gradient(160deg, var(--good-tint), transparent 60%); }
+.flashcard-prompt { font-family: var(--head-font); font-size: 1.35rem; line-height: 1.3;
+  letter-spacing: -.015em; }
+.flashcard-category { font-family: var(--mono-font); letter-spacing: .09em; color: var(--live); }
+.quiz-option { border-radius: var(--radius); min-height: 44px; }
+.quiz-final-score { font-family: var(--head-font); color: var(--ink); }
+.study-page-title { font-family: var(--head-font); letter-spacing: -.025em; }

@@ -26,18 +26,42 @@ const BANNED_GLOBALS = new Set(['fetch', 'XMLHttpRequest', 'WebSocket', 'WebTran
   'RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection', 'RTCDataChannel', 'RTCSessionDescription', 'RTCIceCandidate',
   'Worker', 'SharedWorker', 'ServiceWorker', 'localStorage', 'sessionStorage', 'indexedDB', 'caches', 'cookieStore',
   'alert', 'confirm', 'prompt', 'print', 'Reflect', 'postMessage', 'BroadcastChannel', 'Notification', 'PaymentRequest',
-  'showOpenFilePicker', 'showSaveFilePicker', 'showDirectoryPicker', 'navigation', 'launchQueue', 'webkitURL']);
-// Member names banned on any object, in dot or computed-literal form.
+  'showOpenFilePicker', 'showSaveFilePicker', 'showDirectoryPicker', 'navigation', 'launchQueue', 'webkitURL',
+  'customElements', 'HTMLElement', 'ShadowRoot', 'CSSStyleSheet', 'DOMParser',
+  'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder']);
+// Member names banned on any object, in dot or computed-literal form. location/cookie/domain sit here, not only in
+// DOCUMENT_MEMBERS: an alias (const d = document; d.location = ...) or a boxed document (box.d.location) is still
+// navigation, and the object a member hangs off cannot be proven not to be the document. A gift that wants a place
+// names the property something else; the regeneration prompt says so.
 const BANNED_MEMBERS = new Set(['constructor', '__proto__', 'prototype', 'defaultView', 'ownerDocument', 'parentWindow', 'contentWindow',
+  'location', 'cookie', 'domain',
   'contentDocument', 'source', 'view', 'sendBeacon', 'srcdoc', 'getPrototypeOf', 'setPrototypeOf', '__defineGetter__', '__defineSetter__',
   '__lookupGetter__', '__lookupSetter__', 'serviceWorker', 'opener', 'frameElement', 'insertAdjacentHTML', 'getRootNode',
-  'createContextualFragment', 'execCommand', 'pushState', 'replaceState', 'requestStorageAccess', 'formAction', 'eval']);
+  'createContextualFragment', 'execCommand', 'pushState', 'replaceState', 'requestStorageAccess', 'formAction', 'eval',
+  // The same capabilities under a member name, on any object: boxing or aliasing the holder (box.d.write,
+  // x.fetch, o.localStorage) must not launder a banned global into a plain property read. A gift that wants
+  // one of these words for its own state names the property something else; the prompt says so.
+  'write', 'writeln', 'fetch', 'XMLHttpRequest', 'WebSocket', 'WebTransport', 'EventSource', 'Function', 'importScripts',
+  'Worker', 'SharedWorker', 'ServiceWorker', 'RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection',
+  'localStorage', 'sessionStorage', 'indexedDB', 'caches', 'cookieStore', 'postMessage', 'BroadcastChannel',
+  'Notification', 'PaymentRequest', 'showOpenFilePicker', 'showSaveFilePicker', 'showDirectoryPicker',
+  'attachShadow', 'shadowRoot', 'adoptedStyleSheets', 'paintWorklet', 'createObjectURL', 'submit', 'requestSubmit',
+  'globalThis', 'window', 'self', 'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder']);
 // Member names banned when the object is the document (or something that can be the document).
-const DOCUMENT_MEMBERS = new Set(['location', 'write', 'writeln', 'open', 'cookie', 'domain', 'URL', 'documentURI', 'baseURI', 'links', 'forms', 'anchors']);
+const DOCUMENT_MEMBERS = new Set(['location', 'write', 'writeln', 'open', 'cookie', 'domain', 'URL', 'documentURI', 'baseURI', 'links', 'forms', 'anchors',
+  'embeds', 'plugins', 'applets', 'scripts', 'images', 'all']);
+// Navigator members that reach outside the page (clipboard, location, devices, sharing, storage).
+const NAVIGATOR_MEMBERS = new Set(['clipboard', 'geolocation', 'mediaDevices', 'credentials', 'storage', 'share', 'bluetooth',
+  'usb', 'serial', 'hid', 'wakeLock', 'locks', 'permissions', 'userAgentData', 'contacts', 'presentation', 'xr', 'gpu', 'keyboard', 'ink']);
+// Member assignments that load or navigate. The value must be fixed safe data (or a canvas snapshot);
+// an unknown value could be a URL built at runtime, which is exactly the smuggling route.
+const URL_ASSIGN_MEMBERS = new Set(['src', 'srcset', 'imagesrcset', 'poster', 'action', 'formaction', 'ping', 'dynsrc', 'lowsrc', 'longdesc', 'usemap', 'codebase', 'archive']);
 // Strings that only make sense as a way around the name rules (e.g. const k = 'location'; document.body[k]).
 const BANNED_NAME_STRINGS = new Set(['constructor', '__proto__', 'prototype', 'defaultView', 'ownerDocument', 'location', 'fetch', 'eval',
   'globalThis', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'RTCPeerConnection', 'contentWindow', 'getPrototypeOf',
-  'setPrototypeOf', 'getRootNode', 'srcdoc']);
+  'setPrototypeOf', 'getRootNode', 'srcdoc', 'cookie', 'domain', 'innerHTML', 'outerHTML', 'href', 'write', 'writeln',
+  'postMessage', 'localStorage', 'sessionStorage', 'indexedDB', 'Worker', 'importScripts', 'Function',
+  'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder']);
 // Element names a script may not create at runtime.
 const BANNED_CREATE = new Set([...BANNED_ELEMENTS, 'script', 'a', 'area', 'meta', 'style', 'svg', 'use', 'image', 'math']);
 
@@ -51,8 +75,21 @@ function cleanUrl(value) {
   return String(value).replace(/[\u0000- \u007f-\u009f]+/g, '').toLowerCase();
 }
 
+// CSS escapes decode before any check runs: @\69mport is @import and https\3a// is https:// to a browser,
+// so the checks below see what the browser sees. A content escape like \201C decodes to the quote it is.
+function decodeCssEscapes(css) {
+  return String(css)
+    .replace(/\\([0-9a-f]{1,6})(?:\r\n|[ \t\n\f])?/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '\uFFFD';
+    })
+    .replace(/\\(\r\n|[\n\f\r])/g, '')
+    .replace(/\\(.)/gs, '$1');
+}
+
 function checkCss(css, where, out) {
-  const text = String(css).replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const raw = String(css).replace(/\/\*[\s\S]*?\*\//g, ' ');
+  const text = decodeCssEscapes(raw);
   if (/@import/i.test(text)) out.push(violation('css_import', `${where}: @import`));
   if (/expression\s*\(|-moz-binding|behavior\s*:/i.test(text)) out.push(violation('css_script', `${where}: scripted CSS`));
   const urlCall = /\b(?:url|image|image-set|src)\s*\(\s*(['"]?)([^'")]*)\1\s*\)/gi;
@@ -61,7 +98,8 @@ function checkCss(css, where, out) {
     const target = cleanUrl(m[2].replace(/\\/g, ''));
     if (!target.startsWith('data:') && !target.startsWith('#')) out.push(violation('css_url', `${where}: url(${m[2].slice(0, 60)})`));
   }
-  if (/\\/.test(text) && /u\s*\\?r\s*\\?l|\\75|\\55/i.test(text)) out.push(violation('css_escape', `${where}: escaped CSS`));
+  // The escape itself is still named when it was hiding a url or an import, beside the decoded checks above.
+  if (/\\(?:75|55|69|49)\b|\\[0-9a-f]{1,6}\s?(?:rl|mport)\b|\b(?:u|ur)\\|@\\|\\@/i.test(raw)) out.push(violation('css_escape', `${where}: escaped CSS`));
   const bare = text.replace(/\b(?:url|image|image-set|src)\s*\(\s*(['"]?)data:[^)]*\)/gi, '');
   if (EXTERNAL_IN_TEXT.test(bare)) out.push(violation('external_url', `${where}: URL in CSS`));
 }
@@ -124,6 +162,15 @@ function checkAttributes(el, tag, out, bundle = null) {
     if (/^(?:javascript|vbscript|livescript):/.test(cleaned) || /(^|[^a-z])javascript:/.test(cleaned)) out.push(violation('javascript_uri', `<${tag} ${name}>`));
     if (name === 'style') checkCss(value, `<${tag} style>`, out);
     if (name === 'srcdoc') out.push(violation('banned_attribute', `<${tag} srcdoc>`));
+    // An SVG data URI is a document, not just a picture: script or a handler inside it must not ride
+    // in under the image allowance, encoded or not.
+    if (/^data:image\/svg\+xml/i.test(value.trim())) {
+      let decoded = value;
+      try { decoded = decodeURIComponent(value); } catch { /* keep raw; the checks below still run */ }
+      if (/<\s*script|\son[a-z]+\s*=|javascript\s*:|<\s*(?:iframe|object|embed|a)\b[^>]*\bhref\s*=\s*['"]?(?!#)/i.test(decoded)) {
+        out.push(violation('svg_data_script', `<${tag} ${name}> holds scripted SVG`));
+      }
+    }
     if (URL_ATTRS.has(name) || name.endsWith(':href')) {
       if (cleaned === '') continue;
       if (name === 'formaction' || name === 'action' || name === 'ping' || name === 'manifest' || name === 'codebase' || name === 'archive') {
@@ -158,10 +205,18 @@ function walkHtml(root, ctx) {
       if (tag === 'input') {
         const type = (node.attrs.find((a) => a.name === 'type')?.value || '').trim().toLowerCase();
         if (type === 'password') ctx.out.push(violation('password_input', '<input type=password>'));
+        if (type === 'file') ctx.out.push(violation('file_input', '<input type=file>'));
       }
       if (tag === 'meta') {
         const equiv = (node.attrs.find((a) => a.name === 'http-equiv')?.value || '').trim().toLowerCase();
-        if (equiv && !['content-type', 'x-ua-compatible', 'content-security-policy'].includes(equiv)) ctx.out.push(violation('meta_http_equiv', `<meta http-equiv=${equiv}>`));
+        // A gift-written content-security-policy can only restrict further: reporting, sandbox and
+        // frame-ancestors directives are ignored in meta-delivered policies, and the server header
+        // policy still applies on top. Refresh and the rest stay refused.
+        if (equiv && !['content-type', 'content-security-policy'].includes(equiv)) ctx.out.push(violation('meta_http_equiv', `<meta http-equiv=${equiv}>`));
+        const charset = node.attrs.find((a) => a.name === 'charset')?.value;
+        if (charset !== undefined && charset.trim().toLowerCase() !== 'utf-8') ctx.out.push(violation('meta_charset', `<meta charset=${charset.slice(0, 30)}>`));
+        const metaName = (node.attrs.find((a) => a.name === 'name')?.value || '').trim().toLowerCase();
+        if (metaName === 'referrer') ctx.out.push(violation('meta_referrer', '<meta name=referrer>'));
       }
       checkAttributes(node, tag, ctx.out, ctx.bundle);
       if (!inTemplate) {
@@ -169,6 +224,7 @@ function walkHtml(root, ctx) {
         if (check) ctx.checks.set(check.value, (ctx.checks.get(check.value) || 0) + 1);
       }
       if (tag === 'style') checkCss(textOf(node), '<style>', ctx.out);
+      if (tag === 'noscript') checkMarkupString(textOf(node), ctx.out);
       if (tag === 'script') ctx.scripts.push({ node, inSvg: inSvg || svgNs });
     }
     const children = node.childNodes || [];
@@ -273,6 +329,105 @@ const literalKey = (node) => {
   return null;
 };
 
+// A string whose whole value is known at check time: a literal, an expression-free template, or a
+// concatenation of those. Anything else (a variable, a call, atob) is unknown, and unknown markup
+// or an unknown link target is refused where a known one would be checked.
+function constString(node, env = null, decode = true) {
+  if (!node) return null;
+  if (node.type === 'Literal' && typeof node.value === 'string') return node.value;
+  if (node.type === 'Identifier' && env) return env.get(node.name) ?? null;
+  if (node.type === 'TemplateLiteral') {
+    let out = '';
+    for (let i = 0; i < node.quasis.length; i++) {
+      out += node.quasis[i].value.cooked ?? '';
+      if (i < node.expressions.length) {
+        const part = constString(node.expressions[i], env, decode);
+        if (part === null) return null;
+        out += part;
+      }
+    }
+    return out;
+  }
+  if (node.type === 'BinaryExpression' && node.operator === '+') {
+    const left = constString(node.left, env, decode);
+    const right = constString(node.right, env, decode);
+    return left === null || right === null ? null : left + right;
+  }
+  // Fixed decodings of fixed text are still fixed text: atob('bG9jYXRpb24=') is 'location'.
+  if (node.type === 'CallExpression' && node.arguments.length === 1) {
+    const arg = decode ? constString(node.arguments[0], env, decode) : null;
+    const callee = node.callee;
+    if (arg !== null && callee.type === 'Identifier' && callee.name === 'atob') {
+      try { return Buffer.from(arg, 'base64').toString('utf8'); } catch { return null; }
+    }
+    if (arg !== null && callee.type === 'Identifier' && (callee.name === 'decodeURIComponent' || callee.name === 'decodeURI' || callee.name === 'unescape')) {
+      try { return decodeURIComponent(arg); } catch { return null; }
+    }
+  }
+  // Fixed string surgery on fixed text: 'etirw'.split('').reverse().join(''), 'xwrite'.slice(1),
+  // 'WRITE'.toLowerCase(), ['wr', 'ite'].join('') are all still the fixed word they build.
+  if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression') {
+    const method = memberKey(node.callee, env);
+    const args = node.arguments.map((a) => (a.type === 'Literal' ? a.value : constString(a, env)));
+    const receiver = constString(node.callee.object, env);
+    if (receiver !== null && args.every((a) => a !== null && a !== undefined)) {
+      try {
+        if (['slice', 'substring', 'substr', 'charAt', 'replace', 'replaceAll', 'toLowerCase', 'toUpperCase', 'trim', 'concat', 'repeat', 'padStart', 'padEnd'].includes(method)
+          && args.every((a) => typeof a === 'string' || typeof a === 'number')) return String(receiver[method](...args));
+      } catch { return null; }
+    }
+    if (method === 'join') {
+      const parts = constStringArray(node.callee.object, env);
+      if (parts && (args.length === 0 || typeof args[0] === 'string')) return parts.join(args[0] ?? ',');
+    }
+  }
+  if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && !node.callee.computed
+    && node.callee.object.type === 'Identifier' && node.callee.object.name === 'String'
+    && (node.callee.property.name === 'fromCharCode' || node.callee.property.name === 'fromCodePoint')
+    && node.arguments.every((a) => a.type === 'Literal' && typeof a.value === 'number')) {
+    try { return String.fromCodePoint(...node.arguments.map((a) => a.value)); } catch { return null; }
+  }
+  return null;
+}
+function constStringArray(node, env = null) {
+  if (!node) return null;
+  if (node.type === 'ArrayExpression') {
+    const parts = node.elements.map((e) => constString(e, env));
+    return parts.every((x) => x !== null) ? parts : null;
+  }
+  if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression') {
+    const method = memberKey(node.callee, env);
+    if (method === 'split') {
+      const receiver = constString(node.callee.object, env);
+      const sep = node.arguments.length ? constString(node.arguments[0], env) : undefined;
+      if (receiver !== null && sep !== null) return receiver.split(sep);
+    }
+    if (method === 'reverse') {
+      const parts = constStringArray(node.callee.object, env);
+      if (parts) return [...parts].reverse();
+    }
+    if (method === 'concat') {
+      const parts = constStringArray(node.callee.object, env);
+      const more = node.arguments.map((a) => constString(a, env));
+      if (parts && more.every((x) => x !== null)) return [...parts, ...more];
+    }
+  }
+  return null;
+}
+// The known prefix of a string expression ('#' + id, `#${id}`), or null when even the start is unknown.
+// A member name known at check time, computed concatenation included: x['constr' + 'uctor'] is
+// x.constructor, and a['hr' + 'ef'] is a.href. Unknown computed names stay null and are judged by
+// the computed-access rules instead.
+const memberKey = (node, env = null) => (node.computed ? constString(node.property, env) ?? literalKey(node.property) : node.property.name);
+
+function stringPrefix(node, env = null) {
+  const whole = constString(node, env);
+  if (whole !== null) return whole;
+  if (node?.type === 'TemplateLiteral') return node.quasis[0]?.value.cooked ?? null;
+  if (node?.type === 'BinaryExpression' && node.operator === '+') return stringPrefix(node.left, env);
+  return null;
+}
+
 function checkScript(source, out, { module = false, imports = null } = {}) {
   let program;
   try {
@@ -282,18 +437,111 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
     return;
   }
   const scopeOf = buildScopes(program);
-  // An expression that can evaluate to the document itself.
-  const isDocumentish = (node, scope) => {
+  // Names bound to the document itself (const d = document; const e = d), collected to a fixpoint so
+  // DOCUMENT_MEMBERS checks follow the alias. Name-based, not scope-based: a same-named local elsewhere
+  // may draw a false positive, which the regeneration prompt can rename away. Boxing the document in an
+  // object or array is not tracked; location/cookie/domain are banned members on any object for that case.
+  const documentNames = new Set(['document']);
+  const bindings = [];
+  const collectBindings = (node) => {
+    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && node.init) bindings.push([node.id.name, node.init, '=']);
+    if (node.type === 'AssignmentExpression' && node.left.type === 'Identifier') bindings.push([node.left.name, node.right, node.operator]);
+    for (const child of childNodesOf(node)) collectBindings(child);
+  };
+  collectBindings(program);
+  // Fixed string values, followed through variables: const k = 'loc' + 'ation'; box.d[k] is box.d.location,
+  // and let k = 'loc'; k += 'ation' is the same. A name bound to two different fixed values, or to anything
+  // unknown, is poisoned and stays unknown. Name-based like documentNames: a false positive renames away.
+  const stringEnv = new Map();
+  const poisoned = new Set();
+  for (const [name, , op] of bindings) if (op !== '=' && op !== '+=') poisoned.add(name);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [name, init, op] of bindings) {
+      if (poisoned.has(name)) continue;
+      const value = op === '+='
+        ? (stringEnv.has(name) && constString(init, stringEnv) !== null ? stringEnv.get(name) + constString(init, stringEnv) : null)
+        : constString(init, stringEnv);
+      if (value === null) continue;
+      if (stringEnv.has(name) && stringEnv.get(name) !== value && op === '=') { poisoned.add(name); stringEnv.delete(name); grew = true; }
+      else if (!stringEnv.has(name) || stringEnv.get(name) !== value) { stringEnv.set(name, value); grew = true; }
+    }
+  }
+  // A name ever bound to something unknown is unknown, however fixed its other bindings look:
+  // const u = 'data:...'; u = somethingElse; img.src = u must not ride the fixed value.
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [name, init, op] of bindings) {
+      if (!stringEnv.has(name)) continue;
+      const known = op === '+=' ? constString(init, stringEnv) !== null : constString(init, stringEnv) !== null;
+      if (!known) { stringEnv.delete(name); grew = true; }
+    }
+  }
+  for (const name of poisoned) stringEnv.delete(name);
+  const cs = (node) => constString(node, stringEnv);
+  // const t = setTimeout; t('go()') is a string timer under a fresh name.
+  const timerNames = new Set(['setTimeout', 'setInterval']);
+  for (const [name, init] of bindings) {
+    if (init.type === 'Identifier' && timerNames.has(init.name)) timerNames.add(name);
+    if (init.type === 'MemberExpression' && timerNames.has(memberKey(init, stringEnv))) timerNames.add(name);
+  }
+  const mk = (node) => memberKey(node, stringEnv);
+  // An expression that can evaluate to the document itself. The name document counts even when shadowed:
+  // function f(document) { document.write() } called with the real document is the same write.
+  const isDocumentish = (node) => {
     if (!node) return false;
-    if (node.type === 'ChainExpression') return isDocumentish(node.expression, scope);
-    if (node.type === 'Identifier') return node.name === 'document' && !scope.has('document');
+    if (node.type === 'ChainExpression') return isDocumentish(node.expression);
+    if (node.type === 'Identifier') return documentNames.has(node.name);
     if (node.type === 'MemberExpression') {
-      const key = node.computed ? literalKey(node.property) : node.property.name;
+      const key = mk(node);
       return key === 'document' || key === 'parentNode' || key === 'getRootNode';
     }
-    if (node.type === 'CallExpression') return isDocumentish(node.callee, scope);
+    if (node.type === 'CallExpression') return isDocumentish(node.callee);
     return false;
   };
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [name, init] of bindings) {
+      if (!documentNames.has(name) && isDocumentish(init)) { documentNames.add(name); grew = true; }
+    }
+  }
+  // Same aliasing for navigator: const n = navigator; n.clipboard is still the clipboard.
+  const navigatorNames = new Set(['navigator']);
+  const isNavigatorish = (node) => {
+    if (!node) return false;
+    if (node.type === 'ChainExpression') return isNavigatorish(node.expression);
+    if (node.type === 'Identifier') return navigatorNames.has(node.name);
+    if (node.type === 'MemberExpression') return mk(node) === 'navigator';
+    return false;
+  };
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [name, init] of bindings) {
+      if (!navigatorNames.has(name) && isNavigatorish(init)) { navigatorNames.add(name); grew = true; }
+    }
+  }
+  // Destructuring the document (const { location } = document) hands out the same objects the member
+  // rules refuse, under a fresh local name the global rules cannot see.
+  // Destructuring hands out the same objects the member rules refuse, under a fresh local name the
+  // global rules cannot see: const { location } = document, function f({ write }) { ... } called with
+  // the document, const { fetch: f } = anything. The source cannot be proven safe, so the key is
+  // refused wherever a pattern binds it. Nested patterns are visited as their own nodes below.
+  const checkDestructure = (pattern) => {
+    if (!pattern || pattern.type !== 'ObjectPattern') return;
+    for (const prop of pattern.properties) {
+      if (prop.type !== 'Property') continue;
+      const key = prop.computed ? cs(prop.key) ?? literalKey(prop.key) : prop.key.name ?? literalKey(prop.key);
+      if (key && (DOCUMENT_MEMBERS.has(key) || BANNED_MEMBERS.has(key) || BANNED_GLOBALS.has(key)
+        || NAVIGATOR_MEMBERS.has(key))) {
+        out.push(violation('banned_destructure', `{ ${key} } destructured`));
+      }
+    }
+  };
+  const scanPatterns = (node) => {
+    if (node.type === 'ObjectPattern') checkDestructure(node);
+    for (const child of childNodesOf(node)) scanPatterns(child);
+  };
+  scanPatterns(program);
 
   const visit = (node, scope, ctx) => {
     const own = scopeOf.get(node) || scope;
@@ -309,10 +557,11 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
         if (ctx.computedObject) out.push(violation('computed_global_access', 'this[...]'));
         return;
       case 'MemberExpression': {
-        const key = node.computed ? literalKey(node.property) : node.property.name;
+        const key = mk(node);
         if (key !== null) {
           if (BANNED_MEMBERS.has(key)) out.push(violation('banned_member', `.${key}`));
           if (DOCUMENT_MEMBERS.has(key) && isDocumentish(node.object, scope)) out.push(violation('document_navigation', `document.${key}`));
+          if (NAVIGATOR_MEMBERS.has(key) && isNavigatorish(node.object)) out.push(violation('banned_member', `navigator.${key}`));
           if (key === 'getOwnPropertyDescriptor' || key === 'getOwnPropertyDescriptors' || key === 'defineProperty' || key === 'defineProperties') {
             if (node.object.type === 'Identifier' && (node.object.name === 'Object' || node.object.name === 'Reflect') && !scope.has(node.object.name)) {
               out.push(violation('banned_member', `Object.${key}`));
@@ -352,24 +601,98 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
         checkMarkupString(joined.replace(/\u0000/g, 'x'), out);
         break;
       }
+      case 'AssignmentExpression': {
+        const left = node.left.type === 'ChainExpression' ? node.left.expression : node.left;
+        if (left.type === 'MemberExpression') {
+          const key = mk(left);
+          if (key === 'innerHTML' || key === 'outerHTML') {
+            // Markup assigned as HTML gets the HTML rules on its whole known value, concatenation
+            // included. A value the checker cannot know (a variable, atob, a call) is refused:
+            // textContent and createElement are the way to put unknown text on the page.
+            const value = constString(node.right, null, false);
+            if (value === null) out.push(violation('dynamic_html', `${key} assigned a value that is not fixed markup`));
+            else {
+              if (EXTERNAL_IN_TEXT.test(value)) out.push(violation('external_url', `${key} markup holds a URL`));
+              checkMarkupString(value, out);
+            }
+          }
+          if (key === 'href') {
+            // Links are same-page fragments, in script exactly as in markup. A known fragment
+            // prefix ('#' + id) is fine; anything else could navigate the gift frame away.
+            const prefix = stringPrefix(node.right, stringEnv);
+            if (prefix === null || !prefix.startsWith('#')) out.push(violation('link_href', 'href assigned a non-fragment value'));
+          }
+          if (key === 'style' || key === 'cssText' || key === 'background' || key === 'backgroundImage' || key === 'listStyleImage' || key === 'cursor' || key === 'content') {
+            const whole = cs(node.right);
+            if (whole !== null) checkCss(whole, `style.${key}`, out);
+            else {
+              const prefix = stringPrefix(node.right, stringEnv) || '';
+              if (/url\(\s*['"]?(?!data:|#)/i.test(prefix) || /@import/i.test(prefix)) out.push(violation('css_url', `style.${key} built around a url()`));
+            }
+          }
+          if (key !== null && URL_ASSIGN_MEMBERS.has(key)) {
+            // Loading members get fixed safe data only: a data: media URI written out (or built
+            // from a fixed prefix), a fragment, empty, or a canvas snapshot. A variable holding
+            // a fixed data URI resolves through stringEnv; anything unknown could be a URL
+            // assembled at runtime (fromCharCode, input value, decoded text).
+            const prefix = stringPrefix(node.right, stringEnv);
+            const snapshot = node.right.type === 'CallExpression' && node.right.callee.type === 'MemberExpression'
+              && mk(node.right.callee) === 'toDataURL';
+            const safe = snapshot || (prefix !== null && (prefix === '' || prefix.startsWith('#')
+              || /^data:(image\/|audio\/|video\/|font\/)/i.test(prefix)));
+            if (!safe) out.push(violation('dynamic_url', `${key} assigned a value that is not fixed data`));
+          }
+        }
+        break;
+      }
       case 'CallExpression':
       case 'NewExpression': {
         const callee = node.callee.type === 'ChainExpression' ? node.callee.expression : node.callee;
-        const calleeName = callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' && !callee.computed ? callee.property.name : null;
+        const calleeName = callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' ? mk(callee) : null;
         const arg0 = node.arguments[0];
-        if ((calleeName === 'setTimeout' || calleeName === 'setInterval') && arg0) {
+        if (timerNames.has(calleeName) && arg0) {
           const okKinds = ['FunctionExpression', 'ArrowFunctionExpression', 'Identifier', 'MemberExpression'];
-          if (!okKinds.includes(arg0.type)) out.push(violation('string_timer', `${calleeName} with a non-function`));
+          // A variable holding fixed text is still a string timer: const s = 'go()'; setTimeout(s).
+          if (!okKinds.includes(arg0.type) || cs(arg0) !== null) out.push(violation('string_timer', `${calleeName} with a non-function`));
+        }
+        if (calleeName === 'setProperty' && node.arguments[1]) {
+          const whole = cs(node.arguments[1]);
+          if (whole !== null) checkCss(whole, 'style.setProperty', out);
+          else if (/url\(\s*['"]?(?!data:|#)/i.test(stringPrefix(node.arguments[1], stringEnv) || '')) out.push(violation('css_url', 'style.setProperty built around a url()'));
+          else if (['background-image', 'list-style-image', 'cursor', 'content'].includes((cs(node.arguments[0]) || '').toLowerCase())) out.push(violation('css_url', 'style.setProperty with an unknown image value'));
+        }
+        if (calleeName === 'createAttribute' || calleeName === 'createAttributeNS' || calleeName === 'setAttributeNode' || calleeName === 'setAttributeNodeNS' || calleeName === 'setNamedItem') {
+          out.push(violation('dynamic_attribute', `${calleeName} builds an attribute outside setAttribute rules`));
+        }
+        if ((calleeName === 'parse' || calleeName === 'assign') && node.arguments.some((a) => (cs(a) || '').includes('__proto__'))) {
+          out.push(violation('banned_member', '__proto__ in parsed or assigned data'));
+        }
+        // Object.assign(document, { location: unknown }) navigates without ever writing
+        // .location; Object.create descriptors do the same. A state object merely holding a
+        // place called location stays allowed: only these two calls hand the key to a target.
+        if ((calleeName === 'assign' || calleeName === 'create')
+          && callee.type === 'MemberExpression' && callee.object.type === 'Identifier'
+          && callee.object.name === 'Object' && !scope.has('Object')) {
+          for (const arg of node.arguments.slice(1)) {
+            if (arg.type !== 'ObjectExpression') continue;
+            for (const prop of arg.properties) {
+              if (prop.type !== 'Property') continue;
+              const key = prop.computed ? cs(prop.key) ?? literalKey(prop.key) : prop.key.name ?? literalKey(prop.key);
+              if (['location', 'cookie', 'domain', 'srcdoc'].includes(key)) {
+                out.push(violation('banned_member', `${key} handed to Object.${calleeName}`));
+              }
+            }
+          }
         }
         if (calleeName === 'createElement' || calleeName === 'createElementNS') {
           const tagArg = calleeName === 'createElementNS' ? node.arguments[1] : arg0;
-          const tag = literalKey(tagArg);
+          const tag = cs(tagArg) ?? literalKey(tagArg);
           if (tag === null) out.push(violation('dynamic_element', `${calleeName} with a computed name`));
           else if (BANNED_CREATE.has(tag.toLowerCase())) out.push(violation('dynamic_element', `${calleeName}('${tag}')`));
         }
         if (calleeName === 'setAttribute' || calleeName === 'setAttributeNS' || calleeName === 'toggleAttribute') {
           const nameArg = calleeName === 'setAttributeNS' ? node.arguments[1] : arg0;
-          const attr = literalKey(nameArg);
+          const attr = cs(nameArg) ?? literalKey(nameArg);
           if (attr === null) out.push(violation('dynamic_attribute', `${calleeName} with a computed name`));
           else {
             const a = attr.toLowerCase();
@@ -394,8 +717,37 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
       case 'MethodDefinition':
       case 'PropertyDefinition': {
         // Non-computed keys aren't references; values are.
-        const key = !node.computed ? (node.key.type === 'Identifier' ? node.key.name : literalKey(node.key)) : null;
+        const key = !node.computed ? (node.key.type === 'Identifier' ? node.key.name : literalKey(node.key)) : cs(node.key) ?? literalKey(node.key);
         if (key === '__proto__') out.push(violation('banned_member', '__proto__ key'));
+        // An object literal is how Object.assign and defineProperty descriptors smuggle the
+        // assignment rules: { innerHTML: unknown } and { href: unknown } are refused here too.
+        if (node.type === 'Property' && (key === 'innerHTML' || key === 'outerHTML')) {
+          const value = constString(node.value, null, false);
+          if (value === null) out.push(violation('dynamic_html', `${key} in an object is not fixed markup`));
+          else checkMarkupString(value, out);
+        }
+        if (node.type === 'Property' && (key === 'href' || key === 'action' || key === 'formaction')) {
+          const prefix = stringPrefix(node.value, stringEnv);
+          if (prefix === null || !prefix.startsWith('#')) out.push(violation('link_href', `${key} in an object is not a fragment`));
+        }
+        if (node.type === 'Property' && key !== null && URL_ASSIGN_MEMBERS.has(key)) {
+          const prefix = stringPrefix(node.value, stringEnv);
+          const snapshot = node.value.type === 'CallExpression' && node.value.callee.type === 'MemberExpression'
+            && mk(node.value.callee) === 'toDataURL';
+          const safe = snapshot || (prefix !== null && (prefix === '' || prefix.startsWith('#')
+            || /^data:(image\/|audio\/|video\/|font\/)/i.test(prefix)));
+          if (!safe) out.push(violation('dynamic_url', `${key} in an object is not fixed data`));
+        }
+        if (node.type === 'Property' && ['style', 'cssText', 'background', 'backgroundImage', 'listStyleImage', 'cursor', 'content'].includes(key)
+          && node.value.type !== 'ObjectExpression') {
+          const whole = cs(node.value);
+          if (whole !== null) checkCss(whole, `style.${key} in an object`, out);
+          else {
+            const prefix = stringPrefix(node.value, stringEnv) || '';
+            if (/url\(\s*['"]?(?!data:|#)/i.test(prefix) || /@import/i.test(prefix)) out.push(violation('css_url', `style.${key} in an object built around a url()`));
+          }
+        }
+
         if (node.computed) visit(node.key, own, next);
         if (node.type === 'PropertyDefinition') { if (node.value) visit(node.value, own, { ...next, inFunction: true, inMethod: true }); return; }
         const isMethod = node.type === 'MethodDefinition' || node.method || node.kind === 'get' || node.kind === 'set';

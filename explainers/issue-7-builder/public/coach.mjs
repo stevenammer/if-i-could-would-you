@@ -7,9 +7,9 @@ import { createCoachMarks } from './coach-marks.mjs';
 
 export const COACH_KEY = 'i7_coach';
 export const COACH_STEPS = Object.freeze([
-  { id: 'see-idea', text: "Start here. Type who it's for. A first name or a nickname is plenty." },
-  { id: 'see-context', text: "Already talked this over with another AI, or wrote some notes? Bring them in here. It's optional, and it can save you questions later." },
-  { id: 'spec-review', text: "Read the plan the AI wrote. If it got it right, say so. If not, tell it what's off." },
+  { id: 'see-idea', text: "Start here. Describe what you would like to make in your own words. A first name or a nickname is plenty." },
+  { id: 'see-context', text: "Already worked on this somewhere else? Attach it here and the AI will read it first. It's optional, and it can save you questions later." },
+  { id: 'spec-review', text: "This post is your plan, written from everything so far. Comment below to change it, or press Spend it! when it looks right." },
   { id: 'send-budget', text: 'Pick the most this try can use from your free budget. It stops before it goes over.' },
   { id: 'try-check', text: "Tap around your gift, then check each thing that works. Looking right isn't the same as working right." },
   { id: 'give-share', text: 'Happy with it? Make a share link and send it to them.' },
@@ -22,10 +22,10 @@ const DONE_ON = {
   'see-idea': { event: (e, target) => (e.type === 'input' || e.type === 'change') && target.contains(e.target) && filled(e.target) },
   'see-context': {
     // The tip points at the imports heading; what counts is anything brought into the imports box around it.
-    event: (e, target) => (e.type === 'change' && e.target.type === 'file' && Boolean(target.closest('[data-imports]')?.contains(e.target)) && e.target.files?.length > 0),
-    state: (target) => Boolean(target.closest('[data-imports]')?.querySelector('#import-list li')),
+    event: (e) => (e.type === 'change' && e.target.type === 'file' && e.target.files?.length > 0),
+    state: (target) => Boolean(target.ownerDocument?.querySelector('#import-list li')),
   },
-  'spec-review': { event: (e, target) => e.type === 'click' && Boolean(e.target.closest?.('button')) && target.contains(e.target) },
+  'spec-review': { event: (e, target) => e.type === 'click' && Boolean(e.target.closest?.('#thread-advance, #thread-send')) },
   'send-budget': { event: (e, target) => ((e.type === 'input' || e.type === 'change') && target.contains(e.target) && filled(e.target)) || (e.type === 'submit' && e.target.contains?.(target)) },
   'try-check': { event: (e, target) => e.type === 'change' && e.target.type === 'checkbox' && e.target.checked && target.contains(e.target) },
   'give-share': { event: (e, target) => e.type === 'click' && target.contains(e.target) },

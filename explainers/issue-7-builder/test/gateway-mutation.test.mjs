@@ -573,7 +573,7 @@ test('fake provider: Gemini-named usage is metered, and a max_tokens kind maps t
   assert.deepEqual(world.settleCalls, [['job:fake1:gw:1', meterMicros({ promptTokens: 100, cachedTokens: 40, outputTokens: 15 })]]);
 });
 
-test('fake provider: an unsent provider error settles at 0; a sent one settles at the full reserve', async () => {
+test('fake provider: an unsent provider error settles at 0; a busy (429) one settles at 0 too', async () => {
   const unsent = await fakeWorld(async () => { throw new ProviderError(503, 'died early', { sent: false }); });
   await unsent.world.addRun('fu');
   const r1 = await callAs(unsent.gw, 'fu');
@@ -584,7 +584,7 @@ test('fake provider: an unsent provider error settles at 0; a sent one settles a
   const body = goodBody();
   const r2 = await callAs(sent.gw, 'fs', body);
   assert.equal(r2.status, 429);
-  assert.deepEqual(sent.world.settleCalls, [['job:fs:gw:1', reserveFor(body)]]);
+  assert.deepEqual(sent.world.settleCalls, [['job:fs:gw:1', 0]], 'rejected before generation: no charge');
 });
 
 // ------------------------------------------------------------------ pure helpers: metering and reserve

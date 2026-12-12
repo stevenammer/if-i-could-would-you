@@ -137,6 +137,46 @@ export function defaultDebrief(request) {
   };
 }
 
+// Spend/Build discussion, deterministically grounded: the reply names a real line of the
+// plan artifact it was given, and a change request comes back as a proposed plan revision
+// (the same plan text plus the requested change), never as a build. Intent is classified
+// the way the real prompt asks: a pure question is answered only, an ambiguous musing is
+// discussed with an offer to propose it, and only a change queues (with a proposal when it
+// names a concrete edit).
+function defaultDiscuss(request) {
+  const d = request.discuss || {};
+  const plan = String(d.planText || '');
+  const message = String(d.message || '');
+  const planLine = plan.split('\n').find((l) => /^Title:/.test(l)) || plan.split('\n')[0] || 'the plan';
+  const imperative = /\b(make|add|change|remove|fix|swap|replace|move|turn|put|use|slow|speed)\b/i.test(message)
+    || /^\s*(bigger|smaller|slower|faster|warmer|cooler)\b/i.test(message);
+  const problem = /\b(does nothing|doesn't work|does not work|not working|broken|missing|there is no)\b/i.test(message);
+  const wants = /\b(needs|need|want|wants)\b/i.test(message)
+    || /\bfor the next (version|build)\b/i.test(message);
+  const question = /\?\s*$/.test(message.trim())
+    || /^\s*(why|what|how|when|where|who|should|would|could|is|are|does|do|did|can)\b/i.test(message);
+  const intent = imperative ? 'change' : question ? 'question' : problem || wants ? 'change' : 'ambiguous';
+  const wantsChange = intent === 'change'
+    && /\b(change|add|make|bigger|smaller|fix|remove|swap|replace|move)\b/i.test(message);
+  const stageWord = d.stage === 'spend' ? 'Spend it!' : 'Build it!';
+  let reply = `Looking at the actual plan (${planLine}), here is the honest answer: that line is what the build follows, and talking here in ${stageWord} does not start or change any build.`;
+  if (d.stage === 'spend' && d.estimate) {
+    reply += ` The estimate is not a charge: a typical Fast try is about ${d.estimate.fastTypicalMicros} micros and Best up to ${d.estimate.bestMaxMicros} micros, and nothing spends on the build until you authorize it.`;
+  }
+  if (d.currentVersion) reply += ` Version ${d.currentVersion} is the current one.`;
+  if (intent === 'question') reply += ' That was a question, so it is answered here and not queued for the next build.';
+  if (intent === 'ambiguous') reply += ' If you would like that as a change, say so and I will propose it for your next build. Nothing is queued from this comment.';
+  if (intent === 'change' && !wantsChange) reply += ' That change stays queued for the next build.';
+  const json = { reply, intent };
+  if (wantsChange && plan) {
+    json.proposalPlan = `${plan.trimEnd()}\n- Discussed change, to apply only on explicit authorization: ${message}`;
+    json.proposalSummary = { what: `Change the gift as you asked: ${message}`,
+      why: 'So the next build does that instead of what the current plan says, if you authorize it.' };
+    json.reply += ' I have proposed a revised plan below; it applies only if you authorize a build applying it.';
+  }
+  return json;
+}
+
 export function createFakeProvider({ scriptPath = process.env.FAKE_SCRIPT, logPath = process.env.FAKE_CALL_LOG, now = () => new Date() } = {}) {
   let lastText = null;
   let cursor = 0;
@@ -165,7 +205,9 @@ export function createFakeProvider({ scriptPath = process.env.FAKE_SCRIPT, logPa
       const entry = nextEntry();
       const kind = entry.kind || 'ok';
       log(request.call, kind, request.rung);
-      const usage = { ...DEFAULT_USAGE, ...(entry.usage || {}) };
+      // Deterministic usage by default; a script entry may override fields, or set usage to
+      // null outright for a provider reply that reported none (tokens unavailable).
+      const usage = entry.usage === null ? null : { ...DEFAULT_USAGE, ...(entry.usage || {}) };
       const answer = () => {
         if (request.call === 'build' || request.call === 'fix') {
           return { kind: 'ok', text: typeof entry.html === 'string' ? entry.html : defaultGiftHtml(request.spec), usage, requestId: `fake-${Date.now()}` };
@@ -191,6 +233,10 @@ export function createFakeProvider({ scriptPath = process.env.FAKE_SCRIPT, logPa
           const json = entry.json !== undefined ? entry.json : request.call === 'quest_coach' ? defaultQuestCoach(request) : defaultQuestExtract(request);
           return { kind: 'ok', json, text: JSON.stringify(json), usage, requestId: `fake-${Date.now()}` };
         }
+        if (request.call === 'discuss') {
+          const json = entry.json !== undefined ? entry.json : defaultDiscuss(request);
+          return { kind: 'ok', json, text: JSON.stringify(json), usage, requestId: `fake-${Date.now()}` };
+        }
         if (request.call === 'see_assist' || request.call === 'spec_revise') {
           const json = entry.json !== undefined ? entry.json : request.call === 'see_assist' ? defaultSeeAssist() : defaultSpecRevise(request);
           return { kind: 'ok', json, text: JSON.stringify(json), usage, requestId: `fake-${Date.now()}` };
@@ -207,7 +253,7 @@ export function createFakeProvider({ scriptPath = process.env.FAKE_SCRIPT, logPa
           return answer();
         case 'status':
           throw new ProviderError(Number(entry.status) || 500, String(entry.message || `fake status ${entry.status}`));
-        case 'block_prompt': return { kind: 'block_prompt', text: '', usage: { promptTokenCount: usage.promptTokenCount, candidatesTokenCount: 0, thoughtsTokenCount: 0 } };
+        case 'block_prompt': return { kind: 'block_prompt', text: '', usage: usage && { promptTokenCount: usage.promptTokenCount, candidatesTokenCount: 0, thoughtsTokenCount: 0 } };
         case 'block_output': return { kind: 'block_output', text: '', usage };
         case 'max_tokens': return { kind: 'max_tokens', text: typeof entry.html === 'string' ? entry.html : '<!DOCTYPE html><html><body><p>cut o', usage };
         case 'recitation': return { kind: 'recitation', text: '', usage };

@@ -20,7 +20,11 @@
     "build": "node build.mjs",
     "proofs": "cd proofs && lake build",
     "learn:build": "node scripts/learn-build.mjs",
-    "learn:check": "node scripts/learn-build.mjs --check"
+    "learn:check": "node scripts/learn-build.mjs --check",
+    "e2e:stages": "node e2e/stages.mjs",
+    "e2e:adaptive": "node e2e/adaptive.mjs",
+    "e2e:chameleon": "node e2e/chameleon.mjs",
+    "e2e:visual": "node e2e/visual.mjs"
   },
   "dependencies": {
     "@netlify/database": "2.0.4",

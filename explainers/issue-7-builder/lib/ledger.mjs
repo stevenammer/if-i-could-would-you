@@ -2,10 +2,43 @@
 // per reserve, conditional UPDATEs on the cap rows in a fixed order (total, day, network, person); any zero-row update
 // rolls the reserve back. No row locks and no per-visitor spend counters: these tables are the only record of spend.
 import { randomUUID } from 'node:crypto';
-import { CAPS, RESERVE_EXPIRY_MS } from './caps.mjs';
+import { CAPS, RESERVE_EXPIRY_MS, ORPHAN_GRACE_MS } from './caps.mjs';
 import { easternDay } from './eastern.mjs';
 
 class CapRefused extends Error { constructor(reason) { super(reason); this.reason = reason; } }
+
+// Attribution (migration 0011): what a reservation was for, recorded beside the money so a
+// per-reply cost and a token count are direct sums over reservations, not reconstructions
+// from idempotency keys. Every field is optional; a caller that knows nothing records NULLs
+// and the figure stays honestly unattributed. Amounts and cap mechanics never read these.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const label = (v, max = 64) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null);
+const uuidOrNull = (v) => (typeof v === 'string' && UUID.test(v) ? v : null);
+const tokenCount = (v) => {
+  if (v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+};
+export const USAGE_SOURCES = Object.freeze(['provider', 'flat', 'no_usage', 'error_reserve', 'unsent_zero', 'rejected_zero']);
+
+// Provider usage in Gemini names (Bedrock is mapped to the same names by its adapter) to the
+// token counts worth recording, or null when the provider reported nothing usable. A field the
+// provider didn't report stays null (unavailable), never 0: cached and thought counts are
+// absent on most responses, and inventing zeros would make totals look complete when they
+// aren't. Output is candidates plus thoughts, the same sum usageMicros prices.
+export function usageTokens(usage) {
+  if (!usage || typeof usage !== 'object') return null;
+  const input = tokenCount(usage.promptTokenCount);
+  const candidates = tokenCount(usage.candidatesTokenCount);
+  if (!input && !candidates) return null;
+  const thoughts = tokenCount(usage.thoughtsTokenCount);
+  return {
+    inputTokens: input,
+    cachedTokens: tokenCount(usage.cachedContentTokenCount),
+    outputTokens: candidates === null ? null : candidates + (thoughts || 0),
+    thoughtTokens: thoughts,
+  };
+}
 
 const pick = (caps, ...names) => { for (const n of names) if (caps[n] !== undefined && caps[n] !== null) return Number(caps[n]); return undefined; };
 
@@ -31,7 +64,9 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
     }
   }
   async function expireIn(tx) {
-    // Never expires one whose provider request has started: that one settles at the reserve (round 10).
+    // Never expires one whose provider request has started: that one settles at the reserve
+    // (round 10; orphaned started rows are settled by settleOrphans below, a separate sweep
+    // so this expire step stays exactly the operation proofs/Ledger.lean models).
     const rows = await tx(`UPDATE reservations SET state = 'expired'
       WHERE state = 'reserved' AND provider_request_started_at IS NULL AND expires_at < $1::timestamptz
       RETURNING micros, payer, net_hash, visitor_id, to_char(day_et, 'YYYY-MM-DD') AS day_et`, [iso()]);
@@ -39,10 +74,18 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
     return rows.length;
   }
 
+
   return {
     caps: limits,
 
-    async reserve({ key, visitorId = null, netHash = null, micros, payer = 'reader' } = {}) {
+    // guard (optional): { lockKey, check(tx) } run inside the reserve transaction, after
+    // taking a transaction-scoped advisory lock on lockKey and before any cap row moves.
+    // It makes a caller-side budget that is derived from reservations (the See/Spec stage
+    // caps) atomic with the reserve itself: parallel reserves under the same lockKey
+    // serialize, and each check sees the previous reserve's pending row. A false check
+    // refuses as 'stage_cap' and rolls back, exactly like a cap refusal. The modeled
+    // reserve/settle core is unchanged; the guard only refuses earlier.
+    async reserve({ key, visitorId = null, netHash = null, micros, payer = 'reader', attribution = null, guard = null } = {}) {
       if (typeof key !== 'string' || !key) throw new TypeError('reserve needs a key');
       const amount = Math.ceil(Number(micros));
       if (!Number.isFinite(amount) || amount < 0) throw new TypeError('reserve needs micros >= 0');
@@ -52,7 +95,9 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
       const id = randomUUID();
       try {
         await sql.transaction(async (tx) => {
+          if (guard) await tx('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [String(guard.lockKey)]);
           await expireIn(tx);
+          if (guard && !(await guard.check(tx))) throw new CapRefused('stage_cap');
           const existing = await tx('SELECT id FROM reservations WHERE idempotency_key = $1', [key]);
           if (existing.length) throw new CapRefused('duplicate');
           await tx('INSERT INTO ledger_days (day_et) VALUES ($1) ON CONFLICT (day_et) DO NOTHING', [day]);
@@ -74,10 +119,13 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
               WHERE visitor_id = $1 AND reserved_micros + settled_micros + $2 <= $3 RETURNING visitor_id`, [person, amount, limits.person]);
             if (!personRow.length) throw new CapRefused('person');
           }
-          await tx(`INSERT INTO reservations (id, idempotency_key, visitor_id, net_hash, day_et, payer, micros, created_at, expires_at)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz, $9::timestamptz)`,
+          const a = attribution && typeof attribution === 'object' ? attribution : {};
+          await tx(`INSERT INTO reservations (id, idempotency_key, visitor_id, net_hash, day_et, payer, micros, created_at, expires_at,
+              project_id, job_id, stage, call_kind, provider, model, price_name)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz, $9::timestamptz, $10, $11, $12, $13, $14, $15, $16)`,
           [id, key, payer === 'reader' ? (visitorId || 'unknown') : visitorId, payer === 'reader' ? (netHash || 'unknown') : netHash,
-            day, payer, amount, at.toISOString(), new Date(at.getTime() + RESERVE_EXPIRY_MS).toISOString()]);
+            day, payer, amount, at.toISOString(), new Date(at.getTime() + RESERVE_EXPIRY_MS).toISOString(),
+            uuidOrNull(a.projectId), uuidOrNull(a.jobId), label(a.stage, 16), label(a.callKind), label(a.provider), label(a.model, 128), label(a.priceName)]);
         });
       } catch (error) {
         if (error instanceof CapRefused) return { ok: false, reason: error.reason };
@@ -101,12 +149,22 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
     // Settles once, against the reservation's own Eastern day, at the actual amount clamped to the reserve (the ledger
     // enforces that, not the caller). Only a pending reservation settles: an expired, released or settled one changes
     // nothing and is never charged, because its room may already belong to someone else. Returns { ok, micros }.
-    async settle(key, actualMicros) {
+    // The optional usage record ({ source, inputTokens, cachedTokens, outputTokens, thoughtTokens,
+    // providerRequestId }) is written in the same update: how the amount was arrived at, and the provider's
+    // token counts when it reported them. It never changes the amount. No usage record, no claim: the
+    // columns stay NULL and the tokens read as unavailable.
+    async settle(key, actualMicros, usage = null) {
       const asked = Math.max(0, Math.ceil(Number(actualMicros) || 0));
+      const u = usage && typeof usage === 'object' ? usage : {};
+      const source = USAGE_SOURCES.includes(u.source) ? u.source : null;
       return sql.transaction(async (tx) => {
-        const rows = await tx(`UPDATE reservations SET state = 'settled', actual_micros = LEAST(micros, $2), settled_at = $3::timestamptz
+        const rows = await tx(`UPDATE reservations SET state = 'settled', actual_micros = LEAST(micros, $2), settled_at = $3::timestamptz,
+            usage_source = $4, input_tokens = $5, cached_tokens = $6, output_tokens = $7, thought_tokens = $8,
+            provider_request_id = COALESCE(provider_request_id, $9)
           WHERE idempotency_key = $1 AND state = 'reserved'
-          RETURNING micros, actual_micros, payer, net_hash, visitor_id, to_char(day_et, 'YYYY-MM-DD') AS day_et`, [key, asked, iso()]);
+          RETURNING micros, actual_micros, payer, net_hash, visitor_id, to_char(day_et, 'YYYY-MM-DD') AS day_et`,
+        [key, asked, iso(), source, tokenCount(u.inputTokens), tokenCount(u.cachedTokens), tokenCount(u.outputTokens),
+          tokenCount(u.thoughtTokens), label(u.providerRequestId, 256)]);
         if (!rows.length) return { ok: false };
         const row = rows[0];
         await unreserve(tx, row, Number(row.actual_micros));
@@ -120,11 +178,11 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
       const rows = await sql('SELECT micros, state, provider_request_started_at FROM reservations WHERE idempotency_key = $1', [key]);
       if (!rows.length) return { ok: false };
       if (rows[0].provider_request_started_at) {
-        const settled = await this.settle(key, rows[0].micros);
+        const settled = await this.settle(key, rows[0].micros, { source: 'no_usage' });
         return { ok: settled.ok, settled: true, micros: Number(rows[0].micros) };
       }
       return sql.transaction(async (tx) => {
-        const released = await tx(`UPDATE reservations SET state = 'released', actual_micros = 0, settled_at = $2::timestamptz
+        const released = await tx(`UPDATE reservations SET state = 'released', actual_micros = 0, settled_at = $2::timestamptz, usage_source = 'unsent_zero'
           WHERE idempotency_key = $1 AND state = 'reserved' AND provider_request_started_at IS NULL
           RETURNING micros, payer, net_hash, visitor_id, to_char(day_et, 'YYYY-MM-DD') AS day_et`, [key, iso()]);
         if (!released.length) return { ok: false };
@@ -137,8 +195,31 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
       return sql.transaction((tx) => expireIn(tx));
     },
 
+    // Orphan sweep (Dec 11 spending policy), run by the scheduled purge: a started reservation
+    // older than ORPHAN_GRACE_MS belongs to a worker that died mid-call (no provider timeout
+    // runs anywhere near that long). It settles at its reserve, labeled error_reserve, moving
+    // the amount reserved -> settled so every cap holds exactly the same total; it is never
+    // released to zero, because the provider may have billed it. One state transition out of
+    // 'reserved', so a late settle/release or a second sweep racing it changes nothing, and
+    // pending money cannot leak against the caps forever.
+    async settleOrphans() {
+      return sql.transaction(async (tx) => {
+        const cutoff = new Date(now().getTime() - ORPHAN_GRACE_MS).toISOString();
+        const orphans = await tx(`UPDATE reservations SET state = 'settled', actual_micros = micros,
+            settled_at = $1::timestamptz, usage_source = 'error_reserve'
+          WHERE state = 'reserved' AND provider_request_started_at IS NOT NULL
+            AND provider_request_started_at < $2::timestamptz
+          RETURNING micros, actual_micros, payer, net_hash, visitor_id, to_char(day_et, 'YYYY-MM-DD') AS day_et`,
+        [iso(), cutoff]);
+        for (const row of orphans) await unreserve(tx, row, Number(row.actual_micros));
+        return orphans.length;
+      });
+    },
+
     async reservation(key) {
       const rows = await sql(`SELECT id, idempotency_key, state, micros, actual_micros, payer, provider_request_started_at,
+        project_id, job_id, stage, call_kind, provider, model, price_name,
+        input_tokens, cached_tokens, output_tokens, thought_tokens, usage_source, provider_request_id,
         to_char(day_et, 'YYYY-MM-DD') AS day_et FROM reservations WHERE idempotency_key = $1`, [key]);
       return rows[0] || null;
     },

@@ -65,6 +65,12 @@ export const LIMITS = Object.freeze({
     fast: { maxInputBytes: 32 * KB, maxOutputTokens: 1024, timeoutMs: 60_000, price: 'flash' },
     best: { maxInputBytes: 32 * KB, maxOutputTokens: 1024, timeoutMs: 60_000, price: 'flash' },
   }),
+  // Spend/Build discussion replies (Dec 11): one grounded answer in the thread, same bounds
+  // as a Spec coach turn. Attributed to Send; the person/total/day/network caps decide.
+  discuss: Object.freeze({
+    fast: { maxInputBytes: 24 * KB, maxOutputTokens: 4096, timeoutMs: 90_000, price: 'flash' },
+    best: { maxInputBytes: 24 * KB, maxOutputTokens: 4096, timeoutMs: 90_000, price: 'flash' },
+  }),
   // A search is a flat SEARCH_MICROS per query (no tokens); the row only carries its 10 s timeout.
   search: Object.freeze({
     fast: { maxInputBytes: 200, maxOutputTokens: 0, timeoutMs: 10_000, price: 'flash' },
@@ -73,6 +79,11 @@ export const LIMITS = Object.freeze({
 });
 export const MAX_GIFT_BYTES = 64 * KB;
 export const RESERVE_EXPIRY_MS = 3 * 60_000;
+// A started reservation whose worker died settles at its reserve after this grace (the longest
+// provider timeout anywhere is 180 s, so no live call can still be running): pending money
+// becomes settled truth instead of leaking against every cap forever. It is not released to
+// zero - the provider may have billed it, and releasing would let true spend pass the caps.
+export const ORPHAN_GRACE_MS = 30 * 60_000;
 
 export function limitFor(call, tier = 'fast') {
   const row = LIMITS[call];
@@ -100,11 +111,16 @@ export function expectedMicros({ call, tier = 'fast', inputBytes = 0, price } = 
 }
 
 // Actual cost from Gemini-named usage (Bedrock usage is mapped to the same names by its adapter).
+// Cached prompt tokens are a subset of promptTokenCount and price at the padded cached rate where
+// the table defines one (flash), exactly as the gateway's meterMicros does; a price row with no
+// cached rate claims no discount (cached input prices as input), so nothing is undercharged on a
+// rate we have not verified. The cached count is clamped to the prompt count.
 export function usageMicros(usage = {}, priceName = 'flash') {
   const p = PRICES[priceName];
-  const input = Number(usage.promptTokenCount) || 0;
-  const output = (Number(usage.candidatesTokenCount) || 0) + (Number(usage.thoughtsTokenCount) || 0);
-  return Math.ceil(input * p.input + output * p.output);
+  const input = Math.max(0, Number(usage.promptTokenCount) || 0);
+  const cached = Math.min(input, Math.max(0, Number(usage.cachedContentTokenCount) || 0));
+  const output = Math.max(0, (Number(usage.candidatesTokenCount) || 0) + (Number(usage.thoughtsTokenCount) || 0));
+  return Math.ceil((input - cached) * p.input + cached * (p.cached ?? p.input) + output * p.output);
 }
 
 // The agent engine ("Best", CONTRACT v3): the most one agent build may spend, metered call by call by the gateway.
@@ -121,7 +137,7 @@ export const AGENT = Object.freeze({
 // carries the reader's own budget (TURN_BUDGET). Every amount still goes through the ledger's own caps afterwards.
 export const STAGE_CAPS = Object.freeze({ see: 250_000, spec: 1_000_000 });
 export const SEARCH_MICROS = 2_000;
-export const STAGE_LIMITS = Object.freeze({ searchesPerStage: 3, resultsPerSearch: 5, seeAssists: 3, feedbackRounds: 3, revises: 3, sendTurns: 20, assessments: 5, questCoachTurns: 20 });
+export const STAGE_LIMITS = Object.freeze({ searchesPerStage: 3, resultsPerSearch: 5, seeAssists: 3, feedbackRounds: 3, revises: 3, sendTurns: 20, assessments: 5, questCoachTurns: 20, discussTurns: 20 });
 
 // CONTRACT v5 section 2: what a reader can bring. Text limits count extracted text (UTF-8 bytes), not file size.
 // File parsing is hostile input: these bounds are enforced here, not left to a library's defaults.

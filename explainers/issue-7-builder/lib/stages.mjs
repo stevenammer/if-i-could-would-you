@@ -13,37 +13,114 @@ export const MAX_MD_BYTES = 64 * 1024;
 
 // ------------------------------------------------------------------ stage spend (section 2)
 
-export const STAGE_KINDS = Object.freeze({ see: ['see_assist', 'import_assess', 'import_vision', 'quest_coach', 'quest_extract'], spec: ['spec_turn', 'spec_revise'], send: ['build', 'fix', 'agent_build', 'recheck'] });
+export const STAGE_KINDS = Object.freeze({ see: ['see_assist', 'import_assess', 'import_vision', 'quest_coach', 'quest_extract'], spec: ['spec_turn', 'spec_revise'], send: ['build', 'fix', 'agent_build', 'recheck', 'discuss'] });
 export function stageOfKind(kind, stage = null) {
   if (kind === 'search') return stage === 'see' || stage === 'spec' ? stage : null;
   for (const [name, kinds] of Object.entries(STAGE_KINDS)) if (kinds.includes(kind)) return name;
   return null;
 }
 
-// Pending micros plus settled actual_micros of the reservations of a project's jobs in one stage. Released and expired
-// reservations count as zero. Every project job's reservation key starts with job:<jobId>: (callOnce and the gateway),
-// so this generalizes runLedgerMicros from one run to one stage.
-const USED = "COALESCE(SUM(CASE WHEN r.state = 'settled' THEN r.actual_micros WHEN r.state = 'reserved' THEN r.micros ELSE 0 END), 0)::bigint";
-const STAGE_SQL = `CASE WHEN j.kind = 'search' THEN j.stage ${Object.entries(STAGE_KINDS).map(([stage, kinds]) => `WHEN j.kind IN (${kinds.map((k) => `'${k}'`).join(', ')}) THEN '${stage}'`).join(' ')} END`;
+// What a stage, a job or one call kind has spent, straight from the reservations (migration
+// 0011 attribution). Settled and pending are always separate: settled is actual_micros of
+// settled rows, pending is the full reserve of rows still reserved, and usedMicros is the two
+// added - the figure the stage caps have always checked. Released and expired rows count as
+// zero. Tokens are summed only from rows where the provider reported usage; when no settled
+// row reported any, tokens is null (unavailable - bytes are never presented as tokens), and
+// tokensComplete says whether every charged settled row reported usage, so a partial total is
+// never read as a whole one. approximate marks a settled figure that includes an attempt
+// charged at its reserve (errored, or no usage reported) or a pre-attribution row whose basis
+// was never recorded: the charge is exact, the metering behind part of it is not.
+//
+// Rows written before migration 0011 were backfilled from their idempotency keys; the
+// COALESCE fallbacks below cover any row that still lacks attribution (written by older code
+// against a migrated database), deriving job, project and stage exactly as stageUsed always
+// did. One query shape for stage, job and call-kind sums, so the totals reconcile by
+// construction: a stage's usedMicros is the sum of its jobs' usedMicros.
+const JOB_ID_SQL = "COALESCE(r.job_id::text, CASE WHEN r.idempotency_key LIKE 'job:%' THEN split_part(r.idempotency_key, ':', 2) END)";
+const PROJECT_ID_SQL = 'COALESCE(r.project_id, j.project_id)';
+const STAGE_SQL = `COALESCE(r.stage, CASE WHEN j.kind = 'search' THEN j.stage ${Object.entries(STAGE_KINDS).map(([stage, kinds]) => `WHEN j.kind IN (${kinds.map((k) => `'${k}'`).join(', ')}) THEN '${stage}'`).join(' ')} END)`;
+const CALL_KIND_SQL = "COALESCE(r.call_kind, CASE WHEN r.idempotency_key LIKE 'debrief:%' THEN 'debrief' ELSE j.kind END)";
+const SPEND_COLS = `
+  COALESCE(SUM(CASE WHEN r.state = 'settled' THEN r.actual_micros ELSE 0 END), 0)::bigint AS settled,
+  COALESCE(SUM(CASE WHEN r.state = 'reserved' THEN r.micros ELSE 0 END), 0)::bigint AS pending,
+  COUNT(*) FILTER (WHERE r.state IN ('settled', 'reserved'))::int AS attempts,
+  COUNT(*) FILTER (WHERE r.state = 'settled' AND (r.input_tokens IS NOT NULL OR r.output_tokens IS NOT NULL))::int AS token_attempts,
+  COUNT(*) FILTER (WHERE r.state = 'settled' AND r.actual_micros > 0 AND r.input_tokens IS NULL AND r.output_tokens IS NULL)::int AS charged_no_tokens,
+  COUNT(*) FILTER (WHERE r.state = 'settled' AND r.actual_micros > 0 AND r.usage_source IS NULL)::int AS charged_unknown_basis,
+  SUM(r.input_tokens)::bigint AS input_tokens, SUM(r.cached_tokens)::bigint AS cached_tokens,
+  SUM(r.output_tokens)::bigint AS output_tokens, SUM(r.thought_tokens)::bigint AS thought_tokens,
+  ARRAY_AGG(DISTINCT r.usage_source) FILTER (WHERE r.usage_source IS NOT NULL) AS usage_sources`;
+const SPEND_FROM = `FROM reservations r LEFT JOIN jobs j ON j.id::text = ${JOB_ID_SQL}`;
+
+const numOrNull = (v) => (v === null || v === undefined ? null : Number(v));
+function shapeSpend(row) {
+  const settledMicros = Number(row?.settled || 0);
+  const pendingMicros = Number(row?.pending || 0);
+  const usageSources = Array.isArray(row?.usage_sources) ? [...row.usage_sources].sort() : [];
+  const tokenAttempts = Number(row?.token_attempts || 0);
+  return {
+    usedMicros: settledMicros + pendingMicros,
+    settledMicros,
+    pendingMicros,
+    attempts: Number(row?.attempts || 0),
+    tokens: tokenAttempts ? {
+      inputTokens: numOrNull(row.input_tokens), cachedTokens: numOrNull(row.cached_tokens),
+      outputTokens: numOrNull(row.output_tokens), thoughtTokens: numOrNull(row.thought_tokens),
+    } : null,
+    tokensComplete: tokenAttempts > 0 && Number(row?.charged_no_tokens || 0) === 0,
+    usageSources,
+    approximate: usageSources.includes('error_reserve') || usageSources.includes('no_usage')
+      || Number(row?.charged_unknown_basis || 0) > 0,
+  };
+}
+export const emptySpend = () => shapeSpend(null);
 
 // With { payer: 'reader' } only what the reader was charged (site-paid moderation and free regenerations are left
 // out), which is what the person ledger counts; CONTRACT v5 section 1's figures use that.
-export async function stageUsed(sql, projectId, stage, { payer = null } = {}) {
-  const rows = await sql(`SELECT ${USED} AS used FROM reservations r JOIN jobs j ON r.idempotency_key LIKE 'job:%' AND split_part(r.idempotency_key, ':', 2) = j.id::text
-    WHERE j.project_id = $1 AND (${STAGE_SQL}) = $2${payer ? ' AND r.payer = $3' : ''}`, payer ? [projectId, stage, payer] : [projectId, stage]);
-  return Number(rows[0]?.used || 0);
+export async function stageSpend(sql, projectId, stage, { payer = null } = {}) {
+  const params = [projectId, stage];
+  if (payer) params.push(payer);
+  const rows = await sql(`SELECT ${SPEND_COLS} ${SPEND_FROM}
+    WHERE ${PROJECT_ID_SQL} = $1 AND (${STAGE_SQL}) = $2${payer ? ' AND r.payer = $3' : ''}`, params);
+  return shapeSpend(rows[0]);
+}
+export async function stageUsed(sql, projectId, stage, opts = {}) {
+  return (await stageSpend(sql, projectId, stage, opts)).usedMicros;
 }
 
-// The same sum for one job (a Send turn's usedMicros).
-export async function jobUsed(sql, jobId) {
-  const rows = await sql(`SELECT ${USED} AS used FROM reservations r WHERE r.idempotency_key LIKE 'job:%' AND split_part(r.idempotency_key, ':', 2) = $1`, [String(jobId)]);
-  return Number(rows[0]?.used || 0);
+// The same spend for one job (a coach turn's or a Send turn's cost), every attempt included:
+// a reply that took a failed try and a retry carries both charges, labeled approximate.
+export async function jobSpend(sql, jobId, { payer = null } = {}) {
+  const params = [String(jobId)];
+  if (payer) params.push(payer);
+  const rows = await sql(`SELECT ${SPEND_COLS} ${SPEND_FROM}
+    WHERE ${JOB_ID_SQL} = $1${payer ? ' AND r.payer = $2' : ''}`, params);
+  return shapeSpend(rows[0]);
 }
-export async function jobsUsed(sql, jobIds, { payer = null } = {}) {
+export async function jobUsed(sql, jobId) {
+  return (await jobSpend(sql, jobId)).usedMicros;
+}
+export async function jobsSpend(sql, jobIds, { payer = null } = {}) {
   if (!jobIds.length) return new Map();
-  const rows = await sql(`SELECT split_part(r.idempotency_key, ':', 2) AS job_id, ${USED} AS used FROM reservations r
-    WHERE r.idempotency_key LIKE 'job:%' AND split_part(r.idempotency_key, ':', 2) = ANY($1::text[])${payer ? ' AND r.payer = $2' : ''} GROUP BY 1`, payer ? [jobIds.map(String), payer] : [jobIds.map(String)]);
-  return new Map(rows.map((r) => [r.job_id, Number(r.used)]));
+  const params = [jobIds.map(String)];
+  if (payer) params.push(payer);
+  const rows = await sql(`SELECT ${JOB_ID_SQL} AS job_id, ${SPEND_COLS} ${SPEND_FROM}
+    WHERE ${JOB_ID_SQL} = ANY($1::text[])${payer ? ' AND r.payer = $2' : ''} GROUP BY 1`, params);
+  return new Map(rows.map((r) => [r.job_id, shapeSpend(r)]));
+}
+export async function jobsUsed(sql, jobIds, opts = {}) {
+  const spend = await jobsSpend(sql, jobIds, opts);
+  return new Map([...spend].map(([id, s]) => [id, s.usedMicros]));
+}
+
+// One call kind within a project, whatever stage it belongs to: the site-paid debrief, which
+// belongs to no stage and used to be attributed to nothing.
+export async function callKindSpend(sql, projectId, callKind, { payer = null } = {}) {
+  const params = [projectId, callKind];
+  if (payer) params.push(payer);
+  const rows = await sql(`SELECT ${SPEND_COLS} ${SPEND_FROM}
+    WHERE ${PROJECT_ID_SQL} = $1 AND (${CALL_KIND_SQL}) = $2${payer ? ' AND r.payer = $3' : ''}`, params);
+  return shapeSpend(rows[0]);
 }
 
 // ------------------------------------------------------------------ money words
@@ -121,7 +198,7 @@ export function seeMarkdown({ quest, searches = [], used = 0, cap = 0, assist = 
 }
 
 // spec.md (section 5), in exportText's plain list style.
-export function specMarkdown({ spec = {}, searches = [] }) {
+export function specMarkdown({ spec = {}, searches = [], meta = null }) {
   const problems = specProblems(spec);
   const lines = [];
   if (problems.length) lines.push(`Not finished yet: ${problems.join(', ')}`, '');
@@ -139,14 +216,27 @@ export function specMarkdown({ spec = {}, searches = [] }) {
   for (const p of spec.prior_art || []) lines.push(`- ${mdEscape(p.name)}: ${mdEscape(p.url)}${p.note ? `. ${mdEscape(p.note)}` : ''}`);
   if (searches.length) lines.push(...(spec.prior_art?.length ? [''] : []), SEARCH_LABEL, '', ...resultLines(searches));
   else if (!spec.prior_art?.length) lines.push('Nothing listed yet.', '');
-  lines.push('', '## Spec hash', '', specHash(spec), '');
+  // Living-spec-lite: a seeded spec says so, and open assumptions / unresolved conflicts are listed
+  // as themselves, never folded into the plan above as if confirmed.
+  if (meta?.seeded || meta?.fields?.length) lines.push('', '## Draft seed', '', 'Seeded automatically from what you confirmed and brought in. Edit anything; it is a draft, not a decision.', '');
+  if (meta?.assumptions?.length) {
+    lines.push('## Assumptions not confirmed', '');
+    for (const a of meta.assumptions) lines.push(`- ${mdReader(a)}`);
+    lines.push('');
+  }
+  if (meta?.conflicts?.length) {
+    lines.push('## Unresolved conflicts', '');
+    for (const c of meta.conflicts) lines.push(`- ${mdReader(c)}`);
+    lines.push('');
+  }
+  lines.push('## Spec hash', '', specHash(spec), '');
   return capBytes(lines.join('\n'));
 }
 
 // The free copy-out: the MD plus fixed words for another chat.
 export const MAX_FEEDBACK_CHARS = 8000;
-export function specExport({ spec = {}, searches = [] }) {
-  const md = specMarkdown({ spec, searches });
+export function specExport({ spec = {}, searches = [], meta = null }) {
+  const md = specMarkdown({ spec, searches, meta });
   const prompt = `${md}\n---\n\nAbove is the plan for a small gift web page. Read it and tell me what you'd change.\n`
     + `Reply as plain text of at most ${MAX_FEEDBACK_CHARS} characters, one line per change, each line like this:\n`
     + '<part>: <change> because <reason>\n'

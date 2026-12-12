@@ -1,4 +1,4 @@
-// Playwright smoke of the fixed-spec flow on the fake provider ($0): start, See, a starter plan, approve, build, try the
+// Playwright smoke of the living-post flow on the fake provider ($0): start, See post, a starter plan, Spend post, Build post, try the
 // gift in its sandboxed frame, a fix, a revert, share (wrapper click-through on the gift origin), and download.
 // Runs in Chromium and Firefox, each in the forum and terminal skins. WebKit runs too when E2E_WEBKIT=1.
 import { chromium, firefox, webkit } from 'playwright';
@@ -6,6 +6,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startDevServer } from '../dev-server.mjs';
+import { launchBrowser } from './browser.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'i7-e2e-'));
 writeFileSync(join(dir, 'script.json'), '[]');
@@ -39,7 +40,7 @@ async function bothSkins(page, where, extra = async () => {}) {
     await page.click('button[data-skin-toggle]');
     const skin = await page.getAttribute('html', 'data-skin');
     if (where === 'spec') check(await page.inputValue('#spec-title-input') === TITLE, `title kept at spec in ${skin}`);
-    else await page.locator(`[data-step="${where}"]`).getByText(TITLE, { exact: true }).first().waitFor({ state: 'visible', timeout: 3000 })
+    else await page.locator('#living-post').getByText(TITLE, { exact: false }).first().waitFor({ state: 'visible', timeout: 3000 })
       .catch(() => { throw new Error(`title not visible at ${where} in ${skin}`); });
     check(await page.locator('#pwn3').count() === 0, 'title HTML stays literal');
     await extra(skin);
@@ -60,7 +61,7 @@ async function open(page, url, label) {
 }
 
 async function run(browserType, skin, { fix = false, best = false } = {}) {
-  const browser = await browserType.launch();
+  const browser = await launchBrowser(browserType);
   try {
   const context = await browser.newContext({ acceptDownloads: true });
   const page = await context.newPage();
@@ -94,6 +95,8 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
   await page.locator('#agree').check();
   await page.getByRole('button', { name: "Let's make something" }).click();
   await page.waitForSelector('[data-step="see"]:not([hidden])');
+  check(await page.isVisible('#living-post') && !(await page.isVisible('#q0')), 'See opens as a post; the question form is demoted');
+  await page.click('#see-more summary');
   await page.fill('#q0', 'my sister Maya');
   await page.getByRole('button', { name: 'Next' }).click();
   await page.fill('#q1', 'her birthday');
@@ -101,7 +104,9 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
   await page.fill('#q2', 'a little reveal with a message');
   await page.getByRole('button', { name: 'On to the plan' }).click();
   await page.waitForSelector('[data-step="spec"]:not([hidden])');
-  // One coach turn: the 10-second line shows while it waits; then a reload resumes at Spec with the reply on screen, as text.
+  // One coach turn from the demoted coach box: the 10-second line shows while it waits; then a reload
+  // resumes at Spec with the reply in the comments, as text.
+  await page.click('#spec-more summary');
   await page.locator('#coach-box summary').click();
   await page.fill('#coach-input', 'a birthday reveal for my sister');
   await page.getByRole('button', { name: 'Send to the coach' }).click();
@@ -112,46 +117,44 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
   check(await coachSlow.isHidden(), 'the 10-second line goes away when the wait ends');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-step="spec"]:not([hidden])');
-  const reply = page.locator('#coach-log li.from-coach').last();
+  const reply = page.locator('#thread-list .thread-entry').last();
   await reply.waitFor({ state: 'visible' });
-  check((await reply.textContent()).includes(HOSTILE), 'resumed Spec shows the coach reply literally');
-  await page.getByText('Who is it <b id=pwn2>for</b>?').waitFor({ state: 'visible' });
+  check((await page.textContent('#thread-list')).includes(HOSTILE), 'resumed Spec shows the coach reply literally in the comments');
+  check((await page.textContent('#thread-list')).includes('Who is it <b id=pwn2>for</b>?'), 'coach questions show as text in the comments');
+  await page.click('#spec-more summary');
   check(await page.locator('#pwn, #pwn2').count() === 0, 'coach HTML never becomes an element');
   await page.getByRole('button', { name: /A surprise reveal/ }).click();
   await page.waitForFunction(() => document.querySelector('#spec-title-input').value.includes('Maya'));
   await page.fill('#spec-title-input', TITLE);
   await bothSkins(page, 'spec');
-  await page.getByRole('button', { name: 'Nothing, looks right' }).click();
-  await page.waitForSelector('[data-step="approve"]:not([hidden])');
-  await bothSkins(page, 'approve');
-  if (best) await page.locator('input[name="tier"][value="best"]').check();
-  // Approve has one forward action, and it opens the Send page: the tier the reader leaned toward, its default budget.
-  check(await page.getByRole('button', { name: 'Approve and build' }).count() === 0, 'no one-click build on Approve');
-  if (skin === 'terminal') { await page.fill('#approve-yn', 'y'); await page.press('#approve-yn', 'Enter'); }
-  else await page.getByRole('button', { name: 'Next: pick Fast or Best and set a budget for this build' }).click();
-  await page.waitForSelector('[data-step="send"]:not([hidden]) form[data-spend]:not([hidden])');
+  await page.click('#thread-advance');
+  await page.waitForSelector('[data-step="send"]:not([hidden])');
+  await bothSkins(page, 'send');
+  if (best) await page.locator('form[data-spend] input[name="tier"][value="best"]').check();
+  // One Spend post in both skins: no Approve screen, no type-yes; Send it is the authorization.
+  check(await page.locator('[data-step="approve"]').count() === 0, 'no Approve screen');
+  await page.waitForSelector('#living-slot form[data-spend]:not([hidden])');
   await page.waitForFunction(() => document.querySelector('#spend-budget').value !== '');
-  check(await page.isChecked(`form[data-spend] input[value="${best ? 'best' : 'fast'}"]`), 'Send starts on the tier picked at Approve');
+  check(await page.isChecked(`form[data-spend] input[value="${best ? 'best' : 'fast'}"]`), 'Spend post starts on the chosen tier');
   check(await page.inputValue('#spend-budget') === (best ? '1.00' : '0.23'), `budget starts at that tier's default: ${await page.inputValue('#spend-budget')}`);
-  await page.getByRole('button', { name: 'Send it' }).click();
-  check(!(await page.locator('[data-step="send"]').innerText()).includes("You haven't done anything wrong"), 'the plain wait has no error-state words');
+  await page.getByRole('button', { name: 'Send it', exact: true }).click();
+  check(!(await page.locator('#thread-box').innerText()).includes("You haven't done anything wrong"), 'the plain wait has no error-state words');
   const sendSlow = page.locator('#send-slow');
   await sendSlow.waitFor({ state: 'visible', timeout: 14_000 });
   check(await sendSlow.textContent() === SLOW, 'build wait shows the approved 10-second line');
   if (best) {
     // The real engine events, as they happen: a plain list in the forum skin, a log in the terminal skin.
     // Seen while the build is still running (the engine sleeps between steps), not only after it ends.
-    await page.waitForFunction(() => !document.querySelector('[data-step="send"]').hidden && document.querySelectorAll('#send-events li').length >= 2
+    await page.waitForFunction(() => document.querySelectorAll('#living-slot #send-events li').length >= 2
       && !document.querySelector('#send-events').hidden, null, { timeout: 40_000 });
     const items = await page.locator('#send-events li').allTextContents();
     check(items[0].startsWith('Planning: plan: index.html'), `first event is the plan: ${items[0]}`);
   }
-  // The turn ends on the Send page, ready for another; the reader opens the new version from there.
-  await page.waitForSelector('#spend-try:not([hidden])', { timeout: 30_000 });
-  check(await page.isVisible('form[data-spend]'), 'the Send form is back for the next turn');
-  await page.click('#spend-try');
+  // The turn ends on the Build post with the new version ready to try in place.
+  await page.waitForFunction(() => document.querySelector('#build-status').textContent.includes('is ready'), null, { timeout: 30_000 });
   await page.waitForSelector('[data-step="try"]:not([hidden])', { timeout: 30_000 });
   if (best) {
+    await page.waitForFunction(() => [...document.querySelectorAll('#send-events li')].some((li) => li.textContent.startsWith('Checked:')), null, { timeout: 20_000 });
     const items = await page.locator('#send-events li').allTextContents();
     check(items.some((t) => t === 'Wrote: app.js') && items.some((t) => t === 'Checked: \u2713 4 checks passed'), `every engine event listed: ${items.join(' | ')}`);
     const log = await page.textContent('#term-log');
@@ -183,7 +186,7 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
   // version" is a real reader path back to Try, and Playwright gets the frame back.
   if (browserType.name() === 'firefox') {
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-step="send"]:not([hidden]) form[data-spend]:not([hidden])');
+    await page.waitForSelector('#living-slot form[data-spend]:not([hidden])');
     await page.click('#spend-try');
     await page.waitForSelector('[data-step="try"]:not([hidden])');
   }
@@ -197,13 +200,13 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
   await frame.locator('[data-check-message]').waitFor({ state: 'visible' });
 
   if (fix) {
-    await page.locator('#fix-box summary').click();
-    await page.fill('#fix-tapped', 'the gift box');
-    await page.fill('#fix-expected', 'confetti');
-    await page.fill('#fix-got', 'just the message');
-    await page.getByRole('button', { name: 'Ask for a fix' }).click();
-    await page.waitForSelector('[data-step="try"]:not([hidden])', { timeout: 30_000 });
-    await page.waitForSelector('#versions li:nth-child(2)');
+    // Comment in the composer, approve the fix in the Build post.
+    await page.fill('#thread-input', 'The message shows but there is no confetti.');
+    await page.click('#thread-send');
+    await page.waitForFunction(() => !document.querySelector('#fix-approve').hidden, null, { timeout: 15_000 });
+    await page.click('#fix-approve');
+    await page.waitForSelector('#versions li:nth-child(2)', { state: 'attached', timeout: 30_000 });
+    await page.click('#try-more summary');
     await page.getByRole('button', { name: 'Go back to version 1' }).click();
     await page.waitForFunction(() => document.querySelector('#versions').textContent.includes('Version 1, the one you see now'));
   }
@@ -217,7 +220,8 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
   check(shareUrl.startsWith(server.giftOrigin + '/g/'), `share url on the gift origin: ${shareUrl}`);
   check(!shareUrl.includes(await page.textContent('#manage-code')), 'manage code never in the URL');
 
-  await page.locator('details.more summary').click();
+  // The debrief loads async below and shifts layout; open the demoted details directly.
+  await page.evaluate(() => { document.querySelector('#give-more').open = true; document.querySelector('details.more').open = true; });
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download', exact: true }).click()]);
   check(best ? /\.zip$/.test(download.suggestedFilename()) : /\.html$/.test(download.suggestedFilename()), `download is ${best ? 'a zip' : 'an html file'}`);
 

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, loadSpecs, recommend, fakeScriptFor, runBakeoff, qualityChecks, startBundleServer, wordVisible, readTally, backfillE3 } from '../bin/bakeoff.mjs';
 import { AGENT } from '../lib/caps.mjs';
+import { launchBrowser } from '../e2e/browser.mjs';
 
 const SPECS = fileURLToPath(new URL('./fixtures/bakeoff-specs.json', import.meta.url));
 const BIN = fileURLToPath(new URL('../bin/bakeoff.mjs', import.meta.url));
@@ -128,7 +129,7 @@ test('the CLI runs --fake end to end and says where it wrote', { timeout: 180_00
 
 test('the network check: a request that leaves the bundle (even one the CSP allows) fails it, and is never served', { timeout: 120_000 }, async () => {
   const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launchBrowser(chromium);
   const server = await startBundleServer();
   const dir = mkdtempSync(join(tmpdir(), 'i7-bake-net-'));
   try {
@@ -148,7 +149,7 @@ test('the network check: a request that leaves the bundle (even one the CSP allo
 
 test("the console check counts the gift's own console.error, not the browser's header warnings", { timeout: 120_000 }, async () => {
   const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launchBrowser(chromium);
   const server = await startBundleServer();
   const dir = mkdtempSync(join(tmpdir(), 'i7-bake-con-'));
   const filesOf = (steps) => steps.filter((x) => x.kind === 'write').map((x) => ({ path: x.path, content: x.content }));
@@ -192,7 +193,7 @@ test('words are matched case-insensitively with whitespace collapsed, so CSS tex
   assert.equal(wordVisible('Ahoy, match!', ['AHOY,\n  MATCH!']), true);
   assert.equal(wordVisible('Ahoy, match!', ['Ahoy, mate!']), false);
   const { chromium } = await import('playwright');
-  const browser = await chromium.launch();
+  const browser = await launchBrowser(chromium);
   const server = await startBundleServer();
   const dir = mkdtempSync(join(tmpdir(), 'i7-bake-tt-'));
   try {

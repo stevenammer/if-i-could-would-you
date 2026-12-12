@@ -9,6 +9,15 @@
 | `lib/db.mjs` | Interview Coach `src/db.js` | `f884038` (oss worktree HEAD, Dec 7) | his (public repo) | Verbatim body; header comment added. Dec 8: a pool `error` listener so a dropped idle connection doesn't crash the process. |
 | `lib/coach.mjs` | Issue 4 Context Vision Quest `ask-core.mjs` plus `public/lib/context.js` (same repo) | `44d3f20` | his (public repo) | Adapted, not verbatim: the interviewer prompt, the conversation checks and the transcript-to-file call were re-subjected from a personal context file to a gift build, given this app's JSON reply envelope, and moved from Issue 4's stateless page-held conversation to this app's project state (projects.quest_coach). Issue 4's voice (recorded clips transcribed by a model call) was not ported: this app's ladder has no audio path, so the page uses the browser's own speech recognition instead. Tests: `test/coach.test.mjs` (ported from Issue 4's `test/ask.test.mjs`) and `test/quest-coach.test.mjs`. |
 
+| `public/app.mjs` (money formatting) | See it. Spec it. Send it. `app/pages.js` (`toFixed(4)` dollars) | `74a2649` | Apache-2.0 | Pattern adapted, not copied verbatim: sub-cent amounts show four decimals; caps and larger amounts keep two; a nonzero amount under $0.0001 says so. |
+
+| `public/app.mjs` (`limitNote` / `updateLimitNote`) | See it. Spec it. Send it. `public/app.js` lines 131-150 | `74a2649` | Apache-2.0 | Adapted: counter always shown on capped textareas (SSS showed it past 80%), overflow copy routes long pastes to the bring-it-in import paste box with a button that opens it, `aria-describedby` wired to the note. |
+
+| `public/app.mjs` (stage stepper) + `public/app.css` (`.next`, stage list) | See it. Spec it. Send it. `demo/lib/ui.js` lines 30-48; `app/pages.js` `.next` box; `public/app.css` lines 519-528 | `74a2649` | Apache-2.0 | Adapted: four stages (See it!/Spec it!/Spend it!/Build it!) over the builder's existing screens, stages are navigation buttons preserving typed context, CSS token-remapped to both builder skins (SSS `:root` not copied), builder 44px outline/primary buttons kept. |
+
+| `public/thread.mjs` (`lineDiff`) | See it. Spec it. Send it. `core/diff.js` lines 1-18 | `74a2649` | Apache-2.0 | Copy-as-is; header added. Revision entries diff against the previous revision. |
+| `public/thread.mjs` (`renderThread`/`byline`) + `public/app.css` (thread cards/composer) | See it. Spec it. Send it. `demo/lib/ui.js` lines 17-28, 74-114; `demo/style.css` card/thread rules | `74a2649` | Apache-2.0 | Adapted: demo roster replaced by You/AI/System, entry kinds post/comment/attachment/system/revision, cost/attachment/queued slots added, CSS token-remapped to both builder skins (SSS `:root` not copied), builder 44px buttons kept. |
+
 The source files carried no license header of their own, so each vendored file gets a short header naming the source,
 commit and license. `LICENSE-APACHE` is the SSS repo's `LICENSE`; `NOTICE` keeps its attribution.
 

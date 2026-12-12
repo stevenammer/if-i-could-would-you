@@ -7,6 +7,8 @@ import { randomBytes } from 'node:crypto';
 import { AGENT, PRICES } from '../caps.mjs';
 import { ProviderError } from '../providers/errors.mjs';
 import { recordIncident } from './incidents.mjs';
+import { redactSecrets } from '../privacy.mjs';
+import { classifyProviderError, rejectedBeforeGeneration } from '../errors.mjs';
 
 export const GATEWAY_MODEL = 'gemini-3.8-flash';
 const VERTEX = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
@@ -289,13 +291,22 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
     let body;
     try { body = JSON.parse(bodyText || '{}'); } catch { return refuse(400, 'bad_json', 'Send a JSON body.'); }
     if (!body || typeof body !== 'object' || !Array.isArray(body.messages)) return refuse(400, 'bad_request', 'Send messages.');
+    // The agent's prompt carries the approved spec and the frozen context packet, both already
+    // redacted upstream. This is the backstop at the one door to the provider: secret-shaped
+    // values in system, user and tool text are hidden before anything is forwarded. The
+    // assistant's own words and tool calls are left alone so its work is not rewritten.
+    for (const m of body.messages) {
+      if (!m || m.role === 'assistant') continue;
+      if (typeof m.content === 'string') m.content = redactSecrets(m.content);
+      else if (Array.isArray(m.content)) for (const part of m.content) if (part && typeof part.text === 'string') part.text = redactSecrets(part.text);
+    }
     const asked = Number(body.max_completion_tokens || body.max_tokens) || AGENT.maxOutputTokens;
     const maxOutputTokens = Math.max(1, Math.min(AGENT.maxOutputTokens, asked));
     const reserve = callReserveMicros(Buffer.byteLength(bodyText), maxOutputTokens);
 
     // The run's own cap: what the ledger already holds for this run (settled plus pending) plus this call's reserve must
     // fit under the approved maxMicros. Checked and reserved under a per-run lock, so parallel calls can't both slip in.
-    const job = (await sql('SELECT visitor_id, net_hash FROM jobs WHERE id::text = $1', [run.run_id]).catch(() => []))[0];
+    const job = (await sql('SELECT visitor_id, net_hash, project_id FROM jobs WHERE id::text = $1', [run.run_id]).catch(() => []))[0];
     const held = await withRunLock(run.run_id, async () => {
       const used = await runLedgerMicros(sql, run.run_id);
       if (used + reserve > Number(run.max_micros)) return { refused: 'run' };
@@ -303,7 +314,9 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
       if (!bumped.length) return { refused: 'ended' };
       const n = Number(bumped[0].calls);
       const key = `job:${run.run_id}:gw:${n}`;
-      const reserved = await ctx.ledger.reserve({ key, visitorId: job ? job.visitor_id : null, netHash: job ? job.net_hash : null, micros: reserve, payer: job ? 'reader' : 'site' });
+      const reserved = await ctx.ledger.reserve({ key, visitorId: job ? job.visitor_id : null, netHash: job ? job.net_hash : null, micros: reserve, payer: job ? 'reader' : 'site',
+        attribution: { projectId: job?.project_id || null, jobId: run.run_id, stage: 'send', callKind: 'agent_build',
+          provider: `gateway:${pickUpstream()?.kind || 'none'}`, model: GATEWAY_MODEL, priceName: AGENT.price } });
       if (!reserved.ok) return { refused: reserved.reason };
       return { key };
     });
@@ -329,10 +342,20 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
       else result = { status: 503, body: { error: { code: 503, message: 'no upstream configured' } }, usage: null, sent: false };
     } finally { clearTimeout(timer); }
 
-    // Settle: metered usage when the provider reported it, the full reserve when a sent call came back unmetered.
+    // Settle: metered usage when the provider reported it; 0 when the upstream rejected the call
+    // before generation (busy/permission/quota - the Dec 11 spending policy, same as callOnce);
+    // the full reserve when a sent call came back unmetered for any other reason. The token
+    // counts are recorded beside the amount (migration 0011); an upstream that reported no usage
+    // (or an all-zero usage block) records none, never zeros dressed up as a measurement.
     const metered = result.usage ? meterMicros(result.usage) : null;
-    const actual = Math.min(reserve, metered ?? (result.sent ? reserve : 0));
-    await ctx.ledger.settle(key, actual);
+    const rejected = metered === null && result.sent && result.status !== 200
+      && rejectedBeforeGeneration(classifyProviderError({ status: result.status, message: result.body?.error?.message || '' }));
+    const actual = Math.min(reserve, metered ?? (rejected || !result.sent ? 0 : reserve));
+    const reported = result.usage && (result.usage.promptTokens > 0 || result.usage.outputTokens > 0) ? result.usage : null;
+    await ctx.ledger.settle(key, actual, reported
+      ? { source: 'provider', inputTokens: reported.promptTokens, cachedTokens: reported.cachedTokens || null,
+          outputTokens: reported.outputTokens, thoughtTokens: reported.thoughtTokens || null }
+      : { source: !result.sent ? 'unsent_zero' : rejected ? 'rejected_zero' : 'no_usage' });
     const s = gateway.stats.get(run.run_id) || { calls: 0, promptTokens: 0, cachedTokens: 0, outputTokens: 0, thoughtTokens: 0, micros: 0 };
     s.calls += 1; s.micros += actual;
     if (result.usage) { s.promptTokens += result.usage.promptTokens; s.cachedTokens += result.usage.cachedTokens; s.outputTokens += result.usage.outputTokens; s.thoughtTokens += result.usage.thoughtTokens; }

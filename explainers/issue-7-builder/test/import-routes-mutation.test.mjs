@@ -395,10 +395,12 @@ test('assess: a project with no imports at all is 409 nothing_to_assess and make
 
 test('assess: a provider failure settles one full reserve against the See stage, so the retry is refused by the stage cap', async () => {
   const { client, id } = await fresh();
-  await paste(client, id, 'problem: cards arrive late');
+  // Dec 11 repair: the paste itself auto-assesses, so script the failures first and let the
+  // auto-assess be the failing check this test measures.
   s.setScript(Array.from({ length: 12 }, () => ({ kind: 'status', status: 503, message: 'overloaded' })));
-  const first = await client.post(`/api/projects/${id}/imports/assess`, {});
-  assert.equal(first.status, 202);
+  const pasted = await paste(client, id, 'problem: cards arrive late');
+  const first = { status: 202, data: { jobId: pasted.data.assessmentState?.jobId } };
+  assert.ok(first.data.jobId, 'paste auto-assess started the check');
   assert.equal((await waitJob(client, id)).status, 'failed');
   assert.equal((await list(client, id)).assessedAt, null, 'a failed check is not an assessment');
   // A scripted 503 is a sent error, and a sent error settles at its full reserve (plan 6.22 item 6). The assess job
@@ -419,8 +421,11 @@ test('assess: a provider failure settles one full reserve against the See stage,
 
 test('assess: the sixth check is 409 assess_cap, and nothing_to_assess is still checked first', async () => {
   const { client, id } = await fresh();
+  s.setScript([]);
   const imp = (await paste(client, id, 'problem: cards arrive late')).data;
-  for (let i = 0; i < 5; i++) {
+  // Dec 11 repair: the paste auto-assesses (check 1); four manual checks reach the cap of five.
+  assert.equal((await waitJob(client, id)).status, 'done', 'check 1 (auto-assess on paste)');
+  for (let i = 1; i < 5; i++) {
     s.setScript([]);
     assert.equal((await client.post(`/api/projects/${id}/imports/assess`, {})).status, 202, `check ${i + 1}`);
     assert.equal((await waitJob(client, id)).status, 'done');

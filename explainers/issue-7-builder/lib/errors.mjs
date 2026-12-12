@@ -13,6 +13,16 @@ const QUOTA_429 = /(billing|\bcredits?\b|spend(ing)?[ -]?(cap|limit)|budget|free
 const BLOCK = /(blocked|blockReason|\bSAFETY\b|content (was )?filtered|prohibited content|ValidationException.*content)/i;
 const ACCESS = /(AccessDeniedException|don't have access to the model|not authorized to (perform|invoke)|model access|You don't have access)/i;
 
+// Spending policy (Dec 11): a classification where the provider refused the request before any
+// generation (busy/rate-limit, permission/billing rung failure, quota rest, model-access) settles
+// at 0 - the reader is not charged the full reserve, repeatedly, for a reply that was never
+// generated and almost certainly never billed. Uncertain failures (retry/5xx, timeout, blocked)
+// keep settling at the reserve: generation may have happened and been billed. The reserve is
+// still taken and cap-checked before every attempt, so hard caps hold exactly as before; only
+// the settled amount of a provably-rejected attempt changes.
+export const REJECTED_BEFORE_GENERATION = Object.freeze(['busy', 'next_rung', 'rest', 'ops_access']);
+export const rejectedBeforeGeneration = (classification) => REJECTED_BEFORE_GENERATION.includes(classification);
+
 export function classifyProviderError({ status, message = '', provider = '' } = {}) {
   const text = String(message || '');
   const code = Number(status) || 0;

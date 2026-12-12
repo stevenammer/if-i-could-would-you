@@ -159,7 +159,7 @@ test('a 429 burst says busy and never rests', async () => {
   assert.equal((await waitStatus(p2.client, p2.id)).data.status, 'done');
 });
 
-test('errors after the request was sent settle at the full reserve, never zero', async () => {
+test('uncertain sent errors (503) settle at the full reserve, never zero', async () => {
   const admin = { authorization: 'Bearer admin-token' };
   const { client, id } = await newProject(s);
   const before = (await s.client().get('/api/admin/spend', admin)).data;

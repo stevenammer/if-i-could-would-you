@@ -138,15 +138,14 @@ test('lying type: a chat export named .txt is plain text, not a conversation', a
   assert.ok(r.text.includes('"chat_messages"'));
 });
 
-// SUSPECTED: the json branch never calls looksLikeText, so binary content renamed .json is accepted as
-// text where the same bytes named .txt are refused above. The decoded replacement characters and the
-// zip's plain stored file names come through as the "text". If the reader-text rule is that a lying
-// extension should not smuggle binary in, the json branch wants the same sniff the text branch has.
-test('lying type: zip bytes named .json are accepted as text (SUSPECTED: the json branch skips the text sniff)', async () => {
+// Dec 11 repair (Track A1): this test previously pinned the SUSPECTED bug it named — zip bytes renamed
+// .json were decoded as garbage "text" (stored file names surfacing), where the same bytes named .txt were
+// refused. Magic-byte dispatch now refuses zip bytes under any text name as the archive they are, so the
+// assertion flips to the honest refusal; that is the behavior change the SUSPECTED note asked for.
+test('lying type: zip bytes named .json are refused as an archive, not decoded as text', async () => {
   const zip = zipSync({ 'inner-name.txt': u8('hello inside') });
-  const r = await extractCore({ name: 'sneaky.json', bytes: zip });
-  assert.equal(r.type, 'text');
-  assert.ok(r.text.includes('inner-name.txt'), 'the stored file name inside the archive surfaces as text');
+  await rejects(extractCore({ name: 'sneaky.json', bytes: zip }), 'parse',
+    'That file is really a zip archive, not a .json file. Unzip it and bring the file inside, or paste the text.');
 });
 
 test('lying type: invalid JSON named .json falls back to the raw text, and valid non-chat JSON stays raw', async () => {

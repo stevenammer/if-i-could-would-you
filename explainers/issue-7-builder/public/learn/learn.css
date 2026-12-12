@@ -1,41 +1,89 @@
-/* Read, Study and My builds pages (CONTRACT L1). New: layered on app.css (the builder's two skins), so the whole site
-   reads as one place. No inline styles anywhere (the CSP is style-src 'self'). */
-.top { flex-wrap: wrap; }
-.masthead a { color: inherit; text-decoration: none; }
-main.learn { max-width: 48rem; }
-.crumbs { margin: .5rem 0 0; font-size: .95rem; }
-.issue-date { color: var(--muted); margin-top: -.25rem; }
-.issue-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
-.issue-card { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; align-items: start; padding: .75rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--panel); }
-.issue-card img { width: 7rem; height: auto; border-radius: .4rem; display: block; }
-.issue-card h2 { margin: 0; font-size: 1.15rem; }
-.issue-card-noart { width: 7rem; aspect-ratio: 1; display: grid; place-items: center; border-radius: .4rem; background: var(--bg); border: 1px solid var(--line); font: 700 1.5rem var(--head-font); color: var(--muted); }
-.issue-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .25rem 0 0; }
-.issue-links a { display: inline-flex; align-items: center; min-height: 44px; }
-.issue-cover img, .article-art img { max-width: 100%; height: auto; border-radius: .5rem; border: 1px solid var(--line); display: block; }
-.article-art { margin: 1.25rem 0; }
-.article-art figcaption { color: var(--muted); font-size: .9rem; margin-top: .4rem; }
-.article { margin-top: 1.5rem; }
-.article h2 { margin-top: 2rem; }
-.article blockquote { margin: 1rem 0; padding: .25rem 1rem; border-left: 3px solid var(--accent); color: var(--muted); }
-.article pre { overflow-x: auto; padding: .75rem 1rem; background: var(--bg); border: 1px solid var(--line); border-radius: .5rem; font-size: .85rem; line-height: 1.45; }
+/* Read, Study and My builds pages (CONTRACT L1), in the same design language
+   as the builder: warm near-black, serif headlines, mono labels, hairline
+   glass cards, blue for live links. Layered on app.css tokens, so both skins
+   carry through. No inline styles anywhere (the CSP is style-src 'self'). */
+main.learn { max-width: 52rem; }
+main.learn h1 { font-size: clamp(2.3rem, 6.5vw, 3.6rem); letter-spacing: -.03em; }
+main.learn > p { color: var(--muted); font-size: 1.1rem; max-width: 58ch; }
+.crumbs { margin: .5rem 0 0; font: 500 .8rem var(--mono-font); letter-spacing: .05em; }
+.crumbs a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.issue-date { color: var(--faint); font: 500 .76rem var(--mono-font);
+  letter-spacing: .07em; text-transform: uppercase; margin: .35rem 0 0; }
+.issue-list { list-style: none; padding: 0; display: grid; gap: 1rem; margin-top: 1.6rem; }
+.issue-card { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1.15rem; align-items: start;
+  padding: 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-lg);
+  background: var(--panel); background-image: var(--glass-card); box-shadow: var(--shadow-glass);
+  transition: border-color var(--transition), transform var(--transition); }
+.issue-card:hover { border-color: rgba(110, 168, 255, .5); transform: translateY(-2px); }
+.issue-card img { width: 7.5rem; height: auto; border-radius: 12px; display: block;
+  border: 1px solid var(--line); }
+.issue-card h2 { margin: 0; font-size: 1.42rem; }
+.issue-card h2 a { color: var(--ink); text-decoration: none; display: inline-flex;
+  align-items: center; min-height: var(--tap); }
+.issue-card h2 a:hover { color: var(--live); }
+.issue-card-noart { width: 7.5rem; aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line);
+  font: 400 2rem var(--head-font); color: var(--faint); }
+.issue-links { display: flex; flex-wrap: wrap; gap: .2rem .4rem; margin: .35rem 0 0; }
+.issue-links a { display: inline-flex; align-items: center; min-height: var(--tap);
+  padding: .45rem .8rem; border-radius: 14px; border: 1px solid var(--line); text-align: left;
+  color: var(--muted); font-weight: 600; font-size: .94rem; text-decoration: none;
+  transition: color var(--transition), border-color var(--transition), background var(--transition); }
+.issue-links a:hover { color: var(--ink); border-color: rgba(110, 168, 255, .55); background: var(--live-tint); }
+.issue-cover img, .article-art img { max-width: 100%; height: auto; border-radius: var(--radius);
+  border: 1px solid var(--line); display: block; box-shadow: var(--shadow-glass); }
+.article-art { margin: 1.4rem 0; }
+.article-art figcaption { color: var(--faint); font: 500 .78rem/1.5 var(--mono-font);
+  letter-spacing: .04em; margin-top: .55rem; }
+.article { margin-top: 1.6rem; }
+.article p, .article li { color: var(--ink-2); font-size: 1.06rem; line-height: 1.72; max-width: 68ch; }
+.article h2 { margin-top: 2.4rem; font-size: clamp(1.7rem, 4.5vw, 2.3rem); }
+.article h3 { margin-top: 1.8rem; }
+.article blockquote { margin: 1.3rem 0; padding: .4rem 1.2rem; border-left: 3px solid var(--live);
+  color: var(--ink); font-family: var(--head-font); font-style: italic; font-size: 1.22rem; line-height: 1.5; }
+.article pre { overflow-x: auto; padding: .9rem 1.05rem; background: var(--panel-2);
+  border: 1px solid var(--line); border-radius: var(--radius); font: .87rem/1.55 var(--mono-font); color: var(--ink-2); }
+.article code { font-family: var(--mono-font); font-size: .92em; color: var(--ai-ink); }
 .table-wrap { overflow-x: auto; }
-.article table { border-collapse: collapse; width: 100%; font-size: .95rem; }
-.article th, .article td { border: 1px solid var(--line); padding: .4rem .6rem; text-align: left; vertical-align: top; }
-.lessons-toc { border: 1px solid var(--line); border-radius: .75rem; padding: .25rem 1rem .75rem; background: var(--panel); }
-.lessons-toc li { margin: .4rem 0; }
-.lesson-mark { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; margin: 2rem 0 .5rem; padding: .5rem .75rem; border-radius: .5rem; background: var(--warn-bg); border: 1px solid var(--line); scroll-margin-top: 1rem; }
-.lesson-mark.is-target { outline: 3px solid var(--focus); outline-offset: 2px; }
-.lesson-tag { font: 700 .75rem/1 var(--body-font); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-.lesson-title { font-weight: 600; }
-.lesson-study { margin-left: auto; }
-.after-read { margin-top: 2.5rem; border-top: 1px solid var(--line); }
-.explainers { font-weight: 600; }
-.build-list { list-style: none; padding: 0; display: grid; gap: .75rem; }
-.build-card { border: 1px solid var(--line); border-radius: .75rem; padding: .75rem 1rem; background: var(--panel); }
-.build-card h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
-.build-facts { color: var(--muted); margin: 0; font-size: .95rem; }
+.article table { border-collapse: collapse; width: 100%; font-size: .98rem; }
+.article th, .article td { border: 1px solid var(--line); padding: .55rem .75rem; text-align: left; vertical-align: top; }
+.article th { font: 600 .74rem var(--mono-font); letter-spacing: .07em; text-transform: uppercase;
+  color: var(--faint); background: var(--panel-2); }
+.lessons-toc { border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: .6rem 1.2rem 1rem; background: var(--panel); background-image: var(--glass-card); }
+.lessons-toc li { margin: .45rem 0; color: var(--ink-2); }
+.lessons-toc li::marker { color: var(--live); font-family: var(--mono-font); }
+.lesson-mark { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: center;
+  margin: 2.2rem 0 .6rem; padding: .65rem .9rem; border-radius: 12px;
+  background: var(--live-tint); border: 1px solid rgba(110, 168, 255, .4); scroll-margin-top: 1rem; }
+.lesson-mark.is-target { outline: 2px solid var(--focus); outline-offset: 2px; }
+.lesson-tag { font: 600 .72rem/1 var(--mono-font); letter-spacing: .09em;
+  text-transform: uppercase; color: var(--live); }
+.lesson-title { font-weight: 650; color: var(--ink); }
+.lesson-study { margin-left: auto; display: inline-flex; align-items: center; min-height: var(--tap); font-weight: 650; }
+.after-read { margin-top: 2.8rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+.explainers { font-weight: 650; }
+.build-list { list-style: none; padding: 0; display: grid; gap: 1rem; margin-top: 1.4rem; }
+.build-card { border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 1.15rem 1.25rem; background: var(--panel); background-image: var(--glass-card);
+  box-shadow: var(--shadow-glass); border-left: 3px solid var(--violet);
+  transition: border-color var(--transition), transform var(--transition); }
+.build-card:hover { border-color: rgba(169, 154, 232, .55); border-left-color: var(--violet);
+  transform: translateY(-2px); }
+.build-card h2 { margin: 0 0 .35rem; font-size: 1.55rem; }
+.build-facts { color: var(--muted); margin: 0; font: 500 .85rem/1.6 var(--mono-font);
+  font-variant-numeric: tabular-nums; }
+.build-card .row { margin-bottom: 0; }
+@media (min-width: 64rem) {
+  main.learn { max-width: 64rem; }
+  .issue-list, .build-list { grid-template-columns: 1fr 1fr; }
+  .article { max-width: 46rem; }
+}
 @media (max-width: 30rem) {
-  .issue-card { grid-template-columns: 1fr; }
+  .issue-card { grid-template-columns: 5.5rem 1fr; gap: .85rem; padding: .95rem; }
+  .issue-card img, .issue-card-noart { width: 5.5rem; }
   .lesson-study { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .issue-card:hover, .build-card:hover { transform: none; }
 }
