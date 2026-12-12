@@ -94,7 +94,9 @@ function go(step, { focus = true } = {}) {
   if (step !== 'spec') $('#spec-restored').hidden = true;
   if (step === 'see') renderSeeStage();
   if (step === 'spec') renderSpecStage();
-  if (step === 'send') renderSend();
+  // A direct Build resume never visits Spend. Restore the server's current
+  // tier limits before offering a fix, including after a browser reload.
+  if (step === 'send' || step === 'try') renderSend();
   if (step === 'try') { renderTry(); renderGive(); }
   renderHeader();
   renderStepper();
@@ -1062,6 +1064,9 @@ function renderFixCard() {
       ? `Your comment: "${state.pendingFix}" Pick Fast or Best, then approve the fix.`
       : 'Comment below what to change. Your comment becomes the fix request, and you approve it here before anything is spent.';
   $('#fix-approve').hidden = !state.pendingFix;
+  $('#fix-approve').disabled = !fixBudget();
+  $('#fix-card-fresh').disabled = !fixBudget();
+  if (!fixBudget()) $('#fix-card-cost').textContent += ' Waiting for the maximum cost. Reload if it doesn’t appear.';
   $('#fix-card-fresh').hidden = (state.project?.fixesSinceConfirm || 0) < 2;
 }
 for (const r of $$('input[name="fix-tier"]')) r.addEventListener('change', () => { state.fixTier = r.value; state.fixTierTouched = true; renderFixCard(); });

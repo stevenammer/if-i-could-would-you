@@ -238,6 +238,8 @@ async function run(browserType, { fix = false, best = false } = {}) {
     await page.fill('#thread-input', 'The message shows but there is no confetti.');
     await page.click('#thread-send');
     await page.waitForFunction(() => !document.querySelector('#fix-approve').hidden, null, { timeout: 15_000 });
+    await page.waitForFunction(() => document.querySelector('#fix-card-cost').textContent.includes('Maximum for this fix: $'));
+    check(await page.isEnabled('#fix-approve'), 'fix approval has a server budget after the Build screen loads');
     await page.click('#fix-approve');
     await page.waitForFunction(() => document.querySelector('#build-status').textContent.includes('version 2 is ready'), null, { timeout: 30_000 });
     const originalVersion = new URL(previewSrc).pathname;
