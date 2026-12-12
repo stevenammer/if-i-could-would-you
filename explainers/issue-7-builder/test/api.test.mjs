@@ -164,10 +164,14 @@ test('uncertain sent errors (503) settle at the full reserve, never zero', async
   const { client, id } = await newProject(s);
   const before = (await s.client().get('/api/admin/spend', admin)).data;
   s.setScript([{ kind: 'status', status: 503, message: 'overloaded' }, { kind: 'status', status: 503 }, { kind: 'status', status: 503 }]);
-  await approveAndBuild(client, id);
-  assert.equal((await waitStatus(client, id)).data.status, 'failed');
+  const { approval } = await approveAndBuild(client, id);
+  const failed = (await waitStatus(client, id)).data;
+  assert.equal(failed.status, 'failed');
+  assert.equal(failed.errorCode, 'turn_budget');
+  assert.equal(s.calls().length, 1, 'another full reserve would exceed the quoted maximum');
   const after = (await s.client().get('/api/admin/spend', admin)).data;
-  assert.ok(after.totalSettledMicros - before.totalSettledMicros >= 3 * 2 * 16_384 * 6, 'each sent call settled at its reserve');
+  const charged = after.totalSettledMicros - before.totalSettledMicros;
+  assert.ok(charged >= 2 * 16_384 * 6 && charged <= approval.budgetMicros, 'uncertain send settled within approval');
   assert.equal(after.totalReservedMicros, 0);
 });
 

@@ -208,7 +208,7 @@ export function createBuilderApp(ctx) {
       id: project.id, skin: project.skin, see: project.see, spec: project.spec,
       specComplete: project.spec ? specComplete(project.spec) : false,
       specProblems: project.spec ? specProblems(project.spec) : ['spec'],
-      specHash: project.spec ? specHash(project.spec) : null,
+      specHash: project.spec ? specHash(project.spec) : null, specRev: Number(project.spec_rev),
       coach: project.coach, coachTurns: project.coach_turns, turnsLeft: Math.max(0, 6 - project.coach_turns),
       currentVersion: project.current_version, versions: versions.map((v) => ({ n: v.n, moderation: v.moderation, summary: v.summary, takenDown: v.taken_down, createdAt: v.created_at })),
       moderation: version ? version.moderation : null,
@@ -226,18 +226,18 @@ export function createBuilderApp(ctx) {
     };
   }
 
-  async function createJob(project, visitor, request, { kind, key, tier = 'fast', targetVersion = null, approvalId = null, input, stage = null, budgetMicros = null }) {
+  async function createJob(project, visitor, request, { kind, key, tier = 'fast', targetVersion = null, approvalId = null, input, stage = null, budgetMicros = null }, query = sql) {
     const id = ctx.uuid();
     const ip = clientIp(request, request.__ip);
     const day = easternDay(clock.now());
     try {
-      await sql(`INSERT INTO jobs (id, project_id, visitor_id, kind, idempotency_key, tier, target_version, approval_id, spec_rev, input_json, net_hash, net48_hash, created_at, stage, budget_micros)
+      await query(`INSERT INTO jobs (id, project_id, visitor_id, kind, idempotency_key, tier, target_version, approval_id, spec_rev, input_json, net_hash, net48_hash, created_at, stage, budget_micros)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13::timestamptz, $14, $15)`,
       [id, project.id, visitor.id, kind, key, tier, targetVersion, approvalId, project.spec_rev, JSON.stringify(input), ctx.netHash(ip, day), ctx.net48Hash(ip), nowIso(),
         stageOfKind(kind, stage), budgetMicros]);
     } catch (error) {
       if (error?.code !== '23505') throw error;
-      const rows = await sql(`SELECT id FROM jobs WHERE idempotency_key = $1 AND status IN ('queued', 'running', 'done', 'check_pending')`, [key]);
+      const rows = await query(`SELECT id FROM jobs WHERE idempotency_key = $1 AND status IN ('queued', 'running', 'done', 'check_pending')`, [key]);
       if (rows.length) return { id: rows[0].id, existing: true };
       throw error;
     }
@@ -531,6 +531,9 @@ export function createBuilderApp(ctx) {
       if (rev !== Number(project.spec_rev)) fail(409, 'spec_changed', 'The plan changed since you reviewed it. Look at the current plan and approve it again.', { specHash: hash, specRev: Number(project.spec_rev) });
     }
     if (!project.spec || !specComplete(project.spec)) fail(400, 'spec_incomplete', 'The plan is missing something. Fill in every part first.', { problems: specProblems(project.spec) });
+    if (operation === 'fix' && body.expectedSourceVersion !== undefined && body.expectedSourceVersion !== project.current_version) {
+      fail(409, 'version_changed', 'The version changed. Reload and check the latest version before approving a fix.');
+    }
     if (operation === 'fix' && !project.current_version) fail(409, 'no_version', 'Build it once before you fix it.');
     // CONTRACT v4 section 6: the reader's own budget for this turn, checked here and again at build or fix.
     let budgetMicros = null;
@@ -699,6 +702,9 @@ export function createBuilderApp(ctx) {
     const replayJobId = await replayApprovalJob(approval);
     if (replayJobId) return json(202, { jobId: replayJobId, existing: true });
     if (!project.current_version) fail(409, 'no_version', 'Build it once before you fix it.');
+    if (approval.source_version !== project.current_version) {
+      fail(409, 'version_changed', 'The version changed after approval. Review it and approve a new fix.');
+    }
     const report = {};
     for (const k of ['tapped', 'expected', 'got']) {
       if (typeof body[k] !== 'string' || !body[k].trim() || body[k].length > 1000) fail(400, 'bad_request', 'Tell the AI what you did, what you expected, and what actually happened.');

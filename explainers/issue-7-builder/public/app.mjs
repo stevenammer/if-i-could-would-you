@@ -760,6 +760,17 @@ function renderLivingPost() {
 function fixTier() {
   return $('input[name="fix-tier"]:checked')?.value || (state.project?.bundle ? 'best' : 'fast');
 }
+function reviewedPlan() {
+  const p = state.project;
+  if (!p?.specHash || !Number.isInteger(p.specRev) || p.id !== state.projectId) {
+    throw new Error('Reload and review the latest plan before approving.');
+  }
+  return { expectedSpecHash: p.specHash, expectedSpecRev: p.specRev };
+}
+function fixBudget() {
+  const tiers = state.send?.tiers;
+  return fixTier() === 'best' ? tiers?.best?.maxMicros : tiers?.fast?.minFixMicros;
+}
 function renderFixCard() {
   const card = $('#fix-card');
   if (!card) return;
@@ -778,6 +789,7 @@ function renderFixCard() {
     ? (state.send?.tiers?.best?.typicalMicros ?? state.config?.expected?.best)
     : (est?.fastFixTypicalMicros ?? state.config?.expected?.fast);
   $('#fix-card-cost').textContent = `Estimate, not a charge: a typical ${tierValue === 'best' ? 'Best' : 'Fast'} fix uses about ${money(typical ?? 100_000)}${tierValue === 'fast' && est ? ` (based on ${est.basis})` : " (the server's typical figure for that choice)"}, out of your per-person budget for everything here. The exact amount shows in your tries after it runs. Nothing is spent until you approve.`;
+  if (fixBudget()) $('#fix-card-cost').textContent += ` Maximum for this fix: $${centsUp(fixBudget())}.`;
   $('#fix-card-note').textContent = bestOnly
     ? `This version was built with Best, so a fix uses Best too.${state.pendingFix ? ` Your comment: "${state.pendingFix}" Approve the fix here.` : ' Comment below what to change, then approve the fix here.'} Or build again with your own budget from the buttons above.`
     : state.pendingFix
@@ -1427,6 +1439,8 @@ async function fillBuildTries() {
   if (!list || !state.projectId) return;
   let data;
   try { data = await api('GET', `/api/projects/${state.projectId}/send`); } catch { return; }
+  state.send = data;
+  renderFixCard();
   list.textContent = '';
   if (!data.turns?.length) { const li = document.createElement('li'); li.textContent = 'No tries yet, so nothing spent on building.'; list.appendChild(li); return; }
   for (const t of data.turns) {
@@ -1445,7 +1459,9 @@ async function askFix(freshStart, { report: given = null, errEl = null } = {}) {
   const report = given || { tapped: $('#fix-tapped').value.trim(), expected: $('#fix-expected').value.trim(), got: $('#fix-got').value.trim() };
   if (!report.tapped || !report.expected || !report.got) return showError(err, 'Comment below what to change first, or fill in what you did, what you expected, and what actually happened.');
   try {
-    const approval = await api('POST', `/api/projects/${state.projectId}/approve`, { tier: fixTier(), operation: 'fix', provider: state.provider });
+    const budgetMicros = fixBudget();
+    if (!budgetMicros) throw new Error('Reload to check the cost before approving a fix.');
+    const approval = await api('POST', `/api/projects/${state.projectId}/approve`, { ...reviewedPlan(), expectedSourceVersion: state.project.currentVersion, budgetMicros, tier: fixTier(), operation: 'fix', provider: state.provider });
     const token = await turnstileToken('turnstile-fix', 'build');
     term('$ asking the AI to fix it');
     await api('POST', `/api/projects/${state.projectId}/fix`, { ...report, error: state.lastGiftError, tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, freshStart, applyProposalEntryId: state.applyProposalEntryId || undefined });
@@ -2053,7 +2069,7 @@ $('form[data-spend]').addEventListener('submit', async (e) => {
   button.disabled = true;
   try {
     const t = spendTier();
-    const approval = await api('POST', `/api/projects/${pid()}/approve`, { tier: t, operation: 'build', budgetMicros, provider: state.provider });
+    const approval = await api('POST', `/api/projects/${pid()}/approve`, { ...reviewedPlan(), tier: t, operation: 'build', budgetMicros, provider: state.provider });
     const token = await turnstileToken('turnstile-build', 'build');
     term(`$ send: ${t === 'best' ? 'Best' : 'Fast'}, up to ${money(budgetMicros)}`);
     await api('POST', `/api/projects/${pid()}/build`, { tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, specHash: approval.specHash, applyProposalEntryId: state.applyProposalEntryId || undefined });

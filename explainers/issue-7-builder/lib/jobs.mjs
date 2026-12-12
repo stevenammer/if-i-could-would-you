@@ -219,7 +219,7 @@ export async function runJob(ctx, jobId) {
 // Stale-job guard (round 10 #12): the project must still exist on the same revision, the job must still be ours,
 // and the visitor must not have been marked under 18.
 async function guard(ctx, job) {
-  const rows = await ctx.sql(`SELECT p.id, p.spec_rev, v.under18, j.status, j.attempts FROM jobs j
+  const rows = await ctx.sql(`SELECT p.id, p.spec_rev, p.current_version, v.under18, j.status, j.attempts FROM jobs j
     JOIN projects p ON p.id = j.project_id JOIN visitors v ON v.id = j.visitor_id WHERE j.id = $1`, [job.id]);
   const row = rows[0];
   if (!row) throw new Cancelled('gone');
@@ -229,6 +229,9 @@ async function guard(ctx, job) {
     throw new Cancelled('under18');
   }
   if (row.status !== 'running' || Number(row.attempts) !== Number(job.attempts)) throw new Cancelled('superseded');
+  if (job.input_json?.sourceVersion != null && job.input_json.sourceVersion !== row.current_version) {
+    throw new JobStop('failed', 'version_changed', 'The version changed. Review it and approve a new fix.');
+  }
   // A fix is authorized against a plan revision exactly like a build: if the plan changed
   // after authorization (even while the job sat queued), the approval is void and the job
   // must fail before spending, not build the old plan over the reader's edit.
@@ -368,6 +371,12 @@ export async function callLadder(ctx, job, { call, tier, payer, request, inputBy
       }
     }
     for (let attempt = 0; attempt < 3; attempt++) {
+      // Legacy clients omit a turn budget. Their approval still quotes a maximum
+      // reader charge. Count previous attempts before authorizing another send.
+      if (approved && payer === 'reader' && job.budget_micros == null &&
+          (job._turnUsed || 0) + reserveMicros({ call, tier, inputBytes, price: rung.price }) > approved.maxMicros) {
+        throw new JobStop('failed', 'turn_budget', MESSAGES.turnBudget);
+      }
       const result = await callOnce(ctx, job, { call, tier, payer, rung, request, inputBytes });
       if (!result.error) return result;
       last = result;

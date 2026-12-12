@@ -285,6 +285,20 @@ test('B8 concurrent double authorization of one proposal applies it once; re-app
 
 // ------------------------------------------------------------------ cross-project isolation
 
+test('a second unused fix approval cannot be applied to a new version, but replay stays safe', async () => {
+  const { client, id } = await builtProject();
+  const first = await approve(client, id, 'fix');
+  const second = await approve(client, id, 'fix');
+  s.setScript([{ text: HTML_OK() }, { json: { verdict: 'allowed' } }]);
+  const original = await fixWith(client, id, first);
+  assert.equal((await waitStatus(client, id)).data.status, 'done');
+  assert.equal((await fixWith(client, id, first)).data.jobId, original.data.jobId);
+  assert.equal((await fixWith(client, id, second)).status, 409);
+  const stale = await client.post(`/api/projects/${id}/approve`, { operation: 'fix', tier: 'fast', expectedSourceVersion: 1 });
+  assert.equal(stale.status, 409);
+  assert.equal(s.calls().filter(c => c.call === 'fix').length, 1);
+});
+
 test('B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak', async () => {
   const a = await project();
   const b = await project(); // different visitor
@@ -422,11 +436,19 @@ test('C1 composed: discuss during running build + budget exhaustion + stale prop
   const approval = await approve(client, id);
   s.setScript([{ kind: 'sleep', ms: 1500 }, { json: { verdict: 'allowed' } }]);
   assert.equal((await buildWith(client, id, approval)).status, 202);
+  // A queued HTTP 202 doesn't imply the worker has reserved yet. Wait until
+  // its fake provider was called, then drain only the unreserved room.
+  const deadline = Date.now() + 5000;
+  while (!s.calls().some((c) => c.call === 'build')) {
+    assert.ok(Date.now() < deadline, 'build did not start');
+    await new Promise((r) => setTimeout(r, 10));
+  }
   // During the build, drain the person budget, then comment: reply cannot run,
   // comment must queue, running build must be untouched.
   const visitor = (await s.ctx.sql('SELECT visitor_id FROM projects WHERE id = $1', [id]))[0].visitor_id;
-  await s.ctx.sql(`INSERT INTO ledger_people (visitor_id, reserved_micros, settled_micros) VALUES ($1, 0, 4999999)
-    ON CONFLICT (visitor_id) DO UPDATE SET settled_micros = 4999999`, [visitor]);
+  const drained = await s.ctx.sql(`UPDATE ledger_people SET settled_micros = 4999999 - reserved_micros
+    WHERE visitor_id = $1 AND reserved_micros > 0 RETURNING visitor_id`, [visitor]);
+  assert.equal(drained.length, 1, 'budget drain happened during a reserved build');
   const during = await client.post(`/api/projects/${id}/thread/comment`, { message: 'Add a ribbon on top', stage: 'build' });
   assert.equal(during.data.action, 'queued', JSON.stringify(during.data));
   const done = await waitStatus(client, id, { timeoutMs: 15_000 });

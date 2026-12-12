@@ -310,8 +310,11 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
     const held = await withRunLock(run.run_id, async () => {
       const used = await runLedgerMicros(sql, run.run_id);
       if (used + reserve > Number(run.max_micros)) return { refused: 'run' };
-      const bumped = await sql(`UPDATE engine_runs SET calls = calls + 1 WHERE run_id = $1 AND state IN ('queued', 'running') RETURNING calls`, [run.run_id]);
-      if (!bumped.length) return { refused: 'ended' };
+      const bumped = await sql(`UPDATE engine_runs SET calls = calls + 1 WHERE run_id = $1 AND state IN ('queued', 'running') AND calls < $2 RETURNING calls`, [run.run_id, maxCalls]);
+      if (!bumped.length) {
+        const [current] = await sql('SELECT state FROM engine_runs WHERE run_id = $1', [run.run_id]);
+        return { refused: LIVE.includes(current?.state) ? 'steps' : 'ended' };
+      }
       const n = Number(bumped[0].calls);
       const key = `job:${run.run_id}:gw:${n}`;
       const reserved = await ctx.ledger.reserve({ key, visitorId: job ? job.visitor_id : null, netHash: job ? job.net_hash : null, micros: reserve, payer: job ? 'reader' : 'site',
@@ -321,6 +324,10 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
       return { key };
     });
     if (held.refused === 'ended') return refuse(403, 'run_ended', 'That run has ended.');
+    if (held.refused === 'steps') {
+      await stopRun(run.run_id, 'cap_reached', `The build reached its limit of ${maxCalls} model calls.`);
+      return refuse(402, 'cap_reached', 'This run has used all its model calls.');
+    }
     if (held.refused) {
       await stopRun(run.run_id, 'cap_reached', held.refused === 'run' ? 'The build reached the spending limit you approved.' : 'The build reached a spending limit.');
       return refuse(402, 'cap_reached', 'This run has reached its spending limit.');

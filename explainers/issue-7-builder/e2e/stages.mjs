@@ -42,6 +42,8 @@ async function run(viewport) {
   try {
     const context = await browser.newContext({ acceptDownloads: true, viewport: viewport.size });
     const page = await context.newPage();
+    const approvals = [];
+    page.on('request', r => { if (r.url().endsWith('/approve')) approvals.push(r.postDataJSON()); });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const noOverflow = async (where) => {
@@ -225,6 +227,8 @@ async function run(viewport) {
     check(!(await page.isVisible('#fix-tapped')), 'detailed fix form stays demoted');
     await page.click('#fix-approve');
     await page.waitForSelector('#versions li:nth-child(2)', { state: 'attached', timeout: 60_000 });
+    check(approvals.some(a => a.operation === 'build') && approvals.every(a => a.expectedSpecHash && Number.isInteger(a.expectedSpecRev)), 'approval carries reviewed plan and revision');
+    check(approvals.some(a => a.operation === 'fix' && a.expectedSourceVersion === 1 && a.budgetMicros === 294912), 'fix binds source version and spending limit');
     check((await page.textContent('#versions')).includes('Version 2'), 'the fix landed as version 2');
     await page.waitForFunction(() => document.querySelector('#build-tries').textContent.includes('fix (from your comment)'), null, { timeout: 15_000 });
     check(new RegExp(`Fast fix \\(from your comment\\): this try cost you ${MONEY}`).test(await page.textContent('#build-tries')), `per-try costs include the comment fix: ${await page.textContent('#build-tries')}`);

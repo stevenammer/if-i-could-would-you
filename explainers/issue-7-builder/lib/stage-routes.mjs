@@ -714,17 +714,6 @@ export function registerStageRoutes(d) {
             : 'Already saved in the thread; it stays queued for the next build.' });
       }
       const queuedOnly = (note) => json(201, { entry, existing, queued: true, action: 'queued', stage, fixRequest, note });
-      // One reply at a time, but words are never refused: a comment posted while a reply is
-      // being written queues like any other and is grounded into the next discussion/build.
-      const activeDiscuss = (await sql(`SELECT id FROM jobs WHERE project_id = $1 AND kind = 'discuss'
-        AND status IN ('queued', 'running') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
-      if (activeDiscuss) {
-        return queuedOnly('Saved and queued for the next build. I am still answering your last comment; this one is in the thread and the next build will address it.');
-      }
-      const used = await countJobs(project.id, "kind = 'discuss'");
-      if (used >= STAGE_LIMITS.discussTurns) {
-        return queuedOnly('Saved and queued for the next build. That is the discussion limit here, so no reply this time; authorizing a build is what applies it.');
-      }
       if (await ctx.restReason()) {
         return queuedOnly('Saved and queued for the next build. Replies are resting right now, so no answer yet; nothing has been spent.');
       }
@@ -738,8 +727,25 @@ export function registerStageRoutes(d) {
           basis: est?.basis ?? null, bestTypicalMicros: AGENT.expectedMicros, bestMaxMicros: agentMaxMicros ?? AGENT.maxMicros,
           personRemainingMicros: remaining };
       })() : null;
-      const job = await createJob(project, visitor, request, { kind: 'discuss', key: `discuss:${entry.id}`,
-        stage: 'send', input: { stage, message, entryId: entry.id, ...(estimate ? { estimate } : {}) } });
+      // Serialize admission through INSERT on one connection. The lock and reads must
+      // be separate statements so a waiting transaction sees its predecessor's commit.
+      const job = await sql.transaction(async (tx) => {
+        await tx("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`discuss:${project.id}`]);
+        // One reply at a time, but words are never refused: a comment posted while a reply is
+        // being written queues like any other and is grounded into the next discussion/build.
+        const activeDiscuss = (await tx(`SELECT id FROM jobs WHERE project_id = $1 AND kind = 'discuss'
+          AND status IN ('queued', 'running') ORDER BY seq DESC LIMIT 1`, [project.id]))[0];
+        if (activeDiscuss) {
+          return queuedOnly('Saved and queued for the next build. I am still answering your last comment; this one is in the thread and the next build will address it.');
+        }
+        const [{ n: used }] = await tx("SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'discuss'", [project.id]);
+        if (used >= STAGE_LIMITS.discussTurns) {
+          return queuedOnly('Saved and queued for the next build. That is the discussion limit here, so no reply this time; authorizing a build is what applies it.');
+        }
+        return createJob(project, visitor, request, { kind: 'discuss', key: `discuss:${entry.id}`,
+          stage: 'send', input: { stage, message, entryId: entry.id, ...(estimate ? { estimate } : {}) } }, tx);
+      });
+      if (job instanceof Response) return job;
       if (!job.existing) ctx.enqueue(job.id);
       return json(202, { entry, existing, queued: true, action: 'discuss', stage, fixRequest, jobId: job.id,
         note: active

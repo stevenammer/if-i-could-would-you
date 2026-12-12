@@ -388,6 +388,17 @@ test('settled spend counts toward the cap: a second call passes at exactly settl
   assert.equal(await errOf(refused), 'cap_reached');
 });
 
+test('two simultaneous requests for the last step can only reserve and forward once', async () => {
+  const { world, ctx } = await makeWorld();
+  await world.addRun('last-call', { calls: 29 });
+  const gw = createGateway(ctx, { maxCalls: 30 });
+  const replies = await Promise.all([callAs(gw, 'last-call'), callAs(gw, 'last-call')]);
+  assert.deepEqual(replies.map(r => r.status).sort(), [200, 402]);
+  assert.equal((await world.run('last-call')).calls, 30);
+  assert.equal(world.reserveCalls.length, 1);
+  assert.equal(upstreamHits.length, 1);
+});
+
 test('reaching maxCalls refuses 402 before any reserve is made for that call', async () => {
   const { world, ctx } = await makeWorld();
   await world.addRun('chatty');
