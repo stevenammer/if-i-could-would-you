@@ -1340,6 +1340,12 @@ let giftAlive = 0;
 const giftFrame = () => $('#preview-frame');
 function setGiftSrc(url) {
   const frame = giftFrame();
+  // A late progress poll can refresh the two-hour signature seconds after
+  // the reader starts playing. Keep that document, never a different version.
+  const signature = /^(.*\/raw\/[0-9a-f-]{36}(?:\/c\/|\?cap=))(\d{9,12})\.[\w-]{32}\/?$/;
+  const before = frame.getAttribute('src')?.match(signature);
+  const after = url?.match(signature);
+  if (before && after && before[1] === after[1] && Number(before[2]) * 1000 > Date.now() + 60_000) return;
   giftLoads = 0;
   if (url) frame.src = url; else frame.removeAttribute('src');
 }

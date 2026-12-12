@@ -168,6 +168,16 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
   check(await page.locator('ul.stopping li').count() === 5, 'stopping-rule questions kept');
   // Skins keep the spec and the preview: same title on screen, same /raw/ path, same sandboxed frame.
   const previewSrc = await page.getAttribute('iframe[data-gift]', 'src');
+  if (best && browserType.name() === 'chromium') {
+    // A late five-second progress poll used to reload the same version and erase the first tap.
+    const preview = page.frameLocator('#preview-frame');
+    await preview.locator('#box').click();
+    await preview.locator('#msg').waitFor({ state: 'visible' });
+    await page.waitForTimeout(6700);
+    check(await preview.locator('#msg').isVisible(), 'first tap survives the final progress refresh');
+    await preview.locator('#seal').click();
+    await preview.locator('#msg').waitFor({ state: 'hidden' });
+  }
   await bothSkins(page, 'try', async (skin) => {
     check(await page.locator('iframe[data-gift]').count() === 1, `one gift frame in ${skin}`);
     check(await page.getAttribute('iframe[data-gift]', 'src') === previewSrc, `same preview in ${skin}`);
@@ -206,9 +216,12 @@ async function run(browserType, skin, { fix = false, best = false } = {}) {
     await page.waitForFunction(() => !document.querySelector('#fix-approve').hidden, null, { timeout: 15_000 });
     await page.click('#fix-approve');
     await page.waitForSelector('#versions li:nth-child(2)', { state: 'attached', timeout: 30_000 });
+    const originalVersion = new URL(src).pathname;
+    await page.waitForFunction((old) => new URL(document.querySelector('#preview-frame').src).pathname !== old, originalVersion);
     await page.click('#try-more summary');
     await page.getByRole('button', { name: 'Go back to version 1' }).click();
     await page.waitForFunction(() => document.querySelector('#versions').textContent.includes('Version 1, the one you see now'));
+    check(new URL(await page.getAttribute('#preview-frame', 'src')).pathname === originalVersion, 'revert restores the original preview');
   }
 
   await page.getByRole('button', { name: "It works. Let's give it." }).click();
