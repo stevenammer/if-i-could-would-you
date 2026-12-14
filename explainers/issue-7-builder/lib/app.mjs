@@ -488,7 +488,6 @@ export function createBuilderApp(ctx) {
     rate(request, 'debrief', 6);
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
-    rate(request, 'debrief', 6);
     await readJson(request, 1024);
     const existing = await sql(`SELECT * FROM debriefs WHERE project_id = $1 AND state = 'ready'`, [project.id]);
     if (existing.length) return json(200, debriefView(existing[0]));
@@ -637,7 +636,6 @@ export function createBuilderApp(ctx) {
     rate(request, 'approve', 10);
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
-    rate(request, 'approve', 12);
     const body = await readJson(request, 4096);
     const tier = body.tier === 'best' ? 'best' : body.tier === 'fast' || body.tier === undefined ? 'fast' : null;
     const operation = body.operation === 'fix' ? 'fix' : body.operation === 'build' || body.operation === undefined ? 'build' : null;
