@@ -98,6 +98,11 @@ async function makeWorld({ upstream } = {}) {
     async reserve(args) {
       world.reserveCalls.push(args);
       if (world.reserveRefusal) return { ok: false, reason: world.reserveRefusal };
+      // Mirror the real ledger's guard contract (redteam B9): the check runs
+      // against the database and a false check refuses as 'stage_cap' with no
+      // reservation written. Without this the stub silently dropped the run-cap
+      // guard the gateway now delegates to the ledger transaction.
+      if (args.guard && !(await args.guard.check(sql))) return { ok: false, reason: 'stage_cap' };
       try {
         await sql("INSERT INTO reservations (id, idempotency_key, visitor_id, net_hash, day_et, payer, micros, state, created_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7, 'reserved', $8, $9)",
           [randomUUID(), args.key, args.visitorId ?? null, args.netHash ?? null, DAY_ET, args.payer, args.micros, NOW_ISO, EXPIRES_ISO]);

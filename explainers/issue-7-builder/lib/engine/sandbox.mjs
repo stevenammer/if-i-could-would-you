@@ -37,8 +37,10 @@ export function containerArgs({ runId, specPath, outDir, gatewayDir = join(dirna
   if (!runId || !specPath || !outDir) throw new TypeError('containerArgs needs runId, specPath and outDir');
   if (basename(outDir) === '' || specPath.includes(',') || outDir.includes(',') || gatewayDir.includes(',')) throw new TypeError('bad path');
   // The args must run as-is given only the spec file and the out folder: the gateway socket folder is derived here, so
-  // it's created here when missing (this user, 0700). The container runs as this same user (sandboxUser), so it can
-  // enter gw and write out with no caller prep.
+  // it's created here when missing (this user, 0700), and a missing out folder is created the same way - on a root
+  // host the chown below otherwise dies ENOENT on an out folder nobody made yet. The container runs as this same
+  // user (sandboxUser), so it can enter gw and write out with no caller prep.
+  if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
   if (!existsSync(gatewayDir)) mkdirSync(gatewayDir, { recursive: true, mode: 0o700 });
   const user = sandboxUser();
   if (user === SANDBOX.user && process.getuid?.() === 0) {

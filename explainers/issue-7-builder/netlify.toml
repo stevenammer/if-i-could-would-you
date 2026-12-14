@@ -35,9 +35,11 @@
     Referrer-Policy = "no-referrer"
     X-Frame-Options = "DENY"
     # Builder pages only: microphone=(self) lets the composer Talk dictation run on this
-    # origin. It never delegates to the cross-origin gift frame (no allow attribute, sandbox
-    # without microphone, gift origin denies it too). Camera/geolocation stay denied.
-    Permissions-Policy = "camera=(), microphone=(self), geolocation=()"
+    # origin, clipboard-write=(self) keeps the copy-link buttons working. Neither delegates
+    # to the cross-origin gift frame (no allow attribute, sandbox without microphone, gift
+    # origin denies both). Everything else powerful stays denied (Dec 13 redteam F3); this
+    # string must match BUILDER_PERMISSIONS_POLICY in lib/headers.mjs.
+    Permissions-Policy = "accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), bluetooth=(), camera=(), clipboard-read=(), clipboard-write=(self), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), keyboard-map=(), local-fonts=(), magnetometer=(), microphone=(self), midi=(), payment=(), picture-in-picture=(), pointer-lock=(), publickey-credentials-create=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), speaker-selection=(), usb=(), web-share=(), window-management=(), xr-spatial-tracking=()"
     Strict-Transport-Security = "max-age=31536000"
     # Content-Security-Policy (with frame-src GIFT_ORIGIN) comes from dist/_headers, written by build.mjs.
 
@@ -46,5 +48,6 @@
   [headers.values]
     Cache-Control = "private, no-store"
     X-Robots-Tag = "noindex"
-    # Function routes are not pages: no microphone, camera or geolocation, whatever /* says.
-    Permissions-Policy = "geolocation=(), camera=(), microphone=()"
+    # Function routes are not pages: the full denied policy, whatever /* says. Must match
+    # DENIED_PERMISSIONS_POLICY in lib/headers.mjs.
+    Permissions-Policy = "accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), bluetooth=(), camera=(), clipboard-read=(), clipboard-write=(), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), keyboard-map=(), local-fonts=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), pointer-lock=(), publickey-credentials-create=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), speaker-selection=(), usb=(), web-share=(), window-management=(), xr-spatial-tracking=()"

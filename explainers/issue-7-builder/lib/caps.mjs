@@ -1,9 +1,15 @@
 // Plan 6.6 as data: the money caps and the one per-call limits table. All money is integer micros (USD x 1,000,000).
+// Identity residual (redteam B1, accepted architecture): the person cap keys on
+// the visitor cookie, so it is $5 per browser profile, ever - clearing cookies
+// mints a new visitor. There is deliberately no account/identity system. The
+// bounds that hold against identity cycling are the network cap (reader- and
+// site-paid alike), the $20 Eastern-day cap and the $100 total cap; the worst
+// case is denial-of-wallet against those, never spend past them.
 export const CAPS = Object.freeze({
   total: 100_000_000,   // $100 for the whole run
   day: 20_000_000,      // $20 per Eastern day
-  network: 10_000_000,  // $10 per network per Eastern day
-  person: 5_000_000,    // $5 per person (browser), ever
+  network: 10_000_000,  // $10 per network per Eastern day, every payer
+  person: 5_000_000,    // $5 per person (browser cookie), ever, reader-paid only
   freeRecoveries: 3,    // free automatic recoveries per visitor, ever
   hourlyBuildsSite: 60,
   hourlyBuilds48: 20,
@@ -51,9 +57,12 @@ export const LIMITS = Object.freeze({
     fast: { maxInputBytes: 110 * KB, maxOutputTokens: 2048, timeoutMs: 90_000, price: 'flash' },
     best: { maxInputBytes: 110 * KB, maxOutputTokens: 2048, timeoutMs: 90_000, price: 'flash' },
   }),
+  // Reserve basis is prompt bytes + estimated image tokens (tile estimate in jobs.mjs),
+  // not the image file size: 32 KB of input-token room covers a ~12k-pixel-square image
+  // at 258 tokens per 768px tile. Larger estimates are refused before any reserve.
   import_vision: Object.freeze({
-    fast: { maxInputBytes: 8 * KB, maxOutputTokens: 1024, timeoutMs: 20_000, price: 'flash' },
-    best: { maxInputBytes: 8 * KB, maxOutputTokens: 1024, timeoutMs: 20_000, price: 'flash' },
+    fast: { maxInputBytes: 32 * KB, maxOutputTokens: 1024, timeoutMs: 20_000, price: 'flash' },
+    best: { maxInputBytes: 32 * KB, maxOutputTokens: 1024, timeoutMs: 20_000, price: 'flash' },
   }),
   // The Vision Quest coach (Issue 4's interview, ported): one conversation turn, and the one extraction call
   // that turns the transcript into the three See answers. Both See, both at the helper's prices.
@@ -150,6 +159,10 @@ export const IMPORT_LIMITS = Object.freeze({
   parseTimeoutMs: 15_000,
   parseMemoryMb: 256,
   maxConversations: 500,
+  // Chat-export conversations waiting for the reader's pick: total stored text across all of
+  // them, so a small highly-compressible export cannot park tens of MB of rows (redteam D1).
+  // Picking deletes the pending rows; the purge deletes any left after a day.
+  maxPendingBytes: 2 * 1024 * 1024,
   sourceMax: 40,
 });
 

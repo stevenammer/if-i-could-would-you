@@ -151,7 +151,7 @@ test('paste: at the cap, a bad kind and an oversized text are still 400, both be
   assert.equal((await paste(client, id, 'x')).status, 409, 'only a valid paste reaches the count check');
 });
 
-test('duplicates: the same paste twice stores two imports, and the same conversation picked twice stores two', async () => {
+test('duplicates: the same paste twice stores two imports; a pick consumes the pending export (redteam D1)', async () => {
   const { client, id } = await fresh();
   const body = { source: 'my notes', kind: 'notes', text: 'problem: cards arrive late' };
   assert.equal((await client.post(`/api/projects/${id}/imports`, body)).status, 201);
@@ -159,9 +159,12 @@ test('duplicates: the same paste twice stores two imports, and the same conversa
   const after2 = (await list(client, id)).imports;
   assert.equal(after2.length, 2);
   assert.deepEqual(after2.map((i) => [i.source, i.kind]), [['my notes', 'notes'], ['my notes', 'notes']]);
-  // Picking does not consume the pending conversation.
+  // Picking consumes the pending export: unpicked conversations are not kept. Bringing the
+  // same export again and picking again still stores a second copy.
   await upload(s, client, id, 'conversations.json', strToU8(JSON.stringify(chatExport(1))));
   assert.equal((await client.post(`/api/projects/${id}/imports/pick`, { refs: ['c-1'] })).status, 201);
+  assert.equal((await client.post(`/api/projects/${id}/imports/pick`, { refs: ['c-1'] })).status, 404);
+  await upload(s, client, id, 'conversations.json', strToU8(JSON.stringify(chatExport(1))));
   assert.equal((await client.post(`/api/projects/${id}/imports/pick`, { refs: ['c-1'] })).status, 201);
   assert.equal((await list(client, id)).imports.length, 4);
 });
@@ -276,7 +279,7 @@ test('files: an image at the import cap is refused 409 and no vision call is mad
   const { client, id } = await fresh();
   for (let i = 0; i < MAXN; i++) await paste(client, id, 'x');
   const before = s.calls().length;
-  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0, 0, 0, 0]);
   const r = await upload(s, client, id, 'note.png', png);
   assert.deepEqual([r.status, r.data.error], [409, 'import_cap']);
   assert.equal(s.calls().length, before, 'the count is checked before the vision job exists');
@@ -441,7 +444,7 @@ test('assessment checks: settled, open and assumption lists are capped, and a qu
   const imports = [{ id: 'i1', text: 'alpha beta gamma delta' }];
   const out = validAssessment({
     maturity: 'spec',
-    settled: Array.from({ length: 61 }, (_, i) => ({ key: `k${i}`, answer: 'yes', from: [{ importId: 'i1', quote: 'alpha' }] })),
+    settled: Array.from({ length: 61 }, (_, i) => ({ key: `k${i}`, answer: 'alpha', from: [{ importId: 'i1', quote: 'alpha' }] })),
     open: Array.from({ length: 41 }, (_, i) => ({ key: `o${i}`, question: 'What about it?' })),
     assumptions: Array.from({ length: 21 }, (_, i) => ({ text: `assumption ${i}`, from: [] })),
     conflicts: [], opportunities: [], inferred: [],
@@ -453,7 +456,7 @@ test('assessment checks: settled, open and assumption lists are capped, and a qu
     maturity: 'idea',
     settled: [
       { key: 'a', answer: 'x', from: [{ importId: 'i1', quote: 'al' }] },
-      { key: 'b', answer: 'y', from: [{ importId: 'i1', quote: 'alp' }] },
+      { key: 'b', answer: 'alp', from: [{ importId: 'i1', quote: 'alp' }] },
     ],
     open: [], assumptions: [], conflicts: [], opportunities: [], inferred: [],
   }, imports);

@@ -21,9 +21,21 @@
     openButton.focus();
   }
 
+  function teardown() {
+    if (!frame) return;
+    frame.remove(); frame = null;
+    say('This gift tried to open another page, so I closed it.');
+  }
+  function onScreen() {
+    if (!frame) return false;
+    var r = frame.getBoundingClientRect();
+    return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+  }
+
   function open() {
     if (frame) return;
     loads = 0;
+    lastAlive = 0;
     say('');
     frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts');
@@ -33,10 +45,7 @@
     frame.addEventListener('load', function () {
       loads += 1;
       // A second load means the gift navigated itself somewhere. Tear it down and say so.
-      if (loads > 1) {
-        frame.remove(); frame = null;
-        say('This gift tried to open another page, so I closed it.');
-      }
+      if (loads > 1) teardown();
     });
     frame.src = body.getAttribute('data-raw');
     before.hidden = true;
@@ -52,11 +61,17 @@
     if (data.i7 === 'gift-alive') { lastAlive = Date.now(); return; }
     if (data.i7 === 'gift-error') say('Something in this gift broke: ' + String(data.message || '').slice(0, 200));
   });
-  // A frozen gift is flagged only while the page is visible; switching apps resets the clock.
-  document.addEventListener('visibilitychange', function () { lastAlive = Date.now(); });
+  // A heartbeat that was beating and then stops, while the frame is on screen, means the gift
+  // navigated to a page whose load event is being held open (Dec 13 redteam F1: the slow attacker
+  // page inside the trusted wrapper) or froze. Either way, tear it down instead of leaving it up:
+  // the reporter beats every 2 s, so 7 s of on-screen silence is not a healthy gift. Switching
+  // apps or scrolling the frame away throttles its timers; that resets the clock instead.
+  document.addEventListener('visibilitychange', function () { if (lastAlive) lastAlive = Date.now(); });
   setInterval(function () {
-    if (frame && document.visibilityState === 'visible' && lastAlive && Date.now() - lastAlive > 12000) say('This gift seems stuck. You can close it and open it again.');
-  }, 4000);
+    if (!frame || !lastAlive || loads < 1) return;
+    if (document.visibilityState !== 'visible' || !onScreen()) { lastAlive = Date.now(); return; }
+    if (Date.now() - lastAlive > 7000) teardown();
+  }, 1000);
 
   openButton.addEventListener('click', open);
   document.getElementById('decline').addEventListener('click', function () {

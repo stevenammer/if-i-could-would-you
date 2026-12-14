@@ -240,7 +240,8 @@ test('an image is read by one vision call charged to See and kept only as text',
   const { client, id } = await fresh();
   s.setScript([{ kind: 'ok', text: 'A sticky note: problem: the card never arrives on time.' }]);
   const before = s.calls().length;
-  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+  // A real 1x1 PNG header (signature + IHDR): images are sniffed by magic bytes now.
+  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0, 0, 0, 0]);
   const r = await upload(s, client, id, 'note.png', png);
   assert.equal(r.status, 201, JSON.stringify(r.data));
   assert.equal(r.data.fileName, 'note.png');

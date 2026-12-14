@@ -199,16 +199,6 @@ export async function runLedgerMicros(sql, runId) {
   return Number(rows[0]?.used || 0);
 }
 
-const locks = new Map();
-function withRunLock(runId, work) {
-  const prev = locks.get(runId) || Promise.resolve();
-  const next = prev.then(work, work);
-  const tail = next.catch(() => {});
-  locks.set(runId, tail);
-  tail.then(() => { if (locks.get(runId) === tail) locks.delete(runId); });
-  return next;
-}
-
 export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
   const { sql } = ctx;
   const env = ctx.env || {};
@@ -305,11 +295,16 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
     const reserve = callReserveMicros(Buffer.byteLength(bodyText), maxOutputTokens);
 
     // The run's own cap: what the ledger already holds for this run (settled plus pending) plus this call's reserve must
-    // fit under the approved maxMicros. Checked and reserved under a per-run lock, so parallel calls can't both slip in.
-    const job = (await sql('SELECT visitor_id, net_hash, project_id FROM jobs WHERE id::text = $1', [run.run_id]).catch(() => []))[0];
-    const held = await withRunLock(run.run_id, async () => {
-      const used = await runLedgerMicros(sql, run.run_id);
-      if (used + reserve > Number(run.max_micros)) return { refused: 'run' };
+    // fit under the approved maxMicros. Checked inside the reserve transaction under a
+    // per-run advisory lock (the ledger guard), so parallel calls - including from two
+    // gateway processes for one run - cannot both slip past it (redteam B9).
+    // Payer follows the job: a fresh-start Best fix is site-paid, as authorized.
+    const job = (await sql('SELECT visitor_id, net_hash, project_id, input_json FROM jobs WHERE id::text = $1', [run.run_id]).catch(() => []))[0];
+    const held = await (async () => {
+      // Fast refusal before the call counter moves: a call the run cap already
+      // refuses is not a call the run made. The guard below stays authoritative
+      // for races (two calls passing this check together still serialize there).
+      if ((await runLedgerMicros(sql, run.run_id)) + reserve > Number(run.max_micros)) return { refused: 'run' };
       const bumped = await sql(`UPDATE engine_runs SET calls = calls + 1 WHERE run_id = $1 AND state IN ('queued', 'running') AND calls < $2 RETURNING calls`, [run.run_id, maxCalls]);
       if (!bumped.length) {
         const [current] = await sql('SELECT state, calls FROM engine_runs WHERE run_id = $1', [run.run_id]);
@@ -317,12 +312,15 @@ export function createGateway(ctx, { maxCalls = AGENT.maxCalls } = {}) {
       }
       const n = Number(bumped[0].calls);
       const key = `job:${run.run_id}:gw:${n}`;
-      const reserved = await ctx.ledger.reserve({ key, visitorId: job ? job.visitor_id : null, netHash: job ? job.net_hash : null, micros: reserve, payer: job ? 'reader' : 'site',
+      const payer = job ? (job.input_json?.payer === 'site' ? 'site' : 'reader') : 'site';
+      const reserved = await ctx.ledger.reserve({ key, visitorId: job ? job.visitor_id : null, netHash: job ? job.net_hash : null, micros: reserve, payer,
+        guard: { lockKey: `gateway-run:${run.run_id}`,
+          check: async (tx) => (await runLedgerMicros(tx, run.run_id)) + reserve <= Number(run.max_micros) },
         attribution: { projectId: job?.project_id || null, jobId: run.run_id, stage: 'send', callKind: 'agent_build',
           provider: `gateway:${pickUpstream()?.kind || 'none'}`, model: GATEWAY_MODEL, priceName: AGENT.price } });
-      if (!reserved.ok) return { refused: reserved.reason };
+      if (!reserved.ok) return { refused: reserved.reason === 'stage_cap' ? 'run' : reserved.reason };
       return { key };
-    });
+    })();
     if (held.refused === 'ended') return refuse(403, 'run_ended', 'That run has ended.');
     if (held.refused === 'steps') {
       await stopRun(run.run_id, 'cap_reached', `The build reached its limit of ${maxCalls} model calls.`);

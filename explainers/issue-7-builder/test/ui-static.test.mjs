@@ -73,8 +73,25 @@ test('money honesty: sub-cent amounts never round to $0.00, and denominators are
   assert.match(app, /See it! \$\{money\(b\.see\.settledMicros\)\}.*of \$\{money\(b\.see\.capMicros\)\}/, 'See chip labels its cap denominator');
   assert.match(app, /Spec it! \$\{money\(b\.spec\.settledMicros\)\}.*of \$\{money\(b\.spec\.capMicros\)\}/, 'Spec chip labels its cap denominator');
   assert.match(app, /Total settled \$\{money\(b\.settledMicros\)\}/, 'total settled named');
-  assert.match(app, /per-person budget for everything here/);
+  assert.match(app, /budget for this browser for everything here/, 'budget is per browser, not per verified person');
+  assert.doesNotMatch(app, /per-person budget/, 'no per-person overclaim');
+  assert.match(app, /Daily and total site limits can pause building sooner/, 'day/total caps bound the $5');
   assert.match(app, /Estimate, not a charge:/);
+});
+
+test('policy copy: $5 per browser bounded by day/total caps; retention indefinite, guaranteed 30 days', () => {
+  const privacy = readFileSync(new URL('../public/privacy.html', import.meta.url), 'utf8');
+  assert.match(html, /Each browser gets \$5 of AI budget, ever/, 'start disclosure names $5 per browser');
+  assert.match(html, /daily and total site limits/, 'start disclosure names the bounding caps');
+  assert.doesNotMatch(html, /\$5 per person|per-person budget/, 'no per-person overclaim on the start page');
+  assert.match(privacy, /\$5 per browser, ever/, 'privacy names $5 per browser');
+  assert.match(privacy, /isn't \$5 per verified person/, 'privacy says plainly it is not per verified person');
+  assert.match(privacy, /Daily and total site limits bound the whole workshop/, 'privacy names day/total bounds');
+  assert.match(privacy, /indefinitely on a best-effort basis, and I guarantee it stays for at least 30 days/, 'retention: keep forever, guarantee 30');
+  assert.match(privacy, /share link itself expires 30 days/, 'link expiry distinguished from version retention');
+  assert.match(privacy, /never longer than a day/, 'pending chat-export cleanup disclosed');
+  assert.doesNotMatch(privacy, /stays online 7 days|deleted at 7 days|deleted on schedule|deleted after 14 days/, 'no 7/14-day deletion claim remains');
+  assert.match(privacy, /hide the private-looking part before anything is sent to the AI/, 'flagged secrets redacted by default, disclosed');
 });
 
 test('money honesty: the composer send path refreshes the stage budget line after the billable response', () => {
@@ -183,6 +200,12 @@ test('Spend it! and Build it! views use real state: spec summary, tier differenc
   assert.ok(html.includes('id="build-status"'), 'Build shows its status');
   assert.match(app, /this try cost you \$\{money\(t\.chargedMicros/, 'per-try cost from the charged amount');
   assert.match(app, /Maximum for this fix:/, 'fix maximum stated before approval');
+  // Resuming straight into Build skips Spend, so the fix card loads the tier
+  // figures itself and approving awaits them: no "Reload to check the cost"
+  // dead end that a reload (landing in Build again) cannot clear.
+  assert.match(app, /function ensureSendData\(\)/, 'tier figures load on demand outside Spend');
+  assert.match(app, /state\.sendProjectId !== state\.projectId\) ensureSendData\(\)/, 'fix card fetches figures for this project');
+  assert.match(app, /await ensureSendData\(\)\.catch\(\(\) => \{\}\);\s+const budgetMicros = fixBudget\(\);/, 'fix approval awaits the figures before quoting a maximum');
   assert.match(app, /Attached: \$\{t\.count\} of \$\{t\.maxImports\} files/, 'attachment tally shows used and capacity');
   assert.match(app, /files attached \(\$\{Math\.max\(0, data\.maxImports - data\.imports\.length\)\} left\)/, 'import status shows remaining');
 });

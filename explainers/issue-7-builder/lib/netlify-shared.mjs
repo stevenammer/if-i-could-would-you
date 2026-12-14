@@ -30,5 +30,8 @@ export function builderApp() { app ??= createBuilderApp(builderContext()); retur
 export async function handle(request, context) {
   if (context?.ip) request.__ip = context.ip;
   const response = await builderApp()(request);
-  return response || new Response('Not found', { status: 404, headers: { 'permissions-policy': DENIED_PERMISSIONS_POLICY } });
+  return response || new Response('Not found', { status: 404, headers: { 'permissions-policy': DENIED_PERMISSIONS_POLICY,
+    'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
+    'cross-origin-opener-policy': 'same-origin', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' } });
 }

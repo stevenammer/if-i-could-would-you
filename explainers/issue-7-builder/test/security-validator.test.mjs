@@ -84,7 +84,8 @@ test('validator: navigator reach outside the page is refused, plain facts are fi
     ['storage', 'navigator.storage.persist();'],
     ['credentials', 'navigator.credentials.get({});'],
   ]) blocked(page('<p>x</p>', js), label);
-  allowed(page('<p>x</p>', 'navigator.vibrate(100); document.title = navigator.language;'), 'vibrate and language');
+  blocked(page('<p>x</p>', 'navigator.vibrate(100);'), 'vibrate (Dec 13 F3)');
+  allowed(page('<p>x</p>', 'document.title = navigator.language;'), 'language');
 });
 
 test('validator: dynamic URL assignment needs fixed safe data', () => {

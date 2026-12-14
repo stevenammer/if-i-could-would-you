@@ -36,10 +36,40 @@ const EXPLAIN = {
   data_check: 'doesn\'t mark each behavior\'s main control with data-check exactly once',
   css_url: 'loads a CSS url() that isn\'t inline data',
   css_import: 'uses @import in CSS',
+  css_escape: 'hides CSS behind backslash escapes',
+  css_script: 'uses scripted CSS (expression, behavior or -moz-binding)',
   dynamic_element: 'creates an element gifts can\'t create at runtime',
   dynamic_attribute: 'sets an attribute that could load or run something',
+  dynamic_event: 'listens for an event name built at runtime; write the event name out in the code',
+  dynamic_html: 'builds markup at runtime; put text on the page with textContent and fixed markup only',
+  dynamic_url: 'assigns a URL built at runtime; only a fixed data: URI written out in the code may load',
   html_parser: 'parses HTML from text at runtime',
   password_input: 'has a password field',
+  file_input: 'has a file picker field',
+  // Dec 13 redteam: the computed-key closure and the device/URL-read bans need fix-round words
+  // the agent can act on (use a Map, known keys or numeric indexes instead).
+  computed_unknown_key: 'looks up a property with a key built at runtime on something that isn\'t provably its own data; use a Map, a key written out in the code, or a numeric index into its own array',
+  banned_destructure: 'destructures a name gifts can\'t use; rename its own state instead',
+  banned_event: 'listens for a device, clipboard or page-leave event gifts can\'t use',
+  banned_name_string: 'carries a banned property name as text, which hides what it touches',
+  link_href: 'links somewhere that isn\'t a same-page fragment',
+  meta_charset: 'declares a character set gifts can\'t use',
+  meta_http_equiv: 'uses a meta refresh or other http-equiv gifts can\'t contain',
+  meta_referrer: 'sets a referrer policy gifts can\'t change',
+  script_in_string: 'carries script markup inside a string',
+  script_src_body: 'has a script that both loads a file and carries inline code',
+  script_type: 'uses a script type gifts can\'t run',
+  svg_data_script: 'embeds an SVG data URI that carries script or handlers',
+  svg_script: 'contains script or embedded content inside an SVG',
+  svg_handler: 'contains an on* event attribute inside an SVG',
+  svg_external: 'refers to something outside itself inside an SVG',
+  svg_entity: 'declares XML entities inside an SVG',
+  svg_smil: 'uses SMIL animation inside an SVG; animate with CSS instead',
+  svg_import: 'uses @import inside an SVG stylesheet',
+  url_read: 'reads back a URL-bearing property (href, src and friends), which reveals the gift\'s own address',
+  with_statement: 'uses a with statement, which hides what names refer to',
+  empty: 'is empty',
+  too_large: 'is too large',
 };
 const explain = (rule, detail) => `${EXPLAIN[rule] || `breaks the "${rule}" safety rule`}${detail ? ` (${String(detail).slice(0, 120)})` : ''}`;
 const v = (rule, detail, path) => ({ rule, detail: path ? `${path}: ${detail}` : detail, ...(path ? { path } : {}) });
@@ -60,6 +90,9 @@ function checkPath(path) {
 // SVG files are XML: an element or attribute can carry any namespace prefix (<svg:script>, <x:svg x:onload=...>), so
 // every rule matches the local name after the prefix, in any namespace.
 const SVG_BANNED_ELEMENTS = new Set(['script', 'foreignobject', 'iframe', 'object', 'embed', 'handler', 'listener']);
+// SMIL (Dec 13 redteam F6): the HTML validator bans these elements, the bundle .svg checker did
+// not. SMIL can retarget href and animate values without script; gifts animate with CSS.
+const SVG_SMIL_ELEMENTS = new Set(['animate', 'set', 'animatetransform', 'animatemotion', 'animatecolor', 'discard', 'mpath']);
 const SVG_REF_ATTRS = new Set(['href', 'src']);
 function checkSvg(text, path, out) {
   const noComments = text.replace(/<!--[\s\S]*?-->/g, '');
@@ -72,6 +105,7 @@ function checkSvg(text, path, out) {
   while ((t = tags.exec(noComments))) {
     const el = local(t[1]);
     if (el === 'script') add('svg_script', 'SVG contains a <script>');
+    else if (SVG_SMIL_ELEMENTS.has(el)) add('svg_smil', `SVG contains a SMIL <${el}> element; animate with CSS instead`);
     else if (SVG_BANNED_ELEMENTS.has(el)) add('svg_script', `SVG contains a <${el}> element`);
     let a;
     attrs.lastIndex = 0;
@@ -89,6 +123,12 @@ function checkSvg(text, path, out) {
   let m;
   while ((m = urls.exec(noNs))) { const target = m[2].trim(); if (!target.startsWith('#') && !/^data:/i.test(target)) add('svg_external', `SVG loads url(${target.slice(0, 60)})`); }
   if (/\b(?:https?|ftp|file|javascript|wss?):/i.test(noNs)) add('svg_external', 'SVG contains a URL to somewhere else');
+  // @import inside an SVG <style> (Dec 13 F6): the string form (@import 'other.css') carries no
+  // url() for the check above to catch, and CSS escapes (@\\69mport) hide the keyword. Decode
+  // escapes the way the CSS checker does, then refuse any @import, relative or not: a bundle SVG
+  // is self-contained, its own files included.
+  const cssDecoded = noNs.replace(/\\([0-9a-fA-F]{1,6})\s?/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16))).replace(/\\(.)/g, '$1');
+  if (/@import\b/i.test(cssDecoded)) add('svg_import', 'SVG stylesheet uses @import');
   if (/<!ENTITY|<!DOCTYPE[^>]*\[/i.test(text)) add('svg_entity', 'SVG declares XML entities');
   if (/<\?xml-stylesheet/i.test(text)) add('svg_external', 'SVG pulls in a stylesheet');
 }

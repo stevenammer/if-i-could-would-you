@@ -108,7 +108,10 @@ test('sandbox: docker args per section 3', () => {
   // Decoys by name only; their values never appear in the argument list.
   assert.ok(has('-e', 'OPENAI_API_KEY') && !args.some((a) => a.includes('=v')));
   const gw = statSync(`${d}/gw`);
-  assert.ok(gw.isDirectory() && (gw.mode & 0o777) === 0o700 && gw.uid === process.getuid(), 'the derived gateway folder is created, 0700, ours');
+  // Owned by the container user: the host user on a non-root host, the fallback
+  // SANDBOX.user (chowned) on a root host - never root itself.
+  assert.ok(gw.isDirectory() && (gw.mode & 0o777) === 0o700 && gw.uid === Number(sandboxUser().split(':')[0]) && gw.uid !== 0,
+    'the derived gateway folder is created, 0700, owned by the container user');
   assert.equal(SANDBOX.wallMs, 12 * 60_000);
   assert.equal(SANDBOX.maxIterations, 30);
   assert.throws(() => containerArgs({ runId: 'r', specPath: '/a,b', outDir: '/o' }));

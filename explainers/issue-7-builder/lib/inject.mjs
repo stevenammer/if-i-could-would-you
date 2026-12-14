@@ -28,6 +28,22 @@ function findHead(node) {
 // A bundle's index.html may load its own files from the gift origin (CONTRACT v3 11.1); everything else is unchanged.
 export const bundleMetaCsp = (giftOrigin) => GIFT_META_CSP.replace("script-src 'unsafe-inline'", `script-src 'unsafe-inline' ${giftOrigin}`).replace("style-src 'unsafe-inline'", `style-src 'unsafe-inline' ${giftOrigin}`);
 
+// Dec 13 redteam F2: an exported/downloaded bundle opened from disk (file://) or re-hosted by the
+// recipient must carry its own meta CSP, not rely on the gift origin's headers. Its own files are
+// same-folder relative references: 'self' covers a re-hosted copy, file: covers disk (a file:
+// document's origin is opaque, so 'self' alone does not match its sibling files in Chrome).
+// Nothing else opens up: connect-src stays 'none', so the offline guarantee travels with the zip.
+export const EXPORT_BUNDLE_META_CSP = "default-src 'none'; script-src 'unsafe-inline' 'self' file:; style-src 'unsafe-inline' 'self' file:; img-src data: 'self' file:; font-src data: 'self' file:; media-src data: 'self' file:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+
+// The document an export/download ships for one gift HTML file. Single-file gifts ship the stored
+// raw document (meta CSP + reporter already injected at build time); a pre-injection HTML string
+// (legacy rows without raw) gets the same injection here. Bundle HTML files get the export CSP
+// above. Run only on validated HTML, like prepareRawDocument.
+export function prepareExportDocument(html, { bundle = false } = {}) {
+  return prepareRawDocument(html, { csp: bundle ? EXPORT_BUNDLE_META_CSP : GIFT_META_CSP });
+}
+export const isBundleHtmlPath = (path) => /\.html?$/i.test(String(path));
+
 export function prepareRawDocument(html, { csp = GIFT_META_CSP } = {}) {
   const document = parse(String(html));
   const head = findHead(document); // parse5 always builds a <head>

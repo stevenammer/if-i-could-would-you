@@ -17,8 +17,10 @@ export const EXPIRY_MS = 180_000; // expiryMs
 
 // touches r s, as the list of scopes s for which it is true.
 export function scopes(r) {
-  const list = ['total', `day|${r.day}`];
-  if (r.payer === 'reader') list.push(`net|${r.net}|${r.day}`, `person|${r.person}`);
+  // Site-paid counts against the network cap too (redteam B4); only the person
+  // cap is reader-only. A missing network is the shared 'unknown' bucket.
+  const list = ['total', `day|${r.day}`, `net|${r.net ?? 'unknown'}|${r.day}`];
+  if (r.payer === 'reader') list.push(`person|${r.person}`);
   return list;
 }
 export function limit(caps, scope) {
@@ -44,8 +46,8 @@ export function firstFail(caps, st, r) {
   const used = (s) => get(st.rsv, s) + get(st.stl, s) + r.micros;
   if (!(used('total') <= caps.total)) return 'total';
   if (!(used(`day|${r.day}`) <= caps.day)) return 'day';
+  if (!(used(`net|${r.net ?? 'unknown'}|${r.day}`) <= caps.network)) return 'network';
   if (r.payer === 'reader') {
-    if (!(used(`net|${r.net}|${r.day}`) <= caps.network)) return 'network';
     if (!(used(`person|${r.person}`) <= caps.person)) return 'person';
   }
   return null;
@@ -309,7 +311,7 @@ test(`lib/ledger.mjs and the Lean model agree on ${NUM_RUNS} random traces (and 
 });
 
 // Each refusal reason, the 3-minute boundary and the site-payer rule, replayed deterministically through the same harness.
-test('fixed traces: every refusal reason, the 3-minute expiry boundary, site payer skipping person and network', async () => {
+test('fixed traces: every refusal reason, the 3-minute expiry boundary, site payer skipping person but not network', async () => {
   const caps = { total: 1000, day: 800, network: 600, person: 400 };
   const r = (key, micros, visitorId = 'v1', netHash = 'n1', payer = 'reader') => ({ op: 'reserve', key, micros, visitorId, netHash, payer });
   const { st } = await replay(caps, [

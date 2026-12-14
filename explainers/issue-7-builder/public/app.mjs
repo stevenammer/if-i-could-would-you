@@ -1039,12 +1039,27 @@ function fixBudget() {
   const tiers = state.send?.tiers;
   return fixTier() === 'best' ? tiers?.best?.maxMicros : tiers?.fast?.minFixMicros;
 }
+// The tier figures live on the Spend data (GET /send), which only the Spend
+// stage used to load. A reader who resumes straight into Build (a reload, a
+// resume link) never visited Spend this session, so the fix card had no
+// maximum to show and approving a fix dead-ended on "Reload to check the
+// cost" -- and reloading landed in Build again. Load the figures when the
+// fix card needs them, keyed to the project they were fetched for.
+let sendDataPromise = null;
+function ensureSendData() {
+  if (state.send?.tiers && state.sendProjectId === state.projectId) return Promise.resolve(state.send);
+  sendDataPromise ??= renderSend().finally(() => { sendDataPromise = null; });
+  return sendDataPromise;
+}
 function renderFixCard() {
   const card = $('#fix-card');
   if (!card) return;
   const ready = viewStage() === 'build' && !isLockedView() && Boolean(state.project?.currentVersion);
   card.hidden = !ready;
   if (!ready) return;
+  // Resuming into Build skips Spend, so fetch the tier figures the card
+  // quotes; renderSend re-renders the post (and this card) once they land.
+  if (!state.send?.tiers || state.sendProjectId !== state.projectId) ensureSendData().catch(() => {});
   const bestOnly = Boolean(state.project?.bundle);
   if (!state.fixTierTouched) {
     const wanted = bestOnly ? 'best' : (state.fixTier || 'fast');
@@ -1056,7 +1071,7 @@ function renderFixCard() {
   const typical = tierValue === 'best'
     ? (state.send?.tiers?.best?.typicalMicros ?? state.config?.expected?.best)
     : (est?.fastFixTypicalMicros ?? state.config?.expected?.fast);
-  $('#fix-card-cost').textContent = `Estimate, not a charge: a typical ${tierValue === 'best' ? 'Best' : 'Fast'} fix uses about ${money(typical ?? 100_000)}${tierValue === 'fast' && est ? ` (based on ${est.basis})` : " (the server's typical figure for that choice)"}, out of your per-person budget for everything here. The exact amount shows in your tries after it runs. Nothing is spent until you approve.`;
+  $('#fix-card-cost').textContent = `Estimate, not a charge: a typical ${tierValue === 'best' ? 'Best' : 'Fast'} fix uses about ${money(typical ?? 100_000)}${tierValue === 'fast' && est ? ` (based on ${est.basis})` : " (the server's typical figure for that choice)"}, out of your budget for this browser for everything here. The exact amount shows in your tries after it runs. Nothing is spent until you approve.`;
   if (fixBudget()) $('#fix-card-cost').textContent += ` Maximum for this fix: $${centsUp(fixBudget())}.`;
   $('#fix-card-note').textContent = bestOnly
     ? `This version was built with Best, so a fix uses Best too.${state.pendingFix ? ` Your comment: "${state.pendingFix}" Approve the fix here.` : ' Comment below what to change, then approve the fix here.'} Comment below to change it instead.`
@@ -1514,6 +1529,9 @@ async function askFix(freshStart, { report = null, errEl = null } = {}) {
   clearError(err);
   if (!report?.tapped || !report?.expected || !report?.got) return showError(err, 'Comment below what to change first, then approve the fix here.');
   try {
+    // Never approve against figures that were never loaded (resume into
+    // Build): fetch them first, and only then quote a maximum.
+    await ensureSendData().catch(() => {});
     const budgetMicros = fixBudget();
     if (!budgetMicros) throw new Error('Reload to check the cost before approving a fix.');
     const approval = await api('POST', `/api/projects/${state.projectId}/approve`, { ...reviewedPlan(), expectedSourceVersion: state.project.currentVersion, budgetMicros, tier: fixTier(), operation: 'fix', provider: state.provider });
@@ -1607,7 +1625,7 @@ const pid = () => state.projectId;
 
 // One cost rendering for every refresh path (Track C): stage breakdown with labeled
 // denominators, settled vs still-settling kept separate, site-paid debrief named, running
-// total, per-person remainder, tokens or plainly unavailable. money() keeps sub-cent
+// total, per-browser remainder, tokens or plainly unavailable. money() keeps sub-cent
 // precision, so a real charge never reads as $0.00.
 function renderCosts(b) {
   if (!b) return;
@@ -1785,12 +1803,14 @@ function setBudgetBounds(reset = false) {
 const STATUS_WORDS = { queued: 'waiting', running: 'working', done: 'done', check_pending: 'done, check pending', failed: "didn't finish", blocked: 'blocked', safety_rule: 'stopped by a safety rule', resting: 'resting' };
 async function renderSend() {
   if (!pid()) return;
+  const projectId = pid();
   let data;
-  try { data = await api('GET', `/api/projects/${pid()}/send`); } catch { return; }
+  try { data = await api('GET', `/api/projects/${projectId}/send`); } catch { return; }
   state.send = data;
+  state.sendProjectId = projectId;
   renderStepper();
   // What the reader was charged (not the site-paid safety check), so Spent, Getting ready and left add up.
-  $('#spend-line').textContent = `Spent on building and discussing so far: ${money(data.charged?.sendMicros ?? data.spentMicros)}. You have ${moneyDown(data.person.remainingMicros)} left of your ${money(data.person.capMicros)} per-person budget for everything here.`;
+  $('#spend-line').textContent = `Spent on building and discussing so far: ${money(data.charged?.sendMicros ?? data.spentMicros)}. You have ${moneyDown(data.person.remainingMicros)} left of your ${money(data.person.capMicros)} budget for this browser for everything here. Daily and total site limits can pause building sooner.`;
   const prep = $('[data-prep]');
   prep.hidden = !data.prep;
   if (data.prep) prep.textContent = `Getting ready cost ${money(data.prep.spentMicros)}. ${moneyDown(data.person.remainingMicros)} is yours to build with.`;

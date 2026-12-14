@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer, newProject, approveAndBuild, waitStatus } from './helpers.mjs';
 import { unzipStored } from '../lib/zip.mjs';
+import { EXPORT_BUNDLE_META_CSP } from '../lib/inject.mjs';
 import { AGENT } from '../lib/caps.mjs';
 
 import { B_INDEX, B_GAME, B_APP, goodSteps } from './best-fixtures.mjs';
@@ -86,6 +87,11 @@ test('a Best build runs as an agent_build job: events, bundle version, files, pr
   assert.deepEqual(entries.map((e) => e.path).sort(), ['app.js', 'game.js', 'index.html', 'style.css']);
   assert.ok(entries.every((e) => e.crcOk));
   assert.equal(entries.find((e) => e.path === 'game.js').content.toString(), B_GAME);
+  // Dec 13 redteam F2: the downloaded bundle's HTML carries the file:-compatible meta CSP, so
+  // opening it from disk keeps the offline guarantee; non-HTML files ship byte-identical.
+  const dlIndex = entries.find((e) => e.path === 'index.html').content.toString();
+  assert.ok(dlIndex.includes(`content="${EXPORT_BUNDLE_META_CSP}"`), 'bundle download index.html carries the export meta CSP');
+  assert.equal(entries.find((e) => e.path === 'app.js').content.toString(), B_APP);
 
   // Share: the published form serves the bundle; the wrapper frames /raw/<id>/.
   const vid = st.data.rawUrl.split('/raw/')[1].split('/')[0];

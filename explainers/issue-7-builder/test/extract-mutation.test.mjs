@@ -75,11 +75,20 @@ test('extOf: the dispatch sets hold the extensions the dispatcher branches on', 
 // ---------------------------------------------------------- 2. Dispatch (kills: branch order swapped,
 // the image mime half of the first check removed, the no-extension text sniff removed)
 
-test('dispatch: an image extension or an image mime returns an image without reading the bytes', async () => {
-  assert.deepEqual(await extractCore({ name: 'PHOTO.PNG', bytes: u8('not a png at all') }), { type: 'image', mime: 'image/png' });
-  assert.deepEqual(await extractCore({ name: 'x.txt', mime: 'image/png', bytes: u8('plain words') }), { type: 'image', mime: 'image/png' });
-  assert.deepEqual(await extractCore({ name: 'x.heic', bytes: new Uint8Array([0, 1, 2]) }), { type: 'image', mime: 'image/heic' });
-  assert.deepEqual(await extractCore({ name: 'noext', mime: 'image/webp', bytes: new Uint8Array([0]) }), { type: 'image', mime: 'image/webp' });
+test('dispatch: an image is decided by magic bytes, not its name or mime (redteam D5)', async () => {
+  // A script/text file named as a picture is refused before any vision call.
+  await rejects(extractCore({ name: 'PHOTO.PNG', bytes: u8('not a png at all') }), 'parse');
+  await rejects(extractCore({ name: 'x.txt', mime: 'image/png', bytes: u8('plain words') }), 'parse');
+  await rejects(extractCore({ name: 'x.heic', bytes: new Uint8Array([0, 1, 2]) }), 'parse');
+  await rejects(extractCore({ name: 'noext', mime: 'image/webp', bytes: new Uint8Array([0]) }), 'parse');
+  // A real PNG (1x1 IHDR) reads as an image even under a text name, with sniffed mime.
+  const png = cat(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13]), 'IHDR',
+    new Uint8Array([0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0, 0, 0, 0]));
+  const got = await extractCore({ name: 'note.txt', bytes: png });
+  assert.equal(got.type, 'image');
+  assert.equal(got.mime, 'image/png');
+  assert.equal(got.width, 1);
+  assert.equal(got.height, 1);
 });
 
 test('dispatch: the last extension decides, so a text file named .pdf goes down the PDF path', async () => {

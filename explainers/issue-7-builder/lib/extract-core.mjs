@@ -117,6 +117,186 @@ export function isPdf(bytes, strong = false) {
   return tail.includes('%%EOF');
 }
 
+// ------------------------------------------------------------------ images: magic bytes, dimensions, metadata
+// An image is what its bytes say it is, never what its name or MIME claim (redteam D5): the
+// sniffed type is what reaches the vision provider, dimensions/pixels are bounded before the
+// paid call, and photo metadata (EXIF/GPS, text chunks, comments) is stripped from
+// PNG/JPEG/GIF/WebP before the bytes leave. HEIC metadata cannot be stripped safely here;
+// the privacy page discloses that instead.
+
+export const IMAGE_MAX_DIMENSION = 12_000;
+export const IMAGE_MAX_PIXELS = 50_000_000;
+const HEIC_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'mif2', 'msf1', 'heif']);
+const ascii = (bytes, at, len) => Buffer.from(bytes.subarray(at, at + len)).toString('latin1');
+
+export function sniffImage(bytes) {
+  if (!bytes || bytes.length < 12) return null;
+  if (bytes[0] === 0x89 && ascii(bytes, 1, 3) === 'PNG' && bytes[4] === 0x0d && bytes[5] === 0x0a) return 'png';
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpeg';
+  if (ascii(bytes, 0, 6) === 'GIF87a' || ascii(bytes, 0, 6) === 'GIF89a') return 'gif';
+  if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 4) === 'WEBP') return 'webp';
+  if (ascii(bytes, 4, 4) === 'ftyp' && HEIC_BRANDS.has(ascii(bytes, 8, 4))) return 'heic';
+  return null;
+}
+
+const u16be = (b, at) => (b[at] << 8) | b[at + 1];
+const u32be = (b, at) => ((b[at] << 24) >>> 0) + (b[at + 1] << 16) + (b[at + 2] << 8) + b[at + 3];
+const u16le = (b, at) => b[at] | (b[at + 1] << 8);
+const u24le = (b, at) => b[at] | (b[at + 1] << 8) | (b[at + 2] << 16);
+const u32le = (b, at) => (b[at] | (b[at + 1] << 8) | (b[at + 2] << 16) | (b[at + 3] << 24)) >>> 0;
+
+export function imageDimensions(kind, bytes) {
+  try {
+    if (kind === 'png') {
+      if (ascii(bytes, 12, 4) !== 'IHDR' || bytes.length < 24) return null;
+      return { width: u32be(bytes, 16), height: u32be(bytes, 20) };
+    }
+    if (kind === 'gif') return { width: u16le(bytes, 6), height: u16le(bytes, 8) };
+    if (kind === 'jpeg') {
+      let at = 2;
+      while (at + 4 <= bytes.length) {
+        if (bytes[at] !== 0xff) return null;
+        let marker = bytes[at + 1];
+        while (marker === 0xff && at + 2 < bytes.length) { at += 1; marker = bytes[at + 1]; }
+        if (marker === 0xd9 || marker === 0xda) return null;
+        const len = u16be(bytes, at + 2);
+        if (len < 2 || at + 2 + len > bytes.length) return null;
+        if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+          return { height: u16be(bytes, at + 5), width: u16be(bytes, at + 7) };
+        }
+        at += 2 + len;
+      }
+      return null;
+    }
+    if (kind === 'webp') {
+      const fourcc = ascii(bytes, 12, 4);
+      if (fourcc === 'VP8X' && bytes.length >= 30) return { width: u24le(bytes, 24) + 1, height: u24le(bytes, 27) + 1 };
+      if (fourcc === 'VP8L' && bytes.length >= 25) {
+        const bits = u32le(bytes, 21);
+        return { width: (bits & 0x3fff) + 1, height: ((bits >> 14) & 0x3fff) + 1 };
+      }
+      if (fourcc === 'VP8 ' && bytes.length >= 30) {
+        return { width: u16le(bytes, 26) & 0x3fff, height: u16le(bytes, 28) & 0x3fff };
+      }
+      return null;
+    }
+    if (kind === 'heic') {
+      // The ispe box inside meta/iprp/ipco carries width/height; find it by name.
+      for (let at = 4; at + 12 <= bytes.length; at++) {
+        if (ascii(bytes, at, 4) === 'ispe') return { width: u32be(bytes, at + 8), height: u32be(bytes, at + 12) };
+      }
+      return null;
+    }
+  } catch { return null; }
+  return null;
+}
+
+const PNG_KEEP = new Set(['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND', 'gAMA', 'cHRM', 'sRGB', 'acTL', 'fcTL', 'fdAT']);
+function stripPng(bytes) {
+  const parts = [bytes.subarray(0, 8)];
+  let at = 8;
+  while (at + 12 <= bytes.length) {
+    const len = u32be(bytes, at);
+    const type = ascii(bytes, at + 4, 4);
+    if (at + 12 + len > bytes.length) break;
+    if (PNG_KEEP.has(type)) parts.push(bytes.subarray(at, at + 12 + len));
+    at += 12 + len;
+    if (type === 'IEND') break;
+  }
+  return concat(parts);
+}
+function stripJpeg(bytes) {
+  const parts = [bytes.subarray(0, 2)];
+  let at = 2;
+  while (at + 4 <= bytes.length) {
+    if (bytes[at] !== 0xff) break;
+    const marker = bytes[at + 1];
+    if (marker === 0xda) { parts.push(bytes.subarray(at)); return concat(parts); } // scan data, to the end
+    const len = u16be(bytes, at + 2);
+    if (len < 2 || at + 2 + len > bytes.length) break;
+    // Drop APP1 (EXIF/XMP), APP12/APP13 (camera/Photoshop notes) and comments; keep the rest.
+    if (![0xe1, 0xec, 0xed, 0xfe].includes(marker)) parts.push(bytes.subarray(at, at + 2 + len));
+    at += 2 + len;
+  }
+  parts.push(bytes.subarray(at));
+  return concat(parts);
+}
+function stripGif(bytes) {
+  // Walk the block structure; drop comment and application extensions (NETSCAPE looping stays).
+  let at = 13;
+  if (bytes[10] & 0x80) at += 3 * 2 ** ((bytes[10] & 0x07) + 1);
+  const parts = [bytes.subarray(0, at)];
+  const subBlocks = (from) => { let p = from; while (p < bytes.length && bytes[p] !== 0) p += 1 + bytes[p]; return Math.min(p + 1, bytes.length); };
+  while (at < bytes.length) {
+    const tag = bytes[at];
+    if (tag === 0x3b) { parts.push(bytes.subarray(at, at + 1)); break; }
+    if (tag === 0x21) {
+      const label = bytes[at + 1];
+      const end = subBlocks(at + 2);
+      const netscape = label === 0xff && ascii(bytes, at + 3, 8) === 'NETSCAPE';
+      if (label !== 0xfe && (label !== 0xff || netscape)) parts.push(bytes.subarray(at, end));
+      at = end;
+      continue;
+    }
+    if (tag === 0x2c) {
+      let p = at + 10;
+      if (bytes[at + 9] & 0x80) p += 3 * 2 ** ((bytes[at + 9] & 0x07) + 1);
+      p += 1; // LZW minimum code size
+      const end = subBlocks(p);
+      parts.push(bytes.subarray(at, end));
+      at = end;
+      continue;
+    }
+    break; // unknown structure: keep the remainder rather than corrupt the picture
+  }
+  if (at < bytes.length && bytes[at] !== 0x3b) parts.push(bytes.subarray(at));
+  return concat(parts);
+}
+function stripWebp(bytes) {
+  const parts = [];
+  let at = 12;
+  while (at + 8 <= bytes.length) {
+    const fourcc = ascii(bytes, at, 4);
+    const len = u32le(bytes, at + 4);
+    const end = at + 8 + len + (len % 2);
+    if (end > bytes.length) break;
+    if (fourcc !== 'EXIF' && fourcc !== 'XMP ') {
+      const chunk = Uint8Array.from(bytes.subarray(at, end));
+      if (fourcc === 'VP8X' && chunk.length > 8) chunk[8] &= ~0x0c; // clear EXIF/XMP feature flags
+      parts.push(chunk);
+    }
+    at = end;
+  }
+  const body = concat(parts);
+  const head = new Uint8Array(12);
+  head.set(bytes.subarray(0, 12));
+  const riffSize = 4 + body.length;
+  head[4] = riffSize & 0xff; head[5] = (riffSize >> 8) & 0xff; head[6] = (riffSize >> 16) & 0xff; head[7] = (riffSize >> 24) & 0xff;
+  return concat([head, body]);
+}
+
+// Metadata-stripped copy for the vision provider, or the original for HEIC (disclosed).
+export function stripImageMetadata(kind, bytes) {
+  if (kind === 'png') return stripPng(bytes);
+  if (kind === 'jpeg') return stripJpeg(bytes);
+  if (kind === 'gif') return stripGif(bytes);
+  if (kind === 'webp') return stripWebp(bytes);
+  return bytes;
+}
+
+// The checked image result, or an ExtractError the reader can act on. Throws before any paid call.
+export function checkedImage(bytes) {
+  const kind = sniffImage(bytes);
+  if (!kind) throw new ExtractError('parse', "That file isn't really a picture we can read. Save it as a PNG or JPEG, or paste the text instead.");
+  const dims = imageDimensions(kind, bytes);
+  if (!dims || !dims.width || !dims.height) throw new ExtractError('parse', "That picture looks damaged. Save a fresh copy as a PNG or JPEG, or paste the text instead.");
+  if (dims.width > IMAGE_MAX_DIMENSION || dims.height > IMAGE_MAX_DIMENSION || dims.width * dims.height > IMAGE_MAX_PIXELS) {
+    throw new ExtractError('parse', "That picture is too large to read here. Save a smaller copy, or paste the text instead.");
+  }
+  const mime = { png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic' }[kind];
+  return { type: 'image', mime, width: dims.width, height: dims.height, bytes: stripImageMetadata(kind, bytes) };
+}
+
 // ------------------------------------------------------------------ formats
 
 // Word (.docx): only word/document.xml is read. Paragraphs and breaks become newlines; everything else is dropped.
@@ -306,7 +486,9 @@ export async function extractCore({ name, mime = '', bytes, limits = {} }) {
   const ext = extOf(name);
   const type = String(mime || '').toLowerCase().split(';')[0].trim();
   const zipLimits = { maxEntries: limits.zipMaxEntries ?? 1000, maxBytes: limits.zipMaxUncompressedBytes ?? 50 * 1024 * 1024 };
-  if (IMAGE_EXTS.has(ext) || /^image\/(png|jpe?g|webp|gif|heic|heif)$/i.test(mime)) return { type: 'image', mime: imageMime(ext, mime) };
+  // Images are decided by magic bytes: a picture under a text name still reads as a picture,
+  // and a script/text/HTML file named .png is refused here, before any paid vision call.
+  if (IMAGE_EXTS.has(ext) || /^image\/(png|jpe?g|webp|gif|heic|heif)$/i.test(mime) || sniffImage(bytes)) return checkedImage(bytes);
   const pdfMagic = isPdf(bytes);
   const zipMagic = isZip(bytes);
   const mimePdf = type === 'application/pdf' || type === 'application/x-pdf';
@@ -370,11 +552,6 @@ function saveAsAdvice(ext) {
 
 export function unsupported(ext) {
   return ext ? `We can't read .${ext} files yet. Paste the text or save it as ${saveAsAdvice(ext)}.` : "We can't read that file yet. Paste the text or save it as PDF or a doc.";
-}
-
-function imageMime(ext, mime) {
-  if (/^image\//i.test(mime)) return mime.toLowerCase();
-  return { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic' }[ext] || 'application/octet-stream';
 }
 
 // PDF through unpdf (a serverless build of Mozilla's pdf.js). No eval, no font loading, no fetching anything: the

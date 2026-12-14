@@ -40,7 +40,11 @@ async function toRequest(req, origin) {
   for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v); else if (Array.isArray(v)) headers.set(k, v.join(', '));
   const body = ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(chunks);
   const request = new Request(new URL(req.url, origin), { method: req.method, headers, body });
-  request.__ip = req.socket.remoteAddress;
+  // Simulate Netlify's platform context.ip: on loopback only, a test may name the platform IP
+  // with the header Netlify itself sets; production code trusts __ip over every header, and a
+  // non-loopback caller here gets its socket address, never a header it chose.
+  const loopback = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  request.__ip = (loopback && headers.get('x-nf-client-connection-ip')) || req.socket.remoteAddress;
   if (tooLarge) request.__tooLarge = true;
   return request;
 }

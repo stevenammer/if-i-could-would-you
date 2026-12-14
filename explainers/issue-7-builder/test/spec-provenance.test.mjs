@@ -41,7 +41,8 @@ test('imported plan replaces only a pure seed, never manual, coach or imported c
   const seed = seedSpec({ confirmed: [{ key: 'occurrence', value: 'her birthday' }] });
   const overSeed = applyImportedSpec({ existing: seed.spec, meta: seed.meta, imported: PLAN });
   assert.equal(overSeed.spec.title, 'Imported plan', 'a reader-brought plan outranks the placeholder seed');
-  assert.deepEqual(overSeed.meta.protectedFields.sort(), ['behaviors', 'for_whom', 'look', 'moment', 'out_of_scope', 'title'].sort());
+  assert.deepEqual(overSeed.meta.protectedFields, [], 'an imported plan is an unconfirmed draft, never protected');
+  assert.deepEqual(overSeed.meta.fields.sort(), ['behaviors', 'for_whom', 'look', 'moment', 'out_of_scope', 'title'].sort());
 
   const manualMeta = manualSpecMeta({ existing: null, meta: null, spec: MANUAL });
   assert.equal(applyImportedSpec({ existing: MANUAL, meta: manualMeta, imported: PLAN }), null, 'manual spec stands');
@@ -153,10 +154,22 @@ test('end to end: an approved spec is not topped up or replaced by assessment', 
   const approval = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build' });
   assert.equal(approval.status, 201, JSON.stringify(approval.data));
 
+  // Redteam B5: assessment spends the See budget and rewrites See/Spec context,
+  // so in Spend it does not run at all - the import is attachment context only,
+  // and even the explicit assess POST refuses. That is stronger than the old
+  // behavior this test staged (assessment ran in Spend and merely declined to
+  // top up the approved spec); the spec assertions below still hold, now with
+  // no job and no provider call behind them.
   s.setScript([]);
-  await client.post(`/api/projects/${id}/imports`, { source: 'Claude', kind: 'spec',
+  const imported = await client.post(`/api/projects/${id}/imports`, { source: 'Claude', kind: 'spec',
     text: `details: paint with an eyedropper\navoid: no timers\n${JSON.stringify(PLAN)}` });
-  assert.equal((await waitJob(client, id)).status, 'done');
+  assert.equal(imported.status, 201, JSON.stringify(imported.data));
+  assert.equal(imported.data.assessmentState.status, 'not_yet_read', 'no assessment starts in Spend');
+  assert.equal((await waitJob(client, id)).status, 'idle', 'no assessment job was created');
+  const assess = await client.post(`/api/projects/${id}/imports/assess`, {});
+  assert.equal(assess.status, 409, JSON.stringify(assess.data));
+  assert.equal(assess.data.error, 'stage_locked');
+  assert.equal(s.calls().length, 0, 'nothing was sent to a provider');
   const view = (await client.get(`/api/projects/${id}/spec.json`)).data;
   assert.equal(view.spec.title, SPEC.title, 'approved spec not replaced by the imported plan');
   assert.deepEqual(view.spec.words_to_include, [], 'approved spec not topped up by the seed');

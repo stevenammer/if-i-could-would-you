@@ -83,7 +83,7 @@ export const SPEC_FIELDS = ['title', 'for_whom', 'moment', 'look', 'behaviors', 
 
 // Provenance (living-spec repair): spec_meta.fields lists the fields the deterministic seed
 // filled and the reader has not since confirmed; spec_meta.protectedFields lists fields a
-// reader-confirmed source owns (a manual save, a plan the reader brought in). A spec counts as
+// reader-confirmed source owns (a manual save; an imported plan is only a draft). A spec counts as
 // a replaceable seed placeholder only when every filled field is a seeded one and nothing is
 // protected — the bare `seeded` flag alone never authorizes replacing content, so a stale or
 // legacy flag cannot let an imported plan overwrite manual or coach-written fields.
@@ -118,8 +118,9 @@ export function manualSpecMeta({ existing = null, meta = null, spec = {}, at = n
 // A plan the reader brought back may start Spec only over nothing or a pure seed placeholder.
 // Over anything else (manual, coach-written, an earlier imported plan, protected fields) it
 // replaces nothing and returns null; the assessment still records what was brought. Tombstoned
-// fields stay cleared even in the imported plan, and its filled fields become protected, so a
-// later seed or second imported plan can never silently replace them.
+// fields stay cleared even in the imported plan. Its fields are a draft proposal, NOT protected:
+// the reader has not confirmed a file someone may have handed them, so a coach draft or the
+// reader's own edit can replace them; only a manual save protects fields.
 export function applyImportedSpec({ existing = null, meta = null, imported = null, at = null, assumptions = [], conflicts = [] } = {}) {
   if (!imported || !specIsPureSeed(existing, meta)) return null;
   // A plan the reader brought back can carry a secret in a field. It is hidden before the spec
@@ -131,8 +132,8 @@ export function applyImportedSpec({ existing = null, meta = null, imported = nul
   return {
     spec,
     meta: {
-      seeded: false, draft: true, source: 'imported-spec', at, fields: [], clipped: [],
-      protectedFields: filledSpecFields(spec), assumptions, conflicts,
+      seeded: false, draft: true, source: 'imported-spec', at, fields: filledSpecFields(spec), clipped: [],
+      protectedFields: [], assumptions, conflicts,
       ...(cleared.length ? { clearedFields: cleared } : {}),
     },
   };
@@ -145,11 +146,11 @@ export function applyImportedSpec({ existing = null, meta = null, imported = nul
 export function applyCoachSpec({ existing = null, meta = null, draft = null, at = null, assumptions = [], conflicts = [] } = {}) {
   const spec = redactSecretsDeep(normalizeSpec(draft || {}));
   const cleared = metaFields(meta, 'clearedFields');
-  // Legacy rows written before protectedFields existed: a manual or imported source owns its
-  // filled fields even without the list.
+  // Legacy rows written before protectedFields existed: a manual source owns its filled
+  // fields even without the list. An imported plan never does: it is an unconfirmed draft.
   const protectedFields = [...new Set([
     ...metaFields(meta, 'protectedFields'),
-    ...(['manual', 'imported-spec'].includes(meta?.source) ? filledSpecFields(existing) : []),
+    ...(meta?.source === 'manual' ? filledSpecFields(existing) : []),
   ])];
   for (const f of protectedFields) {
     if (specFieldFilled(existing, f)) spec[f] = normalizeSpec(existing)[f];

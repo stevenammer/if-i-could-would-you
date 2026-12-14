@@ -14,13 +14,14 @@ import { ladderFor } from './providers/index.mjs';
 import { runJob } from './jobs.mjs';
 import { runPurge } from './purge.mjs';
 import { MESSAGES } from './messages.mjs';
-import { hashText, safeEqual } from './context.mjs';
+import { hashText, safeEqual, isDeployed } from './context.mjs';
 import { registerStageRoutes, SPEC_TURN_MAX } from './stage-routes.mjs';
 import { registerImportRoutes } from './import-routes.mjs';
 import { stageOfKind, stageUsed, jobSpend } from './stages.mjs';
 import { stageCap, STAGE_LIMITS } from './caps.mjs';
 import { featuredGift, playPage } from './featured.mjs';
 import { builderHeaders, DENIED_PERMISSIONS_POLICY } from './headers.mjs';
+import { prepareExportDocument, isBundleHtmlPath } from './inject.mjs';
 import { notifyReport } from './notify.mjs';
 import { createDebrief, debriefOffered, debriefView } from './debrief.mjs';
 import { appendEntrySafe, ensureBackfill, specRevisionEntry, snapshotQueued, queueSectionText, buildPlanEntry, queueResolutionEntry, queuedCount, resolveActiveStage, stageStatesFor, stageLockedExtra, firstResponseSections } from './thread.mjs';
@@ -28,7 +29,12 @@ import { loadContextPacket } from './imports.mjs';
 import { renderBuildPlan, authorizedPlanText } from './buildplan.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'permissions-policy': DENIED_PERMISSIONS_POLICY };
+// Every API response carries the same framing/sniffing/referrer defenses as the static pages
+// (function responses never see the _headers rules). JSON is never framed, scripted, or a form target.
+const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'permissions-policy': DENIED_PERMISSIONS_POLICY,
+  'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff',
+  'cross-origin-opener-policy': 'same-origin' };
 const COOKIE = 'i7v';
 const ACTIVE = ['queued', 'running'];
 const SEND_JOB_KINDS = ['build', 'fix', 'agent_build', 'recheck'];
@@ -66,17 +72,26 @@ function cookieValue(request, name) {
   const header = request.headers.get('cookie') || '';
   for (const part of header.split(';')) {
     const [k, ...v] = part.trim().split('=');
-    if (k === name) return decodeURIComponent(v.join('='));
+    if (k === name) {
+      // A malformed percent-encoding is a corrupted cookie, not a 500: treat it as no cookie,
+      // so the reader gets a fresh start instead of a scary error on every route.
+      try { return decodeURIComponent(v.join('=')); } catch { return null; }
+    }
   }
   return null;
 }
 
+// The platform IP (Netlify function context, passed as fallback) is the only trustworthy source:
+// it keys the network cap and rate buckets, so client-supplied headers must never outrank it --
+// rotating x-forwarded-for would otherwise mint unlimited network buckets whether or not the
+// platform strips those headers. Headers are a local-dev fallback only, when no platform IP exists.
 export function clientIp(request, fallback = '') {
+  if (fallback && String(fallback).trim()) return String(fallback).trim();
   const nf = request.headers.get('x-nf-client-connection-ip');
   if (nf) return nf.trim();
   const xff = request.headers.get('x-forwarded-for');
   if (xff) return xff.split(',')[0].trim();
-  return fallback || 'unknown';
+  return 'unknown';
 }
 
 // Best builds run under the engine worker's least-privilege role, which deliberately cannot
@@ -137,15 +152,29 @@ export function createBuilderApp(ctx) {
   const { sql, clock } = ctx;
   const nowIso = () => clock.now().toISOString();
   // A bundle version's preview carries its capability in the path (CONTRACT v3 11.3); a single file keeps ?cap=.
-  const rawFor = (v) => (v.files ? `${ctx.giftOrigin}/raw/${v.id}/c/${ctx.previewCap(v.id)}/` : ctx.rawUrl(v.id));
+  const rawFor = (v) => (v.files ? `${ctx.giftOrigin}/raw/${v.id}/c/${ctx.previewCap(v.id, 2 * 3600, v.preview_epoch)}/` : ctx.rawUrl(v.id, v.preview_epoch));
   const agentMaxMicros = Number(ctx.env.AGENT_MAX_MICROS) > 0 ? Math.floor(Number(ctx.env.AGENT_MAX_MICROS)) : AGENT.maxMicros;
   const fileList = (v) => (v.files ? v.files.map((f) => ({ path: f.path, bytes: f.bytes })) : [{ path: 'index.html', bytes: Buffer.byteLength(v.raw || v.html || '') }]);
 
+  // Server-side session lifetime: 1 year, sliding (Steven, Dec 13: leave the 1-year cookie
+  // alone, no shortening). Logout/revocation still kills it at once, and the cookie's own
+  // Max-Age (also 1 year) no longer decides anything on its own.
+  const SESSION_MS = 365 * 86400_000;
   async function visitorOf(request) {
     const token = cookieValue(request, COOKIE);
     if (!token || token.length > 200) return null;
     const rows = await sql('SELECT * FROM visitors WHERE token_hash = $1', [hashText(`visitor|${token}`)]);
-    return rows[0] || null;
+    const visitor = rows[0];
+    if (!visitor || visitor.session_revoked_at) return null;
+    const expires = visitor.session_expires_at ? new Date(visitor.session_expires_at).getTime() : null;
+    if (expires !== null && expires <= clock.now().getTime()) return null;
+    // Slide the horizon, at most one write per ~10 days of activity (or once for a legacy row).
+    if (expires === null || expires - clock.now().getTime() < SESSION_MS - 10 * 86400_000) {
+      const until = new Date(clock.now().getTime() + SESSION_MS).toISOString();
+      await sql('UPDATE visitors SET session_expires_at = $2::timestamptz WHERE id = $1', [visitor.id, until]).catch(() => {});
+      visitor.session_expires_at = until;
+    }
+    return visitor;
   }
   // Every AI-capable route refuses a missing or under-18 session (round 10 #8).
   async function adult(request) {
@@ -183,7 +212,9 @@ export function createBuilderApp(ctx) {
     if (!ctx.rateOk(bucket, clientIp(request, request.__ip), limit, windowMs)) fail(429, 'rate_limited', 'Slow down a little and try again in a minute.');
   }
   async function turnstile(request, token, action) {
-    const result = await verifyTurnstile({ secret: ctx.env.TURNSTILE_SECRET, token, ip: clientIp(request, request.__ip), action });
+    let hostname = null;
+    try { hostname = ctx.builderOrigin ? new URL(ctx.builderOrigin).hostname : null; } catch { hostname = null; }
+    const result = await verifyTurnstile({ secret: ctx.env.TURNSTILE_SECRET, token, ip: clientIp(request, request.__ip), action, hostname });
     if (!result.ok) fail(403, 'turnstile', "We couldn't check you're a person. Try again, or open this page in your real browser.");
   }
   function privacyCheck(value) {
@@ -259,21 +290,22 @@ export function createBuilderApp(ctx) {
     const id = ctx.uuid();
     const ip = clientIp(request, request.__ip);
     const day = easternDay(clock.now());
-    try {
-      const insert = (q) => q(`INSERT INTO jobs (id, project_id, visitor_id, kind, idempotency_key, tier, target_version, approval_id, spec_rev, input_json, net_hash, net48_hash, created_at, stage, budget_micros)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13::timestamptz, $14, $15)`,
-      [id, project.id, visitor.id, kind, key, tier, targetVersion, approvalId, project.spec_rev, JSON.stringify(input), ctx.netHash(ip, day), ctx.net48Hash(ip), nowIso(),
-        stageOfKind(kind, stage), budgetMicros]);
-      // Assessment and vision are billed to See but may run on attachments in
-      // any stage. A coach/search job belongs to its particular active stage.
-      const steering = ['quest_coach', 'quest_extract', 'see_assist', 'spec_turn', 'spec_revise', 'search'].includes(kind);
-      if (steering) await stageWrite(project, [stageOfKind(kind, stage)], insert);
-      else await insert(query);
-    } catch (error) {
-      if (error?.code !== '23505') throw error;
+    // ON CONFLICT DO NOTHING, not a caught unique violation: createJob also runs
+    // inside the locked send-job transaction, where a 23505 would abort the
+    // transaction and the existing-job lookup with it.
+    const insert = (q) => q(`INSERT INTO jobs (id, project_id, visitor_id, kind, idempotency_key, tier, target_version, approval_id, spec_rev, input_json, net_hash, net48_hash, created_at, stage, budget_micros)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13::timestamptz, $14, $15)
+      ON CONFLICT (idempotency_key) WHERE status IN ('queued', 'running', 'done', 'check_pending') DO NOTHING RETURNING id`,
+    [id, project.id, visitor.id, kind, key, tier, targetVersion, approvalId, project.spec_rev, JSON.stringify(input), ctx.netHash(ip, day), ctx.net48Hash(ip), nowIso(),
+      stageOfKind(kind, stage), budgetMicros]);
+    // Assessment and vision are billed to See but may run on attachments in
+    // any stage. A coach/search job belongs to its particular active stage.
+    const steering = ['quest_coach', 'quest_extract', 'see_assist', 'spec_turn', 'spec_revise', 'search'].includes(kind);
+    const inserted = steering ? await stageWrite(project, [stageOfKind(kind, stage)], insert) : await insert(query);
+    if (!inserted.length) {
       const rows = await query(`SELECT id FROM jobs WHERE idempotency_key = $1 AND status IN ('queued', 'running', 'done', 'check_pending')`, [key]);
       if (rows.length) return { id: rows[0].id, existing: true };
-      throw error;
+      throw new Error('job insert conflicted with no live job to return');
     }
     return { id, existing: false };
   }
@@ -286,6 +318,37 @@ export function createBuilderApp(ctx) {
     if (!n48) return;
     const mine = await sql(`SELECT COUNT(*)::int AS n FROM jobs WHERE kind IN ('build', 'fix', 'agent_build') AND created_at > $1::timestamptz AND net48_hash = $2`, [since, n48]);
     if (mine[0].n >= CAPS.hourlyBuilds48) fail(429, 'rate_limited', "That's a lot of builds from your network this hour. Try again later.");
+  }
+
+  // Build/fix job creation under advisory locks (redteam B6/B8): the hourly
+  // site/network counts, the per-project send-turn count and the proposal
+  // single-apply check are recounted inside the same transaction that inserts
+  // the job, so parallel submissions cannot all pass a check-then-create gap.
+  // Lock order is fixed: hourly site, hourly network, project turns, proposal.
+  async function createSendJobLocked(project, visitor, request, jobArgs, proposalEntryId = null) {
+    const since = new Date(clock.now().getTime() - 3600_000).toISOString();
+    const n48 = ctx.net48Hash(clientIp(request, request.__ip));
+    return sql.transaction(async (tx) => {
+      await tx('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['hourly-builds:site']);
+      const site = await tx(`SELECT COUNT(*)::int AS n FROM jobs WHERE kind IN ('build', 'fix', 'agent_build') AND created_at > $1::timestamptz`, [since]);
+      if (site[0].n >= CAPS.hourlyBuildsSite) fail(429, 'busy', "It's busy right now. Try again in a few minutes.");
+      if (n48) {
+        await tx('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`hourly-builds:${n48}`]);
+        const mine = await tx(`SELECT COUNT(*)::int AS n FROM jobs WHERE kind IN ('build', 'fix', 'agent_build') AND created_at > $1::timestamptz AND net48_hash = $2`, [since, n48]);
+        if (mine[0].n >= CAPS.hourlyBuilds48) fail(429, 'rate_limited', "That's a lot of builds from your network this hour. Try again later.");
+      }
+      await tx('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`send-turns:${project.id}`]);
+      const turns = await tx(`SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind IN ('build', 'fix', 'agent_build')`, [project.id]);
+      if (turns[0].n >= STAGE_LIMITS.sendTurns) fail(409, 'send_turn_cap', "That's 20 tries on this gift. Start a new one to keep going.");
+      if (proposalEntryId) {
+        await tx('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`proposal:${proposalEntryId}`]);
+        const applied = await tx(`SELECT id FROM jobs WHERE project_id = $1 AND input_json->>'proposalEntryId' = $2
+          UNION ALL SELECT id FROM thread_entries WHERE project_id = $1 AND meta->>'planApplied' = 'true' AND meta->'entryIds' @> $3::jsonb LIMIT 1`,
+          [project.id, proposalEntryId, JSON.stringify([proposalEntryId])]);
+        if (applied.length) fail(409, 'plan_applied', 'That plan revision was already applied by an earlier authorization.');
+      }
+      return createJob(project, visitor, request, jobArgs, tx);
+    });
   }
 
   async function refuseIfResting() {
@@ -344,16 +407,40 @@ export function createBuilderApp(ctx) {
     } else {
       token = randomBytes(32).toString('base64url');
       visitor = { id: ctx.uuid(), under18: body.adult === false };
-      await sql('INSERT INTO visitors (id, token_hash, net_hash, under18, created_at) VALUES ($1, $2, $3, $4, $5::timestamptz)',
-        [visitor.id, hashText(`visitor|${token}`), ctx.netHash(ip, easternDay(clock.now())), visitor.under18, nowIso()]);
+      await sql('INSERT INTO visitors (id, token_hash, net_hash, under18, created_at, session_expires_at) VALUES ($1, $2, $3, $4, $5::timestamptz, $6::timestamptz)',
+        [visitor.id, hashText(`visitor|${token}`), ctx.netHash(ip, easternDay(clock.now())), visitor.under18, nowIso(),
+          new Date(clock.now().getTime() + SESSION_MS).toISOString()]);
     }
-    const secure = /^https:/i.test(ctx.builderOrigin) ? '; Secure' : '';
+    // Secure whenever this could be production -- https origin, a deployed environment, or an
+    // https request -- never silently dropped because BUILDER_ORIGIN was unset. Plain-http local
+    // dev is the only place it is omitted (a Secure cookie would never come back there).
+    const secure = (/^https:/i.test(ctx.builderOrigin) || isDeployed(ctx.env) || /^https:/i.test(request.url)) ? '; Secure' : '';
     return json(200, { ok: true, adult: !visitor.under18 }, { 'set-cookie': `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000${secure}` });
+  });
+
+  // Logout revokes the session server-side at once: the token hash is rotated to a value nobody
+  // holds and the row is marked revoked, so a copied cookie dies everywhere, not just here.
+  on('POST', /^\/api\/session\/logout$/, async (request) => {
+    rate(request, 'session', 20);
+    await readJson(request, 1024).catch(() => ({}));
+    const visitor = await visitorOf(request);
+    if (visitor) {
+      await sql('UPDATE visitors SET session_revoked_at = $2::timestamptz, token_hash = $3 WHERE id = $1',
+        [visitor.id, nowIso(), hashText(`revoked|${visitor.id}|${randomBytes(32).toString('base64url')}`)]);
+    }
+    const secure = (/^https:/i.test(ctx.builderOrigin) || isDeployed(ctx.env) || /^https:/i.test(request.url)) ? '; Secure' : '';
+    return json(200, { ok: true, session: false },
+      { 'set-cookie': `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}` });
   });
 
   on('POST', /^\/api\/projects$/, async (request) => {
     const visitor = await adult(request);
     rate(request, 'projects', 20);
+    // Per-visitor project quota: row creation is bounded even for a scripted session that stays
+    // under every burst limit. Generous for a person making presents; projects are kept
+    // indefinitely, so this quota (not a purge) is what bounds row growth per browser.
+    const mine = await sql('SELECT COUNT(*)::int AS n FROM projects WHERE visitor_id = $1', [visitor.id]);
+    if (mine[0].n >= 50) fail(429, 'project_quota', "That's a lot of presents in progress. Finish or delete one, then start another.");
     const body = await readJson(request, 4096);
     const skin = body.skin === 'terminal' ? 'terminal' : 'forum';
     const id = ctx.uuid();
@@ -398,13 +485,15 @@ export function createBuilderApp(ctx) {
   });
 
   on('POST', /^\/api\/projects\/([^/]+)\/debrief$/, async (request, [id]) => {
+    rate(request, 'debrief', 6);
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
+    rate(request, 'debrief', 6);
     await readJson(request, 1024);
     const existing = await sql(`SELECT * FROM debriefs WHERE project_id = $1 AND state = 'ready'`, [project.id]);
     if (existing.length) return json(200, debriefView(existing[0]));
     if (!(await debriefOffered(sql, project))) fail(409, 'not_ready', 'The debrief opens once a build has finished.');
-    const { created, row } = await createDebrief(ctx, project, visitor);
+    const { created, row } = await createDebrief(ctx, project, visitor, ctx.netHash(clientIp(request, request.__ip), easternDay(clock.now())));
     if (!row) fail(409, 'busy_project', 'Your debrief is still being written. Try again in a moment.');
     return json(created ? 201 : 200, debriefView(row));
   });
@@ -545,8 +634,10 @@ export function createBuilderApp(ctx) {
   });
 
   on('POST', /^\/api\/projects\/([^/]+)\/approve$/, async (request, [id]) => {
+    rate(request, 'approve', 10);
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
+    rate(request, 'approve', 12);
     const body = await readJson(request, 4096);
     const tier = body.tier === 'best' ? 'best' : body.tier === 'fast' || body.tier === undefined ? 'fast' : null;
     const operation = body.operation === 'fix' ? 'fix' : body.operation === 'build' || body.operation === undefined ? 'build' : null;
@@ -585,13 +676,22 @@ export function createBuilderApp(ctx) {
     // The reader approves one provider and its maximum deduction. After a "reapprove" pause the client sends the
     // fallback provider the status named.
     // Best is the agent engine (CONTRACT v3): one approved maximum for the whole run, metered by its gateway.
+    // One live approval per project+operation, expiring in 24 hours: a fresh approval supersedes
+    // every unused earlier one (parallel approves serialize on the project lock and leave exactly
+    // one usable), and an approval nobody spends dies instead of authorizing a build forever.
+    const insertApproval = (approvalId, provider, maxMicros) => sql.transaction(async (tx) => {
+      await tx('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`approve:${project.id}`]);
+      await tx('DELETE FROM approvals WHERE project_id = $1 AND operation = $2 AND job_id IS NULL', [project.id, operation]);
+      await tx(`INSERT INTO approvals (id, project_id, spec_hash, spec_rev, source_version, tier, operation, provider, max_micros, created_at, budget_micros, expires_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11, $12::timestamptz)`,
+      [approvalId, project.id, hash, project.spec_rev, project.current_version, tier, operation, provider, maxMicros, nowIso(), budgetMicros,
+        new Date(clock.now().getTime() + 24 * 3600_000).toISOString()]);
+    });
     if (tier === 'best') {
       const approvalId = ctx.uuid();
       // Best: the reader's budget is the run's approved maximum, so the v3 gateway's run cap enforces it.
       const maxMicros = budgetMicros ?? agentMaxMicros;
-      await sql(`INSERT INTO approvals (id, project_id, spec_hash, spec_rev, source_version, tier, operation, provider, max_micros, created_at, budget_micros)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11)`,
-      [approvalId, project.id, hash, project.spec_rev, project.current_version, tier, operation, 'agent', maxMicros, nowIso(), budgetMicros]);
+      await insertApproval(approvalId, 'agent', maxMicros);
       await threadApproval(project, { approvalId, tier, operation, maxMicros });
       return json(201, { approvalId, specHash: hash, specRev: Number(project.spec_rev), tier, operation, provider: 'agent', engine: 'agent', expectedMicros: Math.min(AGENT.expectedMicros, maxMicros), maxMicros, budgetMicros: maxMicros, queuedComments: await queuedCount(sql, project.id).catch(() => null) });
     }
@@ -600,9 +700,7 @@ export function createBuilderApp(ctx) {
     if (!rung) fail(400, 'bad_request', "That AI isn't one of the choices.");
     const maxMicros = reserveMicros({ call, tier, inputBytes: limitFor(call, tier).maxInputBytes, price: rung.price });
     const approvalId = ctx.uuid();
-    await sql(`INSERT INTO approvals (id, project_id, spec_hash, spec_rev, source_version, tier, operation, provider, max_micros, created_at, budget_micros)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz, $11)`,
-    [approvalId, project.id, hash, project.spec_rev, project.current_version, tier, operation, rung.rung, maxMicros, nowIso(), budgetMicros]);
+    await insertApproval(approvalId, rung.rung, maxMicros);
     await threadApproval(project, { approvalId, tier, operation, maxMicros });
     const estimate = await stages.estimateView(project).catch(() => null);
     return json(201, { approvalId, specHash: hash, specRev: Number(project.spec_rev), tier, operation, provider: rung.rung, expectedMicros: expectedMicros({ call, tier, inputBytes: estimate?.inputBytes ?? 4000, price: rung.price }), estimate, maxMicros, budgetMicros: budgetMicros ?? maxMicros, queuedComments: await queuedCount(sql, project.id).catch(() => null) });
@@ -633,11 +731,20 @@ export function createBuilderApp(ctx) {
       const rows = await sql(`SELECT * FROM thread_entries WHERE id = $1 AND project_id = $2`, [applyProposalEntryId, project.id]);
       const proposal = rows[0];
       if (!proposal || !proposal.meta?.proposedPlan) fail(404, 'not_found', "That discussed plan revision isn't here anymore. Comment again and I'll propose a fresh one.");
-      const applied = await sql(`SELECT id FROM thread_entries WHERE project_id = $1 AND meta->>'planApplied' = 'true'
-        AND meta->'entryIds' @> $2::jsonb`, [project.id, JSON.stringify([applyProposalEntryId])]);
+      // The applied record is the authorizing job itself (its input names the
+      // proposal, written in the job-creation transaction), with the thread
+      // marker as a second witness - a failed best-effort marker append can no
+      // longer make a proposal apply twice (redteam B8).
+      const applied = await sql(`SELECT id FROM jobs WHERE project_id = $1 AND input_json->>'proposalEntryId' = $2
+        UNION ALL SELECT id FROM thread_entries WHERE project_id = $1 AND meta->>'planApplied' = 'true'
+        AND meta->'entryIds' @> $3::jsonb LIMIT 1`, [project.id, applyProposalEntryId, JSON.stringify([applyProposalEntryId])]);
       if (applied.length) fail(409, 'plan_applied', 'That plan revision was already applied by an earlier authorization.');
       if (Number(proposal.meta.specRev ?? proposal.spec_rev) !== Number(project.spec_rev)) {
         fail(409, 'plan_changed', 'The plan changed since that revision was discussed. Look at the current plan and discuss it again before applying.');
+      }
+      if (proposal.meta.currentVersion !== undefined && proposal.meta.currentVersion !== null
+          && Number(proposal.meta.currentVersion) !== Number(project.current_version)) {
+        fail(409, 'plan_changed', 'A newer version was built since that revision was discussed. Look at the current version and discuss it again before applying.');
       }
       return { planText: authorizedPlanText(proposal.body, { tier, operation, specRev: project.spec_rev }), proposalEntryId: applyProposalEntryId };
     }
@@ -662,6 +769,11 @@ export function createBuilderApp(ctx) {
     if (!rows.length) fail(400, 'approval_required', 'Approve the plan first.');
     const approval = rows[0];
     if (approval.operation !== operation) fail(409, 'approval_mismatch', 'That approval was for something else. Approve again.');
+    const expiresAt = approval.expires_at ? new Date(approval.expires_at).getTime()
+      : new Date(approval.created_at).getTime() + 24 * 3600_000;
+    if (!approval.job_id && expiresAt <= clock.now().getTime()) {
+      fail(409, 'approval_expired', 'That approval expired. Approve the plan again to build it.');
+    }
     return approval;
   }
   // A replay of an approval that already started its job returns that job. If the job is still
@@ -676,6 +788,14 @@ export function createBuilderApp(ctx) {
     return approval.job_id;
   }
   function checkApprovalCurrent(project, approval, body) {
+    // An unused approval expires after a day (redteam B8): approving again is
+    // one tap, and a stale approval cannot authorize a build the reader no
+    // longer remembers approving. An approval that already started its job
+    // still replays that job, however old.
+    if (!approval.job_id && approval.created_at
+        && clock.now().getTime() - new Date(approval.created_at).getTime() > 24 * 3600_000) {
+      fail(409, 'approval_void', 'That approval is from a while ago. Approve the plan again to build it.');
+    }
     if (Number(approval.spec_rev) !== Number(project.spec_rev) || approval.spec_hash !== specHash(project.spec || {})) {
       fail(409, 'approval_void', 'The plan changed after you approved it. Approve the new plan to build it.');
     }
@@ -713,8 +833,8 @@ export function createBuilderApp(ctx) {
     const kind = approval.tier === 'best' ? 'agent_build' : 'build';
     const snapshot = await queueSnapshotFor(sql, project);
     const artifact = await planArtifactFor(project, { tier: approval.tier, operation: 'build', snapshot, applyProposalEntryId: body.applyProposalEntryId });
-    const job = await createJob(project, visitor, request, { kind, key: `${project.id}:v${target}`, tier: approval.tier, targetVersion: target, approvalId: approval.id, input: { spec: project.spec, payer: 'reader', queuedComments: snapshot.included, queuedDeferred: snapshot.deferred.map((c) => c.id), ...(artifact.planText ? { buildPlan: artifact.planText } : {}), ...(artifact.proposalEntryId ? { proposalEntryId: artifact.proposalEntryId } : {}), ...(kind === 'agent_build' ? await bestContextInput(sql, project, snapshot.included) : {}) },
-      budgetMicros: approval.tier === 'fast' ? turnBudget : null });
+    const job = await createSendJobLocked(project, visitor, request, { kind, key: `${project.id}:v${target}`, tier: approval.tier, targetVersion: target, approvalId: approval.id, input: { spec: project.spec, payer: 'reader', queuedComments: snapshot.included, queuedDeferred: snapshot.deferred.map((c) => c.id), ...(artifact.planText ? { buildPlan: artifact.planText } : {}), ...(artifact.proposalEntryId ? { proposalEntryId: artifact.proposalEntryId } : {}), ...(kind === 'agent_build' ? await bestContextInput(sql, project, snapshot.included) : {}) },
+      budgetMicros: approval.tier === 'fast' ? turnBudget : null }, artifact.proposalEntryId);
     const claimed = await sql('UPDATE approvals SET job_id = $2 WHERE id = $1 AND job_id IS NULL RETURNING id', [approval.id, job.id]);
     // Whoever inserted the job enqueues it, even when a concurrent submit won the approval claim:
     // the claim winner may hold an existing-job answer and enqueue nothing, which would strand it.
@@ -790,12 +910,28 @@ export function createBuilderApp(ctx) {
     const agentFix = approval.tier === 'best';
     const snapshot = await queueSnapshotFor(sql, project);
     const artifact = await planArtifactFor(project, { tier: approval.tier, operation: 'fix', snapshot, report, applyProposalEntryId: body.applyProposalEntryId });
-    const job = await createJob(project, visitor, request, { kind: agentFix ? 'agent_build' : 'fix', key: `${project.id}:v${target}`, tier: approval.tier, targetVersion: target, approvalId: approval.id,
-      input: { spec: project.spec, payer, report, freshStart, sourceVersion: project.current_version, queuedComments: snapshot.included, queuedDeferred: snapshot.deferred.map((c) => c.id), ...(artifact.planText ? { buildPlan: artifact.planText } : {}), ...(artifact.proposalEntryId ? { proposalEntryId: artifact.proposalEntryId } : {}), ...(agentFix && source ? { sourceVersionId: source.id } : {}), ...(agentFix ? await bestContextInput(sql, project, snapshot.included) : {}) },
-      budgetMicros: agentFix ? null : turnBudget });
+    let job;
+    try {
+      job = await createSendJobLocked(project, visitor, request, { kind: agentFix ? 'agent_build' : 'fix', key: `${project.id}:v${target}`, tier: approval.tier, targetVersion: target, approvalId: approval.id,
+        input: { spec: project.spec, payer, report, freshStart, sourceVersion: project.current_version, queuedComments: snapshot.included, queuedDeferred: snapshot.deferred.map((c) => c.id), ...(artifact.planText ? { buildPlan: artifact.planText } : {}), ...(artifact.proposalEntryId ? { proposalEntryId: artifact.proposalEntryId } : {}), ...(agentFix && source ? { sourceVersionId: source.id } : {}), ...(agentFix ? await bestContextInput(sql, project, snapshot.included) : {}) },
+        budgetMicros: agentFix ? null : turnBudget }, artifact.proposalEntryId);
+    } catch (error) {
+      // A fresh start that never became a job gives its free recovery back.
+      if (freshStart && payer === 'site') {
+        await sql('UPDATE visitors SET free_recoveries_used = GREATEST(0, free_recoveries_used - 1) WHERE id = $1', [visitor.id]).catch(() => {});
+      }
+      throw error;
+    }
+    if (job.existing && freshStart && payer === 'site') {
+      // This request created nothing (a parallel/replayed submit won): refund
+      // the duplicate recovery consumption; the winner's stands.
+      await sql('UPDATE visitors SET free_recoveries_used = GREATEST(0, free_recoveries_used - 1) WHERE id = $1', [visitor.id]).catch(() => {});
+    }
     const claimed = await sql('UPDATE approvals SET job_id = $2 WHERE id = $1 AND job_id IS NULL RETURNING id', [approval.id, job.id]);
-    if (claimed.length) {
-      await sql('UPDATE projects SET fixes_since_confirm = CASE WHEN $2 THEN 0 ELSE fixes_since_confirm + 1 END WHERE id = $1', [project.id, freshStart]);
+    if (claimed.length && freshStart) {
+      // The counter resets on a fresh start; ordinary fixes increment it only
+      // when they first reach the provider (lib/jobs.mjs callOnce, redteam B4).
+      await sql('UPDATE projects SET fixes_since_confirm = 0 WHERE id = $1', [project.id]);
     }
     // Same claim race as build: the inserter enqueues even when it loses the approval claim.
     if (!job.existing) {
@@ -841,9 +977,15 @@ export function createBuilderApp(ctx) {
     if (version.moderation !== 'pending') return json(200, { ok: true, moderation: version.moderation });
     const active = await activeJob(project.id);
     if (active) return json(202, { jobId: active.id, existing: true });
-    const job = await createJob(project, visitor, request, { kind: 'recheck', key: `${project.id}:recheck:${version.n}:${ctx.uuid()}`, input: { versionN: version.n } });
-    ctx.enqueue(job.id);
-    return json(202, { jobId: job.id });
+    // Site-paid moderation, bounded (redteam B4): at most 10 rechecks per
+    // project ever, and parallel/rapid repeats collapse onto one job per
+    // version per 10-minute window instead of each spending again.
+    const prior = await sql(`SELECT COUNT(*)::int AS n FROM jobs WHERE project_id = $1 AND kind = 'recheck'`, [project.id]);
+    if (prior[0].n >= 10) fail(409, 'recheck_cap', 'This version has been checked again enough times. It stays as it is for now.');
+    const window = Math.floor(clock.now().getTime() / 600_000);
+    const job = await createJob(project, visitor, request, { kind: 'recheck', key: `${project.id}:recheck:${version.n}:${window}`, input: { versionN: version.n } });
+    if (!job.existing) ctx.enqueue(job.id);
+    return json(202, { jobId: job.id, ...(job.existing ? { existing: true } : {}) });
   });
 
   on('GET', /^\/api\/projects\/([^/]+)\/status$/, async (request, [id]) => {
@@ -902,7 +1044,7 @@ export function createBuilderApp(ctx) {
   on('GET', /^\/api\/projects\/([^/]+)\/versions\/(\d+)$/, async (request, [id, n]) => {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
-    const rows = await sql('SELECT id, n, taken_down, moderation, created_at, files, octet_length(raw) AS raw_bytes FROM versions WHERE project_id = $1 AND n = $2', [project.id, Number(n)]);
+    const rows = await sql('SELECT id, n, taken_down, moderation, created_at, files, preview_epoch, octet_length(raw) AS raw_bytes FROM versions WHERE project_id = $1 AND n = $2', [project.id, Number(n)]);
     if (!rows.length) fail(404, 'not_found', 'That version is gone.');
     const v = rows[0];
     const files = v.files ? fileList(v) : [{ path: 'index.html', bytes: Number(v.raw_bytes) }];
@@ -913,7 +1055,7 @@ export function createBuilderApp(ctx) {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
     await requireStage(project, ['build']);
-    const rows = await sql('SELECT id, n, files FROM versions WHERE project_id = $1 AND n = $2', [project.id, Number(n)]);
+    const rows = await sql('SELECT id, n, files, preview_epoch FROM versions WHERE project_id = $1 AND n = $2', [project.id, Number(n)]);
     if (!rows.length) fail(404, 'not_found', 'That version is gone.');
     const active = await activeJob(project.id);
     if (active && active.kind !== 'spec_turn') fail(409, 'busy_project', 'Wait for the build to finish first.');
@@ -933,13 +1075,16 @@ export function createBuilderApp(ctx) {
     await ctx.event('download', project.id);
     if (version.files) {
       const files = await sql('SELECT path, content FROM version_files WHERE version_id = $1 ORDER BY path', [version.id]);
-      const zip = zipFiles(files.map((f) => ({ path: f.path, content: Buffer.from(f.content) })), clock.now());
+      // Dec 13 redteam F2: bundle HTML in the download zip carries the file:-compatible meta CSP,
+      // like the single-file download's stored raw document, so opening it from disk stays offline.
+      const zip = zipFiles(files.map((f) => ({ path: f.path,
+        content: isBundleHtmlPath(f.path) ? Buffer.from(prepareExportDocument(Buffer.from(f.content).toString('utf8'), { bundle: true }), 'utf8') : Buffer.from(f.content) })), clock.now());
       return new Response(zip, { status: 200, headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="gift-v${version.n}.zip"`,
         'x-content-type-options': 'nosniff', ...NO_STORE } });
     }
     const name = `gift-v${version.n}.html`;
     return new Response(version.raw, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'content-disposition': `attachment; filename="${name}"`,
-      'content-security-policy': 'sandbox', 'x-content-type-options': 'nosniff', ...NO_STORE } });
+      'x-content-type-options': 'nosniff', ...NO_STORE, 'content-security-policy': 'sandbox' } });
   });
 
   on('POST', /^\/api\/projects\/([^/]+)\/share$/, async (request, [id]) => {
@@ -991,6 +1136,9 @@ export function createBuilderApp(ctx) {
     const codeOk = typeof body.manageCode === 'string' && body.manageCode.length <= 32 && safeEqual(ctx.codeHash(body.manageCode.trim()), share.manage_hash);
     if (!codeOk && !(owner && body.manageCode === undefined)) fail(403, 'wrong_code', "That code doesn't match this link.");
     await sql('UPDATE shares SET disabled = true WHERE id = $1', [share.id]);
+    // Disabling revokes preview capabilities too: bumping the epoch invalidates every cap issued
+    // before now (the owner can still mint a fresh preview from the builder afterwards).
+    await sql('UPDATE versions SET preview_epoch = preview_epoch + 1 WHERE id = $1', [share.version_id]);
     return json(200, { ok: true, disabled: true });
   });
 
@@ -1024,6 +1172,7 @@ export function createBuilderApp(ctx) {
   // ------------------------------------------------------------------ worker and admin
 
   on('POST', /^\/\.netlify\/functions\/build-background$/, async (request) => {
+    rate(request, 'worker', 60);
     const given = request.headers.get('x-worker-secret');
     if (!given) fail(401, 'worker_secret', 'Missing worker secret.');
     if (!ctx.workerSecret || !safeEqual(given, ctx.workerSecret)) fail(403, 'worker_secret', 'Wrong worker secret.');
@@ -1040,6 +1189,7 @@ export function createBuilderApp(ctx) {
   });
 
   function admin(request) {
+    rate(request, 'admin', 30); // token guessing is burst-limited per IP, on top of the platform rule
     const header = request.headers.get('authorization') || '';
     const m = /^Bearer\s+(.+)$/i.exec(header);
     if (!m) fail(401, 'admin', 'Owner token needed.');
@@ -1150,6 +1300,20 @@ export function createBuilderApp(ctx) {
     const url = new URL(request.url);
     let matched = null;
     try {
+      // CSRF defense in depth beyond SameSite=Lax: a state-changing request that carries an
+      // Origin must carry ours (the builder origin, or the origin it was actually sent to on a
+      // deploy preview). Browsers always send Origin on cross-site POSTs and on same-origin
+      // fetch POSTs; non-browser callers without an Origin still face the cookie/secret checks.
+      // Sec-Fetch-Site: cross-site is refused outright for the same reason.
+      if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+        const origin = request.headers.get('origin');
+        if (request.headers.get('sec-fetch-site') === 'cross-site') {
+          fail(403, 'csrf', "That request didn't come from this site.");
+        }
+        if (origin && origin !== ctx.builderOrigin && origin !== url.origin) {
+          fail(403, 'csrf', "That request didn't come from this site.");
+        }
+      }
       for (const route of routes) {
         const m = route.pattern.exec(url.pathname);
         if (!m) continue;

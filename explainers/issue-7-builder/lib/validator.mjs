@@ -10,7 +10,7 @@ const STRICT = '"use strict";\n';
 const JS_TYPES = new Set(['', 'text/javascript', 'application/javascript', 'application/ecmascript', 'text/ecmascript', 'application/x-javascript']);
 
 // Elements a gift may never contain (any namespace).
-const BANNED_ELEMENTS = new Set(['iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'form', 'portal', 'fencedframe', 'link',
+const BANNED_ELEMENTS = new Set(['iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'base', 'form', 'portal', 'fencedframe', 'link', 'keygen', 'isindex',
   // SMIL: a known sanitizer-bypass class. Gifts animate with CSS.
   'animate', 'set', 'animatetransform', 'animatemotion', 'animatecolor', 'discard']);
 // Attributes that carry a URL. Only same-page fragments (#...) or inline data: media are allowed.
@@ -28,7 +28,15 @@ const BANNED_GLOBALS = new Set(['fetch', 'XMLHttpRequest', 'WebSocket', 'WebTran
   'alert', 'confirm', 'prompt', 'print', 'Reflect', 'postMessage', 'BroadcastChannel', 'Notification', 'PaymentRequest',
   'showOpenFilePicker', 'showSaveFilePicker', 'showDirectoryPicker', 'navigation', 'launchQueue', 'webkitURL',
   'customElements', 'HTMLElement', 'ShadowRoot', 'CSSStyleSheet', 'DOMParser',
-  'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder']);
+  'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder',
+  // Dec 13 redteam F3/F4: text-to-speech, sensors and device APIs are not gift features, and the
+  // code-generation / reflection constructors must not be reachable under any name.
+  'speechSynthesis', 'SpeechSynthesis', 'SpeechSynthesisUtterance', 'SpeechSynthesisEvent', 'SpeechSynthesisErrorEvent',
+  'SpeechSynthesisVoice', 'SpeechGrammar', 'SpeechGrammarList', 'EyeDropper', 'getScreenDetails', 'queryLocalFonts',
+  'IdleDetector', 'Accelerometer', 'Gyroscope', 'Magnetometer', 'AmbientLightSensor', 'GravitySensor',
+  'LinearAccelerationSensor', 'AbsoluteOrientationSensor', 'RelativeOrientationSensor', 'Sensor', 'BarcodeDetector',
+  'FaceDetector', 'TextDetector', 'NDEFReader', 'WebAssembly', 'SharedArrayBuffer', 'Atomics', 'Proxy', 'URL',
+  'documentPictureInPicture', 'PushManager', 'WebSocketStream']);
 // Member names banned on any object, in dot or computed-literal form. location/cookie/domain sit here, not only in
 // DOCUMENT_MEMBERS: an alias (const d = document; d.location = ...) or a boxed document (box.d.location) is still
 // navigation, and the object a member hangs off cannot be proven not to be the document. A gift that wants a place
@@ -46,13 +54,37 @@ const BANNED_MEMBERS = new Set(['constructor', '__proto__', 'prototype', 'defaul
   'localStorage', 'sessionStorage', 'indexedDB', 'caches', 'cookieStore', 'postMessage', 'BroadcastChannel',
   'Notification', 'PaymentRequest', 'showOpenFilePicker', 'showSaveFilePicker', 'showDirectoryPicker',
   'attachShadow', 'shadowRoot', 'adoptedStyleSheets', 'paintWorklet', 'createObjectURL', 'submit', 'requestSubmit',
-  'globalThis', 'window', 'self', 'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder']);
+  'globalThis', 'window', 'self', 'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder',
+  // Dec 13 redteam: descriptor/reflection access under an alias (const O = Object; O.defineProperty),
+  // window/document extraction (composedPath), the gift's own URL (performance entries, Error.stack,
+  // document.URL/baseURI/referrer/currentScript), and device APIs (F3) are banned on any object,
+  // because the holder can be boxed (box.n.clipboard) where a navigator-only check cannot see it.
+  'defineProperty', 'defineProperties', 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptors', 'Reflect', 'Proxy',
+  'composedPath', 'captureStackTrace', 'getEntries', 'getEntriesByType', 'getEntriesByName', 'stack',
+  'URL', 'documentURI', 'baseURI', 'referrer', 'currentScript', 'navigation', 'currentSrc',
+  'speechSynthesis', 'SpeechSynthesisUtterance', 'EyeDropper', 'getScreenDetails', 'queryLocalFonts', 'IdleDetector',
+  'Accelerometer', 'Gyroscope', 'Magnetometer', 'AmbientLightSensor', 'GravitySensor', 'LinearAccelerationSensor',
+  'AbsoluteOrientationSensor', 'RelativeOrientationSensor', 'BarcodeDetector', 'FaceDetector', 'TextDetector',
+  'NDEFReader', 'WebAssembly', 'vibrate', 'getBattery', 'getUserMedia', 'getDisplayMedia',
+  'clipboard', 'geolocation', 'mediaDevices', 'credentials', 'storage', 'share', 'bluetooth',
+  'usb', 'serial', 'hid', 'wakeLock', 'locks', 'permissions', 'userAgentData', 'contacts', 'presentation', 'xr', 'gpu', 'keyboard', 'ink']);
 // Member names banned when the object is the document (or something that can be the document).
 const DOCUMENT_MEMBERS = new Set(['location', 'write', 'writeln', 'open', 'cookie', 'domain', 'URL', 'documentURI', 'baseURI', 'links', 'forms', 'anchors',
   'embeds', 'plugins', 'applets', 'scripts', 'images', 'all']);
-// Navigator members that reach outside the page (clipboard, location, devices, sharing, storage).
+// Navigator members that reach outside the page. These also sit in BANNED_MEMBERS above (boxed
+// navigator); the set is kept for destructuring checks and documentation.
 const NAVIGATOR_MEMBERS = new Set(['clipboard', 'geolocation', 'mediaDevices', 'credentials', 'storage', 'share', 'bluetooth',
   'usb', 'serial', 'hid', 'wakeLock', 'locks', 'permissions', 'userAgentData', 'contacts', 'presentation', 'xr', 'gpu', 'keyboard', 'ink']);
+// Reading a URL-bearing member returns the resolved absolute URL, which for a bundle script/link or a
+// fragment anchor carries the gift's own raw path, preview capability included (Dec 13 F4). Writing
+// href/src stays allowed under the fragment/data rules; reading them does not. The same goes for the
+// URL parts an anchor exposes. A gift that wants its own state names the property something else.
+const URL_READ_MEMBERS = new Set(['href', 'src', 'action', 'poster', 'ping', 'codebase', 'archive', 'longdesc', 'usemap',
+  'dynsrc', 'lowsrc', 'manifest', 'pathname', 'hostname', 'origin', 'host', 'protocol', 'port', 'search', 'username', 'password']);
+// Events a gift may not listen for: sensors, clipboard theft on copy/cut, page-leave prompts, and
+// messages from whoever embeds an exported copy.
+const BANNED_EVENTS = new Set(['deviceorientation', 'deviceorientationabsolute', 'devicemotion', 'devicelight',
+  'proximity', 'userproximity', 'beforeunload', 'unload', 'message', 'copy', 'cut']);
 // Member assignments that load or navigate. The value must be fixed safe data (or a canvas snapshot);
 // an unknown value could be a URL built at runtime, which is exactly the smuggling route.
 const URL_ASSIGN_MEMBERS = new Set(['src', 'srcset', 'imagesrcset', 'poster', 'action', 'formaction', 'ping', 'dynsrc', 'lowsrc', 'longdesc', 'usemap', 'codebase', 'archive']);
@@ -61,7 +93,13 @@ const BANNED_NAME_STRINGS = new Set(['constructor', '__proto__', 'prototype', 'd
   'globalThis', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'RTCPeerConnection', 'contentWindow', 'getPrototypeOf',
   'setPrototypeOf', 'getRootNode', 'srcdoc', 'cookie', 'domain', 'innerHTML', 'outerHTML', 'href', 'write', 'writeln',
   'postMessage', 'localStorage', 'sessionStorage', 'indexedDB', 'Worker', 'importScripts', 'Function',
-  'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder']);
+  'SpeechRecognition', 'webkitSpeechRecognition', 'MediaRecorder',
+  'defineProperty', 'defineProperties', 'getOwnPropertyDescriptor', 'getOwnPropertyDescriptors', 'Reflect', 'Proxy',
+  'composedPath', 'getEntries', 'getEntriesByType', 'getEntriesByName', 'stack', 'URL', 'documentURI', 'baseURI',
+  'referrer', 'currentScript', 'navigation', 'speechSynthesis', 'vibrate', 'getBattery', 'getUserMedia',
+  'getDisplayMedia', 'clipboard', 'mediaDevices', 'geolocation', 'wakeLock', 'EyeDropper', 'queryLocalFonts',
+  'getScreenDetails', 'IdleDetector', 'Accelerometer', 'Gyroscope', 'Magnetometer', 'WebAssembly',
+  'src', 'action', 'formaction', 'poster', 'pathname', 'hostname']);
 // Element names a script may not create at runtime.
 const BANNED_CREATE = new Set([...BANNED_ELEMENTS, 'script', 'a', 'area', 'meta', 'style', 'svg', 'use', 'image', 'math']);
 
@@ -92,15 +130,27 @@ function checkCss(css, where, out) {
   const text = decodeCssEscapes(raw);
   if (/@import/i.test(text)) out.push(violation('css_import', `${where}: @import`));
   if (/expression\s*\(|-moz-binding|behavior\s*:/i.test(text)) out.push(violation('css_script', `${where}: scripted CSS`));
-  const urlCall = /\b(?:url|image|image-set|src)\s*\(\s*(['"]?)([^'")]*)\1\s*\)/gi;
+  // Quoted targets may contain parentheses (an SVG data URI with alert(1) inside), so the
+  // quoted branch runs to its closing quote, not to the first ')'.
+  const urlCall = /\b(?:url|image|image-set|src)\s*\(\s*(?:(['"])(.*?)\1[^)]*|([^'")]*))\)/gis;
   let m;
   while ((m = urlCall.exec(text))) {
-    const target = cleanUrl(m[2].replace(/\\/g, ''));
-    if (!target.startsWith('data:') && !target.startsWith('#')) out.push(violation('css_url', `${where}: url(${m[2].slice(0, 60)})`));
+    const value = (m[2] ?? m[3] ?? '').trim();
+    const target = cleanUrl(value.replace(/\\/g, ''));
+    // Only inline media/font data or a same-page fragment. data:text/html and scripted SVG data
+    // URIs get the same refusal here as in an attribute (Dec 13 F6).
+    if (!target.startsWith('#') && !SAFE_DATA.test(value)) out.push(violation('css_url', `${where}: url(${value.slice(0, 60)})`));
+    else if (/^data:image\/svg\+xml/i.test(value)) {
+      let decoded = value;
+      try { decoded = decodeURIComponent(value); } catch { /* keep raw; the checks below still run */ }
+      if (/<\s*script|\son[a-z]+\s*=|javascript\s*:|<\s*foreignObject|<\s*(?:iframe|object|embed|a)\b[^>]*\bhref\s*=\s*['"]?(?!#)/i.test(decoded)) {
+        out.push(violation('svg_data_script', `${where}: url() holds scripted SVG`));
+      }
+    }
   }
   // The escape itself is still named when it was hiding a url or an import, beside the decoded checks above.
   if (/\\(?:75|55|69|49)\b|\\[0-9a-f]{1,6}\s?(?:rl|mport)\b|\b(?:u|ur)\\|@\\|\\@/i.test(raw)) out.push(violation('css_escape', `${where}: escaped CSS`));
-  const bare = text.replace(/\b(?:url|image|image-set|src)\s*\(\s*(['"]?)data:[^)]*\)/gi, '');
+  const bare = text.replace(/\b(?:url|image|image-set|src)\s*\(\s*(?:(['"])data:.*?\1[^)]*|data:[^)]*)\)/gis, '');
   if (EXTERNAL_IN_TEXT.test(bare)) out.push(violation('external_url', `${where}: URL in CSS`));
 }
 
@@ -159,6 +209,10 @@ function checkAttributes(el, tag, out, bundle = null) {
     const cleaned = cleanUrl(value);
     if (bundleRef(bundle, tag, name, value)) continue;
     if (name.startsWith('on')) out.push(violation('event_handler_attribute', `<${tag} ${name}>`));
+    // A gift never needs the browser to fill in a card, a one-time code or a password.
+    if (name === 'autocomplete' && value.toLowerCase().split(/\s+/).some((t) => t.startsWith('cc-') || t === 'one-time-code' || t.endsWith('-password') || t === 'webauthn')) {
+      out.push(violation('banned_attribute', `<${tag} autocomplete="${value.slice(0, 40)}">`));
+    }
     if (/^(?:javascript|vbscript|livescript):/.test(cleaned) || /(^|[^a-z])javascript:/.test(cleaned)) out.push(violation('javascript_uri', `<${tag} ${name}>`));
     if (name === 'style') checkCss(value, `<${tag} style>`, out);
     if (name === 'srcdoc') out.push(violation('banned_attribute', `<${tag} srcdoc>`));
@@ -167,7 +221,7 @@ function checkAttributes(el, tag, out, bundle = null) {
     if (/^data:image\/svg\+xml/i.test(value.trim())) {
       let decoded = value;
       try { decoded = decodeURIComponent(value); } catch { /* keep raw; the checks below still run */ }
-      if (/<\s*script|\son[a-z]+\s*=|javascript\s*:|<\s*(?:iframe|object|embed|a)\b[^>]*\bhref\s*=\s*['"]?(?!#)/i.test(decoded)) {
+      if (/<\s*script|\son[a-z]+\s*=|javascript\s*:|<\s*foreignObject|<\s*(?:iframe|object|embed|a)\b[^>]*\bhref\s*=\s*['"]?(?!#)/i.test(decoded)) {
         out.push(violation('svg_data_script', `<${tag} ${name}> holds scripted SVG`));
       }
     }
@@ -520,6 +574,310 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
       if (!navigatorNames.has(name) && isNavigatorish(init)) { navigatorNames.add(name); grew = true; }
     }
   }
+  // Dec 13 redteam F1: an unknown computed key (box.d[k], k from DOM text) reached every banned
+  // member, because the checks above only fire on statically known keys. The closure: a computed
+  // access whose key is not statically known is refused unless the key is provably a safe name
+  // (a number/boolean/null/symbol value, whose string form can never be a banned member) or the
+  // object is provably contained data (a local array/plain object/string/collection, or a fresh
+  // producer of one), where an unknown key can only reach the gift's own data and prototype
+  // constructors of plain data. Name-based and poison-on-doubt, like documentNames/stringEnv:
+  // a name that is ever a parameter, destructured, or bound to anything unprovable is unprovable
+  // everywhere, and the regeneration prompt steers the model to Map / known keys / numeric indexes.
+  const declaredNames = new Set();
+  const poisonNames = new Set();
+  const writeOnlyMembers = new Set();
+  const calleeMembers = new Set();
+  const memberAssignCandidates = [];
+  const objectNames = new Set(['Object']);
+  const assignNames = new Set();
+  const createNames = new Set();
+  const scanExtra = (node) => {
+    const patternNamesOf = (pattern) => { const names = []; patternNames(pattern, names); return names; };
+    switch (node.type) {
+      case 'FunctionDeclaration': case 'FunctionExpression': case 'ArrowFunctionExpression': {
+        if (node.id) { declaredNames.add(node.id.name); poisonNames.add(node.id.name); }
+        for (const p of node.params) for (const n of patternNamesOf(p)) { declaredNames.add(n); poisonNames.add(n); }
+        break;
+      }
+      case 'ClassDeclaration': case 'ClassExpression':
+        if (node.id) { declaredNames.add(node.id.name); poisonNames.add(node.id.name); }
+        break;
+      case 'CatchClause':
+        for (const n of patternNamesOf(node.param)) { declaredNames.add(n); poisonNames.add(n); }
+        break;
+      case 'ImportSpecifier': case 'ImportDefaultSpecifier': case 'ImportNamespaceSpecifier':
+        declaredNames.add(node.local.name); poisonNames.add(node.local.name);
+        break;
+      case 'VariableDeclarator': {
+        for (const n of patternNamesOf(node.id)) declaredNames.add(n);
+        if (node.id.type !== 'Identifier') for (const n of patternNamesOf(node.id)) poisonNames.add(n);
+        break;
+      }
+      case 'ForInStatement': case 'ForOfStatement': {
+        const left = node.left.type === 'VariableDeclaration' ? node.left.declarations[0]?.id : node.left;
+        for (const n of patternNamesOf(left)) poisonNames.add(n);
+        break;
+      }
+      case 'AssignmentExpression': {
+        if (node.left.type === 'ObjectPattern' || node.left.type === 'ArrayPattern') {
+          for (const n of patternNamesOf(node.left)) poisonNames.add(n);
+        }
+        if (node.operator === '=' && node.left.type === 'MemberExpression') writeOnlyMembers.add(node.left);
+        if (node.left.type === 'MemberExpression' && node.left.object.type === 'Identifier') {
+          memberAssignCandidates.push([node.left.object.name, node.left]);
+        }
+        break;
+      }
+      case 'UpdateExpression':
+        if (node.argument.type === 'MemberExpression' && node.argument.object.type === 'Identifier') {
+          memberAssignCandidates.push([node.argument.object.name, node.argument]);
+        }
+        break;
+      case 'UnaryExpression':
+        if (node.operator === 'delete' && node.argument.type === 'MemberExpression' && node.argument.object.type === 'Identifier') {
+          memberAssignCandidates.push([node.argument.object.name, node.argument]);
+        }
+        break;
+      case 'CallExpression': case 'NewExpression':
+        if (node.callee.type === 'MemberExpression') calleeMembers.add(node.callee);
+        break;
+      default: break;
+    }
+    for (const child of childNodesOf(node)) scanExtra(child);
+  };
+  scanExtra(program);
+  const undeclared = (name) => !declaredNames.has(name);
+  // Object aliases and destructured Object.assign/create, so the assign rules below follow them.
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [name, init] of bindings) {
+      if (!objectNames.has(name) && init.type === 'Identifier' && objectNames.has(init.name)) { objectNames.add(name); grew = true; }
+      if (init.type === 'MemberExpression' && init.object.type === 'Identifier' && objectNames.has(init.object.name)) {
+        const key = mk(init);
+        if (key === 'assign' && !assignNames.has(name)) { assignNames.add(name); grew = true; }
+        if (key === 'create' && !createNames.has(name)) { createNames.add(name); grew = true; }
+      }
+    }
+  }
+  const scanObjectDestructure = (node) => {
+    const pattern = node.type === 'VariableDeclarator' ? node.id : node.type === 'AssignmentExpression' ? node.left : null;
+    const source = node.type === 'VariableDeclarator' ? node.init : node.type === 'AssignmentExpression' ? node.right : null;
+    if (pattern?.type === 'ObjectPattern' && source?.type === 'Identifier' && objectNames.has(source.name)) {
+      for (const prop of pattern.properties) {
+        if (prop.type !== 'Property') continue;
+        const key = prop.computed ? cs(prop.key) ?? literalKey(prop.key) : prop.key.name ?? literalKey(prop.key);
+        const local = prop.value.type === 'Identifier' ? prop.value.name : null;
+        if (local && key === 'assign') assignNames.add(local);
+        if (local && key === 'create') createNames.add(local);
+      }
+    }
+    for (const child of childNodesOf(node)) scanObjectDestructure(child);
+  };
+  scanObjectDestructure(program);
+
+  const numericNames = new Set();
+  const typedNames = new Map(); // name -> Set of 'array' | 'plain' | 'string' | 'collection' | 'data'
+  const NUMERIC_BINARY = new Set(['-', '*', '/', '%', '**', '<<', '>>', '>>>', '&', '|', '^']);
+  const COMPARISON_BINARY = new Set(['<', '<=', '>', '>=', '==', '!=', '===', '!==', 'instanceof', 'in']);
+  function typeCategories(node) {
+    if (!node) return null;
+    switch (node.type) {
+      case 'ArrayExpression': return new Set(['array']);
+      case 'ObjectExpression': return new Set(['plain']);
+      case 'Literal': return typeof node.value === 'string' ? new Set(['string']) : new Set(['data']);
+      case 'TemplateLiteral': return cs(node) !== null ? new Set(['string']) : null;
+      case 'Identifier': {
+        if (typedNames.has(node.name)) return typedNames.get(node.name);
+        if (stringEnv.has(node.name)) return new Set(['string']);
+        if (numericNames.has(node.name)) return new Set(['data']);
+        return null;
+      }
+      case 'ChainExpression': return typeCategories(node.expression);
+      case 'ConditionalExpression': {
+        const a = typeCategories(node.consequent); const b = typeCategories(node.alternate);
+        return a && b ? new Set([...a, ...b]) : null;
+      }
+      case 'SequenceExpression': return typeCategories(node.expressions[node.expressions.length - 1]);
+      case 'AssignmentExpression': {
+        if (node.operator === '=') return typeCategories(node.right);
+        if (['+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=', '&=', '|=', '^='].includes(node.operator)) return new Set(['data']);
+        return null;
+      }
+      case 'MemberExpression': {
+        // Only a length that is really a length: an array/string/collection receiver. A plain
+        // object's length property can hold any string, including a banned member name.
+        if (mk(node) === 'length') {
+          const cats = typeCategories(node.object);
+          if (cats && [...cats].every((c) => ['array', 'string', 'collection'].includes(c))) return new Set(['data']);
+        }
+        return null;
+      }
+      case 'CallExpression': case 'NewExpression': {
+        const callee = node.callee.type === 'ChainExpression' ? node.callee.expression : node.callee;
+        if (callee.type === 'Identifier') {
+          if (callee.name === 'String' && undeclared('String')) return new Set(['string']);
+          if (node.type === 'NewExpression' && ['Array', 'Map', 'Set', 'WeakMap', 'WeakSet', 'Date', 'RegExp', 'Number', 'Boolean',
+            'Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array',
+            'Float32Array', 'Float64Array', 'BigInt64Array', 'BigUint64Array'].includes(callee.name) && undeclared(callee.name)) {
+            return new Set([callee.name === 'Array' || callee.name.endsWith('Array') ? 'array' : 'data']);
+          }
+          if (callee.name === 'Object' && undeclared('Object')) {
+            if (!node.arguments.length) return new Set(['plain']);
+            return typeCategories(node.arguments[0]);
+          }
+          return null;
+        }
+        if (callee.type !== 'MemberExpression') return null;
+        const method = mk(callee);
+        const receiver = callee.object;
+        if (receiver.type === 'Identifier' && undeclared(receiver.name)) {
+          if (receiver.name === 'Array' && (method === 'from' || method === 'of')) return new Set(['array']);
+          if (receiver.name === 'Object' && ['keys', 'values', 'entries'].includes(method)) return new Set(['array']);
+          if (receiver.name === 'Object' && method === 'fromEntries') return new Set(['plain']);
+          if (receiver.name === 'Object' && method === 'assign') return typeCategories(node.arguments[0]);
+          if (receiver.name === 'Object' && method === 'create') {
+            const proto = node.arguments[0];
+            if (proto?.type === 'Literal' && proto.value === null) return new Set(['plain']);
+            return typeCategories(proto) ? new Set(['plain']) : null;
+          }
+          if (receiver.name === 'JSON' && method === 'parse') return new Set(['data']);
+        }
+        if (receiver.type === 'Identifier' && documentNames.has(receiver.name) && undeclared('document')
+          && ['querySelectorAll', 'getElementsByClassName', 'getElementsByTagName', 'getElementsByName'].includes(method)) {
+          return new Set(['collection']);
+        }
+        const receiverCats = typeCategories(receiver);
+        if (method === 'split' && receiverCats && [...receiverCats].every((c) => c === 'string')) return new Set(['array']);
+        if (['slice', 'substring', 'substr', 'charAt', 'replace', 'replaceAll', 'toLowerCase', 'toUpperCase', 'trim',
+          'concat', 'repeat', 'padStart', 'padEnd'].includes(method)
+          && receiverCats && [...receiverCats].every((c) => c === 'string')) return new Set(['string']);
+        if (['map', 'filter', 'slice', 'concat', 'flat', 'flatMap', 'toReversed', 'toSorted', 'toSpliced', 'with', 'splice'].includes(method)
+          && isFreshArray(receiver)) return new Set(['array']);
+        if (method === 'join' && isFreshArray(receiver)) return new Set(['string']);
+        return null;
+      }
+      default:
+        return safeKeyExpr(node) ? new Set(['data']) : null;
+    }
+  }
+  function isFreshArray(node) {
+    if (!node) return false;
+    if (node.type === 'ArrayExpression') return true;
+    if (node.type !== 'CallExpression') return false;
+    const callee = node.callee.type === 'ChainExpression' ? node.callee.expression : node.callee;
+    if (callee.type !== 'MemberExpression') return false;
+    const method = mk(callee);
+    const receiver = callee.object;
+    if (receiver.type === 'Identifier' && undeclared(receiver.name)) {
+      if (receiver.name === 'Array' && (method === 'from' || method === 'of')) return true;
+      if (receiver.name === 'Object' && ['keys', 'values', 'entries'].includes(method)) return true;
+      if (receiver.name === 'JSON' && method === 'parse') return true;
+    }
+    if (method === 'split') {
+      const cats = typeCategories(receiver);
+      return Boolean(cats && [...cats].every((c) => c === 'string'));
+    }
+    return ['map', 'filter', 'slice', 'concat', 'flat', 'flatMap', 'toReversed', 'toSorted', 'toSpliced', 'with', 'splice'].includes(method)
+      && isFreshArray(receiver);
+  }
+  // A key expression whose value can never stringify to a banned member name.
+  function safeKeyExpr(node) {
+    if (!node) return false;
+    switch (node.type) {
+      case 'Literal':
+        return ['number', 'bigint', 'boolean'].includes(typeof node.value) || node.value === null;
+      case 'Identifier':
+        return numericNames.has(node.name) || (node.name === 'undefined' && undeclared('undefined'));
+      case 'ChainExpression': return safeKeyExpr(node.expression);
+      case 'UnaryExpression':
+        return ['-', '+', '~', '!', 'typeof', 'void'].includes(node.operator);
+      case 'UpdateExpression': return true;
+      case 'BinaryExpression':
+        if (NUMERIC_BINARY.has(node.operator) || COMPARISON_BINARY.has(node.operator)) return true;
+        if (node.operator === '+') return safeKeyExpr(node.left) && safeKeyExpr(node.right);
+        return false;
+      case 'LogicalExpression':
+        return safeKeyExpr(node.left) && safeKeyExpr(node.right);
+      case 'ConditionalExpression':
+        return safeKeyExpr(node.consequent) && safeKeyExpr(node.alternate);
+      case 'SequenceExpression':
+        return safeKeyExpr(node.expressions[node.expressions.length - 1]);
+      case 'AssignmentExpression': {
+        if (node.operator === '=') return safeKeyExpr(node.right);
+        if (['-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=', '&=', '|=', '^='].includes(node.operator)) return true;
+        if (node.operator === '+=') return safeKeyExpr(node.left) && safeKeyExpr(node.right);
+        return false;
+      }
+      case 'TemplateLiteral':
+        return node.expressions.length === 1 && node.quasis.every((q) => !(q.value.cooked ?? q.value.raw))
+          && safeKeyExpr(node.expressions[0]);
+      case 'MemberExpression': {
+        const cats = typeCategories(node);
+        return Boolean(cats && cats.has('data') && mk(node) === 'length');
+      }
+      case 'CallExpression': {
+        const callee = node.callee.type === 'ChainExpression' ? node.callee.expression : node.callee;
+        if (callee.type === 'Identifier') {
+          if (['Number', 'parseInt', 'parseFloat', 'Symbol'].includes(callee.name) && undeclared(callee.name)) return true;
+          if (callee.name === 'String' && undeclared('String')) return safeKeyExpr(node.arguments[0]);
+          return false;
+        }
+        if (callee.type !== 'MemberExpression') return false;
+        const method = mk(callee);
+        const receiver = callee.object;
+        if (receiver.type === 'Identifier' && undeclared(receiver.name)) {
+          if (receiver.name === 'Math') return true;
+          if (receiver.name === 'Date' && method === 'now') return true;
+          if (receiver.name === 'performance' && method === 'now') return true;
+          if (receiver.name === 'Symbol' && method === 'for') return true;
+        }
+        if (['toString', 'toFixed', 'toPrecision', 'toExponential'].includes(method)) return safeKeyExpr(receiver);
+        return false;
+      }
+      default: return false;
+    }
+  }
+  // Grow numeric/typed names to a fixpoint, then poison any name with an unprovable binding,
+  // repeating until stable (the same shape as the stringEnv cleanup above).
+  for (let round = 0; round < 20; round++) {
+    let changed = false;
+    for (const [name, init, op] of bindings) {
+      if (poisonNames.has(name)) continue;
+      if (!numericNames.has(name) && (op === '=' ? safeKeyExpr(init)
+        : op === '+=' ? safeKeyExpr(init) && numericNames.has(name)
+          : ['-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=', '&=', '|=', '^='].includes(op))) {
+        numericNames.add(name); changed = true;
+      }
+      const cats = op === '=' ? typeCategories(init)
+        : ['+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=', '&=', '|=', '^='].includes(op) ? new Set(['data']) : null;
+      if (cats) {
+        const existing = typedNames.get(name);
+        if (!existing) { typedNames.set(name, new Set(cats)); changed = true; }
+        else for (const c of cats) if (!existing.has(c)) { existing.add(c); changed = true; }
+      }
+    }
+    for (const [name, init, op] of bindings) {
+      const numericOk = op === '=' ? safeKeyExpr(init)
+        : op === '+=' ? safeKeyExpr(init)
+          : ['-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=', '&=', '|=', '^='].includes(op);
+      if (numericNames.has(name) && !numericOk) { numericNames.delete(name); changed = true; }
+      const typedOk = op === '=' ? Boolean(typeCategories(init))
+        : ['+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=', '&=', '|=', '^='].includes(op);
+      if (typedNames.has(name) && !typedOk) { typedNames.delete(name); changed = true; }
+    }
+    if (!changed) break;
+  }
+  // A named/unknown-key member write on a typed local can replace its methods (arr.map = ...),
+  // so the local stops being provably contained. Numeric-index and length writes cannot.
+  for (const [name, member] of memberAssignCandidates) {
+    if (!typedNames.has(name)) continue;
+    const key = mk(member);
+    if (key === 'length') continue;
+    if (member.computed && safeKeyExpr(member.property)) continue;
+    typedNames.delete(name);
+  }
+  const containedObject = (node) => Boolean(typeCategories(node));
+
   // Destructuring the document (const { location } = document) hands out the same objects the member
   // rules refuse, under a fresh local name the global rules cannot see.
   // Destructuring hands out the same objects the member rules refuse, under a fresh local name the
@@ -531,8 +889,14 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
     for (const prop of pattern.properties) {
       if (prop.type !== 'Property') continue;
       const key = prop.computed ? cs(prop.key) ?? literalKey(prop.key) : prop.key.name ?? literalKey(prop.key);
+      // A computed destructure key the checker cannot know is the F1 bypass in pattern form:
+      // const { [k]: loc } = document. Numeric/safe keys cannot name a banned member.
+      if (prop.computed && key === null && !safeKeyExpr(prop.key)) {
+        out.push(violation('computed_unknown_key', 'destructuring with a computed key that is not fixed'));
+      }
       if (key && (DOCUMENT_MEMBERS.has(key) || BANNED_MEMBERS.has(key) || BANNED_GLOBALS.has(key)
-        || NAVIGATOR_MEMBERS.has(key))) {
+        || NAVIGATOR_MEMBERS.has(key) || URL_READ_MEMBERS.has(key)
+        || ['toString', 'valueOf', 'toLocaleString'].includes(key))) {
         out.push(violation('banned_destructure', `{ ${key} } destructured`));
       }
     }
@@ -542,6 +906,35 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
     for (const child of childNodesOf(node)) scanPatterns(child);
   };
   scanPatterns(program);
+
+  // Style values that can carry a url(): a fixed value gets the CSS rules; an unknown value is
+  // refused for the image/cssText/content/cursor members, where a runtime string could be
+  // url(...) read from the page. A dynamic gradient keeps its fixed gradient prefix. The
+  // background shorthand keeps accepting a dynamic color (background = palette[i]); a url()
+  // built into it is still refused by prefix, and the CSP blocks any load regardless.
+  const STYLE_VALUE_KEYS = ['style', 'cssText', 'background', 'backgroundImage', 'listStyleImage', 'borderImage', 'maskImage', 'cursor', 'content'];
+  const checkStyleValue = (key, valueNode, where) => {
+    const whole = cs(valueNode);
+    if (whole !== null) { checkCss(whole, where, out); return; }
+    const prefix = stringPrefix(valueNode, stringEnv) || '';
+    const fixedText = (n) => cs(n) ?? (n?.type === 'TemplateLiteral' ? n.quasis.map((q) => q.value.cooked ?? '').join(' ')
+      : n?.type === 'BinaryExpression' && n.operator === '+' ? `${fixedText(n.left)} ${fixedText(n.right)}` : '');
+    if (/url\(\s*['"]?(?!data:|#)/i.test(fixedText(valueNode)) || /@import/i.test(fixedText(valueNode))) {
+      out.push(violation('css_url', `${where} built around a url()`));
+      return;
+    }
+    if (key === 'background') return;
+    // A dynamic part can only ride along if it is numeric: a runtime string interpolated into
+    // a gradient could close it and add a url() layer (linear-gradient(${c}) with c from text).
+    const partsSafe = (n) => cs(n) !== null || safeKeyExpr(n)
+      || (n?.type === 'TemplateLiteral' && n.expressions.every((e) => partsSafe(e)))
+      || (n?.type === 'BinaryExpression' && n.operator === '+' && partsSafe(n.left) && partsSafe(n.right));
+    if (['backgroundImage', 'listStyleImage', 'borderImage', 'maskImage'].includes(key)
+      && /^\s*(?:repeating-)?(?:linear|radial|conic)-gradient\(/i.test(prefix) && partsSafe(valueNode)) return;
+    if (['style', 'cssText'].includes(key) && partsSafe(valueNode)
+      && !/url\(|@import|expression\(/i.test(prefix)) return;
+    out.push(violation('css_url', `${where} assigned a value that is not fixed CSS`));
+  };
 
   const visit = (node, scope, ctx) => {
     const own = scopeOf.get(node) || scope;
@@ -562,17 +955,33 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
           if (BANNED_MEMBERS.has(key)) out.push(violation('banned_member', `.${key}`));
           if (DOCUMENT_MEMBERS.has(key) && isDocumentish(node.object, scope)) out.push(violation('document_navigation', `document.${key}`));
           if (NAVIGATOR_MEMBERS.has(key) && isNavigatorish(node.object)) out.push(violation('banned_member', `navigator.${key}`));
-          if (key === 'getOwnPropertyDescriptor' || key === 'getOwnPropertyDescriptors' || key === 'defineProperty' || key === 'defineProperties') {
-            if (node.object.type === 'Identifier' && (node.object.name === 'Object' || node.object.name === 'Reflect') && !scope.has(node.object.name)) {
-              out.push(violation('banned_member', `Object.${key}`));
-            }
+          // Reading a URL-bearing member hands back the resolved absolute URL (preview cap and
+          // all). Writing href/src is judged by the assignment rules; reading is refused.
+          // 'search' as a called method is String.prototype.search, not a URL part.
+          if (URL_READ_MEMBERS.has(key) && !writeOnlyMembers.has(node)
+            && !(key === 'search' && calleeMembers.has(node))) {
+            out.push(violation('url_read', `.${key} read (it resolves to the gift's own address)`));
+          }
+          // An anchor's toString() is its href. Numbers, arrays and strings keep theirs.
+          if (['toString', 'valueOf', 'toLocaleString'].includes(key) && !writeOnlyMembers.has(node)) {
+            const cats = typeCategories(node.object);
+            const safeReceiver = safeKeyExpr(node.object)
+              || (key === 'toString' && cats && [...cats].every((c) => ['array', 'string'].includes(c)));
+            if (!safeReceiver) out.push(violation('url_read', `.${key} on a value that could be a link`));
           }
         }
         if (node.computed) {
           const obj = node.object.type === 'ChainExpression' ? node.object.expression : node.object;
-          if (obj.type === 'Identifier' && !scope.has(obj.name)) out.push(violation('computed_global_access', `${obj.name}[...]`));
+          const bareGlobal = obj.type === 'Identifier' && !scope.has(obj.name);
+          if (bareGlobal) out.push(violation('computed_global_access', `${obj.name}[...]`));
           if (obj.type === 'ThisExpression') out.push(violation('computed_global_access', 'this[...]'));
           if (key === null && isDocumentish(obj, scope)) out.push(violation('computed_global_access', 'document[...]'));
+          // The F1 closure: an unknown computed key on an object that cannot be proven to be
+          // the gift's own contained data could name any banned member at runtime.
+          if (key === null && !bareGlobal && obj.type !== 'ThisExpression' && !isDocumentish(obj, scope)
+            && !safeKeyExpr(node.property) && !containedObject(obj)) {
+            out.push(violation('computed_unknown_key', 'computed member access with a key that is not fixed, on a value that is not provably local data'));
+          }
           visit(node.object, scope, { ...next, computedObject: true });
           visit(node.property, scope, next);
         } else {
@@ -622,13 +1031,17 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
             const prefix = stringPrefix(node.right, stringEnv);
             if (prefix === null || !prefix.startsWith('#')) out.push(violation('link_href', 'href assigned a non-fragment value'));
           }
-          if (key === 'style' || key === 'cssText' || key === 'background' || key === 'backgroundImage' || key === 'listStyleImage' || key === 'cursor' || key === 'content') {
-            const whole = cs(node.right);
-            if (whole !== null) checkCss(whole, `style.${key}`, out);
-            else {
-              const prefix = stringPrefix(node.right, stringEnv) || '';
-              if (/url\(\s*['"]?(?!data:|#)/i.test(prefix) || /@import/i.test(prefix)) out.push(violation('css_url', `style.${key} built around a url()`));
+          if (key !== null && STYLE_VALUE_KEYS.includes(key)) checkStyleValue(key, node.right, `style.${key}`);
+          // Turning a created input into a file/password picker at runtime is the banned
+          // element in script form; an unknown type value could be exactly that.
+          if (key === 'type') {
+            const value = cs(node.right);
+            if (value === null || ['file', 'password'].includes(value.trim().toLowerCase())) {
+              out.push(violation('dynamic_attribute', `type assigned ${value === null ? 'a value that is not fixed' : `"${value.slice(0, 30)}"`}`));
             }
+          }
+          if (key !== null && key.startsWith('on') && BANNED_EVENTS.has(key.slice(2).toLowerCase())) {
+            out.push(violation('banned_event', `.${key} handler`));
           }
           if (key !== null && URL_ASSIGN_MEMBERS.has(key)) {
             // Loading members get fixed safe data only: a data: media URI written out (or built
@@ -655,11 +1068,18 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
           // A variable holding fixed text is still a string timer: const s = 'go()'; setTimeout(s).
           if (!okKinds.includes(arg0.type) || cs(arg0) !== null) out.push(violation('string_timer', `${calleeName} with a non-function`));
         }
+        if (calleeName === 'addEventListener' || calleeName === 'removeEventListener') {
+          const eventName = cs(arg0) ?? literalKey(arg0);
+          if (eventName === null) out.push(violation('dynamic_event', `${calleeName} with a computed event name`));
+          else if (BANNED_EVENTS.has(eventName.toLowerCase())) out.push(violation('banned_event', `${calleeName}('${eventName}')`));
+        }
         if (calleeName === 'setProperty' && node.arguments[1]) {
+          const propName = cs(node.arguments[0]) ?? literalKey(node.arguments[0]);
           const whole = cs(node.arguments[1]);
-          if (whole !== null) checkCss(whole, 'style.setProperty', out);
+          if (propName === null) out.push(violation('css_url', 'style.setProperty with a computed property name'));
+          else if (whole !== null) checkCss(whole, 'style.setProperty', out);
           else if (/url\(\s*['"]?(?!data:|#)/i.test(stringPrefix(node.arguments[1], stringEnv) || '')) out.push(violation('css_url', 'style.setProperty built around a url()'));
-          else if (['background-image', 'list-style-image', 'cursor', 'content'].includes((cs(node.arguments[0]) || '').toLowerCase())) out.push(violation('css_url', 'style.setProperty with an unknown image value'));
+          else if (['background-image', 'list-style-image', 'border-image', 'mask-image', 'cursor', 'content'].includes(propName.toLowerCase())) out.push(violation('css_url', 'style.setProperty with an unknown image value'));
         }
         if (calleeName === 'createAttribute' || calleeName === 'createAttributeNS' || calleeName === 'setAttributeNode' || calleeName === 'setAttributeNodeNS' || calleeName === 'setNamedItem') {
           out.push(violation('dynamic_attribute', `${calleeName} builds an attribute outside setAttribute rules`));
@@ -670,16 +1090,53 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
         // Object.assign(document, { location: unknown }) navigates without ever writing
         // .location; Object.create descriptors do the same. A state object merely holding a
         // place called location stays allowed: only these two calls hand the key to a target.
-        if ((calleeName === 'assign' || calleeName === 'create')
-          && callee.type === 'MemberExpression' && callee.object.type === 'Identifier'
-          && callee.object.name === 'Object' && !scope.has('Object')) {
-          for (const arg of node.arguments.slice(1)) {
-            if (arg.type !== 'ObjectExpression') continue;
-            for (const prop of arg.properties) {
-              if (prop.type !== 'Property') continue;
-              const key = prop.computed ? cs(prop.key) ?? literalKey(prop.key) : prop.key.name ?? literalKey(prop.key);
-              if (['location', 'cookie', 'domain', 'srcdoc'].includes(key)) {
-                out.push(violation('banned_member', `${key} handed to Object.${calleeName}`));
+        // Aliases count (const O = Object; const { assign } = Object; box.Object.assign).
+        // Into a provably contained target anything may be assigned. Into any other target
+        // (an element, the document, a boxed window) each source must be a literal whose
+        // keys are all fixed and safe, because a plain source object can carry a location
+        // key the checker cannot see at this call site, and a computed key can be location.
+        const objectCall = (calleeName === 'assign' || calleeName === 'create') && (
+          (callee.type === 'Identifier' && (calleeName === 'assign' ? assignNames : createNames).has(callee.name))
+          || (callee.type === 'MemberExpression' && (
+            (callee.object.type === 'Identifier' && objectNames.has(callee.object.name) && !scope.has('Object'))
+            || (callee.object.type === 'MemberExpression' && mk(callee.object) === 'Object'))));
+        if (objectCall) {
+          const target = node.arguments[0];
+          const containedTarget = calleeName === 'assign'
+            ? containedObject(target)
+            : (target?.type === 'Literal' && target.value === null) || containedObject(target);
+          if (!containedTarget) {
+            const sources = calleeName === 'assign' ? node.arguments.slice(1) : node.arguments.slice(1, 2);
+            if (calleeName === 'create' && sources.length === 0) {
+              out.push(violation('banned_member', 'Object.create with a prototype that is not local data'));
+            }
+            for (const arg of sources) {
+              // Object.assign(el.style, plainStyles): the styles object's own literal was
+              // checked where it was written, and style keys cannot navigate.
+              if (calleeName === 'assign' && target?.type === 'MemberExpression' && mk(target) === 'style'
+                && containedObject(arg)) continue;
+              if (arg.type !== 'ObjectExpression') {
+                out.push(violation('computed_unknown_key', `Object.${calleeName} source is not a fixed object literal`));
+                continue;
+              }
+              for (const prop of arg.properties) {
+                if (prop.type !== 'Property') {
+                  out.push(violation('computed_unknown_key', `Object.${calleeName} source spreads unknown keys`));
+                  continue;
+                }
+                const key = prop.computed ? cs(prop.key) ?? literalKey(prop.key) : prop.key.name ?? literalKey(prop.key);
+                if (key === null) {
+                  out.push(violation('computed_unknown_key', `Object.${calleeName} with a computed key that is not fixed`));
+                } else if (BANNED_MEMBERS.has(key)
+                  // href/src/srcset/poster/action/innerHTML/style values are judged by the
+                  // Property rules where the literal is written (fragment, fixed data, fixed
+                  // markup, fixed CSS); the URL parts and loading attributes below are not.
+                  || ['pathname', 'hostname', 'origin', 'host', 'protocol', 'port', 'search', 'username', 'password',
+                    'ping', 'codebase', 'archive', 'longdesc', 'usemap', 'dynsrc', 'lowsrc', 'manifest', 'formaction'].includes(key)
+                  || (key.startsWith('on') && key.length > 2)
+                  || (key === 'type' && (cs(prop.value) === null || ['file', 'password'].includes((cs(prop.value) || '').trim().toLowerCase())))) {
+                  out.push(violation('banned_member', `${key} handed to Object.${calleeName}`));
+                }
               }
             }
           }
@@ -698,6 +1155,15 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
             const a = attr.toLowerCase();
             if (a.startsWith('on') || URL_ATTRS.has(a) || a.endsWith(':href') || a === 'srcdoc' || a === 'http-equiv' || a === 'style') {
               out.push(violation('dynamic_attribute', `${calleeName}('${attr}')`));
+            }
+            const valueArg = calleeName === 'setAttributeNS' ? node.arguments[2] : node.arguments[1];
+            const value = valueArg ? cs(valueArg) : null;
+            if (a === 'type' && (value === null || ['file', 'password'].includes(value.trim().toLowerCase()))) {
+              out.push(violation('dynamic_attribute', `setAttribute('type', ${value === null ? 'a value that is not fixed' : `"${value.slice(0, 30)}"`})`));
+            }
+            if (a === 'autocomplete' && value !== null
+              && value.toLowerCase().split(/\s+/).some((t) => t.startsWith('cc-') || t === 'one-time-code' || t.endsWith('-password'))) {
+              out.push(violation('dynamic_attribute', `setAttribute('autocomplete', "${value.slice(0, 40)}")`));
             }
           }
         }
@@ -738,14 +1204,16 @@ function checkScript(source, out, { module = false, imports = null } = {}) {
             || /^data:(image\/|audio\/|video\/|font\/)/i.test(prefix)));
           if (!safe) out.push(violation('dynamic_url', `${key} in an object is not fixed data`));
         }
-        if (node.type === 'Property' && ['style', 'cssText', 'background', 'backgroundImage', 'listStyleImage', 'cursor', 'content'].includes(key)
+        if (node.type === 'Property' && key !== null && STYLE_VALUE_KEYS.includes(key)
           && node.value.type !== 'ObjectExpression') {
-          const whole = cs(node.value);
-          if (whole !== null) checkCss(whole, `style.${key} in an object`, out);
-          else {
-            const prefix = stringPrefix(node.value, stringEnv) || '';
-            if (/url\(\s*['"]?(?!data:|#)/i.test(prefix) || /@import/i.test(prefix)) out.push(violation('css_url', `style.${key} in an object built around a url()`));
-          }
+          checkStyleValue(key, node.value, `style.${key} in an object`);
+        }
+        if (node.type === 'Property' && key === 'type' && cs(node.value) !== null
+          && ['file', 'password'].includes(cs(node.value).trim().toLowerCase())) {
+          out.push(violation('dynamic_attribute', `type: "${cs(node.value).slice(0, 30)}" in an object`));
+        }
+        if (key !== null && key.startsWith('on') && BANNED_EVENTS.has(key.slice(2).toLowerCase())) {
+          out.push(violation('banned_event', `${key} handler in an object`));
         }
 
         if (node.computed) visit(node.key, own, next);

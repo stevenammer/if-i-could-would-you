@@ -20,7 +20,7 @@ export async function verifyTurnstile({ secret, token, ip, action, hostname, fet
     const response = await fetchImpl('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body, signal: AbortSignal.timeout(8000) });
     const data = await response.json();
     if (!data.success) return { ok: false, reason: (data['error-codes'] || ['failed']).join(',') };
-    if (hostname && data.hostname && data.hostname !== hostname) return { ok: false, reason: 'hostname' };
+    if (hostname && data.hostname !== hostname) return { ok: false, reason: 'hostname' };
     if (action && data.action && data.action !== action) return { ok: false, reason: 'action' };
     return { ok: true };
   } catch {

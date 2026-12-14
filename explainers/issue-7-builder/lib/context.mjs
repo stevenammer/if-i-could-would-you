@@ -64,9 +64,13 @@ export function createContext({ env = process.env, sql, clock = createClock(env)
     builderOrigin: (env.BUILDER_ORIGIN || '').replace(/\/$/, ''),
     giftOrigin: (env.GIFT_ORIGIN || '').replace(/\/$/, ''),
     uuid: () => randomUUID(),
-    // Bursts are limited by Netlify's config.rateLimit in production (see netlify/functions). The in-process limiter is
-    // opt-in for local runs (RATE_LIMIT=1) so test suites from 127.0.0.1 don't trip it.
-    rateOk: env.RATE_LIMIT === '1' ? createRateLimiter(clock) : () => true,
+    // Burst limits: Netlify's config.rateLimit per route group (see netlify/functions) is the platform
+    // backstop, and this in-process limiter is ON BY DEFAULT wherever deployed (Netlify/Oracle) so every
+    // rate() call in the route files actually limits in production. Locally it stays opt-in
+    // (RATE_LIMIT=1) so test suites from 127.0.0.1 don't trip it; RATE_LIMIT=0 is the explicit kill
+    // switch anywhere. Per-instance on Netlify, so approximate -- the platform rules carry the burst.
+    rateOk: env.RATE_LIMIT === '0' ? () => true
+      : (env.RATE_LIMIT === '1' || isDeployed(env)) ? createRateLimiter(clock) : () => true,
     restOverride: null,
     event: async (kind, projectId = null) => { try { await sql('INSERT INTO events (kind, project_id, created_at) VALUES ($1, $2, $3::timestamptz)', [kind, projectId, clock.now().toISOString()]); } catch {} },
   };
@@ -78,19 +82,23 @@ export function createContext({ env = process.env, sql, clock = createClock(env)
   ctx.markResting = (reason) => { ctx.restOverride = { reason, until: clock.now().getTime() + 10 * 60_000 }; };
   ctx.enqueue = enqueue || ((jobId) => { setImmediate(() => { runJob(ctx, jobId).catch((e) => log('job', jobId, e?.message)); }); });
 
-  // Short-lived owner capability for a preview: <expiry seconds>.<hmac>.
-  ctx.previewCap = (versionId, ttlSeconds = 2 * 3600) => {
+  // Short-lived owner capability for a preview: <expiry seconds>.<hmac>. The version's
+  // preview_epoch is inside the HMAC (format unchanged): disabling a share bumps it, revoking
+  // every preview cap issued before the disable; a fresh owner preview afterwards still works.
+  ctx.previewCap = (versionId, ttlSeconds = 2 * 3600, epoch = 0) => {
     const exp = Math.floor(clock.now().getTime() / 1000) + ttlSeconds;
-    return `${exp}.${createHmac('sha256', secret).update(`raw|${versionId}|${exp}`).digest('base64url').slice(0, 32)}`;
+    const e = Number.isSafeInteger(Number(epoch)) && Number(epoch) >= 0 ? Number(epoch) : 0;
+    return `${exp}.${createHmac('sha256', secret).update(`raw|${versionId}|${exp}|${e}`).digest('base64url').slice(0, 32)}`;
   };
-  ctx.checkCap = (versionId, cap) => {
+  ctx.checkCap = (versionId, cap, epoch = 0) => {
     const m = /^(\d{9,12})\.([A-Za-z0-9_-]{32})$/.exec(String(cap || ''));
     if (!m) return false;
     if (Number(m[1]) * 1000 < clock.now().getTime()) return false;
-    const want = createHmac('sha256', secret).update(`raw|${versionId}|${m[1]}`).digest('base64url').slice(0, 32);
+    const e = Number.isSafeInteger(Number(epoch)) && Number(epoch) >= 0 ? Number(epoch) : 0;
+    const want = createHmac('sha256', secret).update(`raw|${versionId}|${m[1]}|${e}`).digest('base64url').slice(0, 32);
     return safeEqual(want, m[2]);
   };
-  ctx.rawUrl = (versionId) => `${ctx.giftOrigin}/raw/${versionId}?cap=${ctx.previewCap(versionId)}`;
+  ctx.rawUrl = (versionId, epoch = 0) => `${ctx.giftOrigin}/raw/${versionId}?cap=${ctx.previewCap(versionId, 2 * 3600, epoch)}`;
 
   // Manage codes: a hash to check, and a sealed copy so the creator can see the same code again.
   const sealKey = createHash('sha256').update(`seal|${secret}`).digest();

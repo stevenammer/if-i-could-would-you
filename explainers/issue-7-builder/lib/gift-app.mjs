@@ -12,7 +12,11 @@ const SHARE_ID = /^[A-Za-z0-9_-]{22,64}$/;
 
 export function rawCsp(ctx) {
   const ancestors = [ctx.builderOrigin, ctx.giftOrigin].filter(Boolean).join(' ') || "'self'";
-  return `sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; webrtc 'block'; frame-ancestors ${ancestors}`;
+  // navigate-to 'self' (Dec 13 redteam F1 defense in depth): where a browser enforces it, the gift
+  // frame may only navigate within the gift origin, never out to an attacker URL carrying typed
+  // input. Chrome does not enforce navigate-to yet; there the validator closure plus the wrapper
+  // heartbeat/load teardown are the controls. Header only: meta CSP cannot carry navigate-to.
+  return `sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; navigate-to 'self'; webrtc 'block'; frame-ancestors ${ancestors}`;
 }
 export const WRAPPER_CSP = "default-src 'none'; frame-src 'self' about:; style-src 'self'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
@@ -100,12 +104,13 @@ export function createGiftApp(ctx) {
     const notFound = () => new Response('Not found', { status: 404, headers: { ...bundleHeaders(ctx, 'x.txt'), 'content-type': 'text/plain; charset=utf-8' } });
     const gone = () => new Response(GONE_RAW, { status: 410, headers: rawHeaders(ctx) });
     if (!UUID.test(id)) return cap !== null ? notFound() : gone();
-    const rows = await sql('SELECT v.id, v.raw, v.files, v.taken_down, v.moderation FROM versions v JOIN projects p ON p.id = v.project_id WHERE v.id = $1', [id]);
+    const rows = await sql('SELECT v.id, v.raw, v.files, v.taken_down, v.moderation, v.preview_epoch FROM versions v JOIN projects p ON p.id = v.project_id WHERE v.id = $1', [id]);
     const version = rows[0];
     if (cap !== null) {
-      // A wrong or missing cap is 404 (11.3).
-      if (!CAP.test(cap) || !ctx.checkCap(id, cap)) return notFound();
+      // A wrong, missing, or revoked (pre-share-disable epoch) cap is 404 (11.3).
+      if (!CAP.test(cap) || !version || !ctx.checkCap(id, cap, version.preview_epoch)) return notFound();
       if (!version || version.taken_down || version.moderation === 'prohibited') return gone();
+      if (await ctx.switchOn('pause_execution')) return gone(); // a pause revokes preview caps too, not just shares
     } else {
       if (!version || version.taken_down || version.moderation === 'prohibited') return gone();
       if (await ctx.switchOn('pause_execution')) return gone();
@@ -122,12 +127,13 @@ export function createGiftApp(ctx) {
 
   async function rawResponse(id, cap) {
     if (!UUID.test(id)) return new Response(GONE_RAW, { status: 410, headers: rawHeaders(ctx) });
-    const rows = await sql('SELECT v.id, v.raw, v.files, v.taken_down, v.moderation FROM versions v JOIN projects p ON p.id = v.project_id WHERE v.id = $1', [id]);
+    const rows = await sql('SELECT v.id, v.raw, v.files, v.taken_down, v.moderation, v.preview_epoch FROM versions v JOIN projects p ON p.id = v.project_id WHERE v.id = $1', [id]);
     const version = rows[0];
     const gone = () => new Response(GONE_RAW, { status: 410, headers: rawHeaders(ctx) });
     if (!version || version.taken_down || version.moderation === 'prohibited') return gone();
     if (cap !== null) {
-      if (!ctx.checkCap(id, cap)) return gone();
+      if (!ctx.checkCap(id, cap, version.preview_epoch)) return gone();
+      if (await ctx.switchOn('pause_execution')) return gone(); // a pause revokes preview caps too, not just shares
       return new Response(version.raw, { status: 200, headers: rawHeaders(ctx) });
     }
     if (await ctx.switchOn('pause_execution')) return gone();

@@ -292,17 +292,39 @@ test('B8 concurrent double authorization of one proposal applies it once; re-app
 // ------------------------------------------------------------------ cross-project isolation
 
 test('a second unused fix approval cannot be applied to a new version, but replay stays safe', async () => {
+  // Redteam Track A made a fresh approval supersede every unused earlier one for
+  // the same operation, so two live fix approvals can no longer coexist: the
+  // first is dead the moment the second is approved (stronger than the old
+  // both-live scenario this test used to stage). The original invariant - an
+  // unused approval bound to an older source version cannot fix a newer one -
+  // is staged below by moving the version with a build instead.
   const { client, id } = await builtProject();
   const first = await approve(client, id, 'fix');
   const second = await approve(client, id, 'fix');
+  const superseded = await fixWith(client, id, first);
+  assert.equal(superseded.status, 400, JSON.stringify(superseded.data));
+  assert.equal(superseded.data.error, 'approval_required');
   s.setScript([{ text: HTML_OK() }, { json: { verdict: 'allowed' } }]);
-  const original = await fixWith(client, id, first);
+  const original = await fixWith(client, id, second);
+  assert.equal(original.status, 202, JSON.stringify(original.data));
   assert.equal((await waitStatus(client, id)).data.status, 'done');
-  assert.equal((await fixWith(client, id, first)).data.jobId, original.data.jobId);
-  assert.equal((await fixWith(client, id, second)).status, 409);
+  const replay = await fixWith(client, id, second);
+  assert.equal(replay.status, 202);
+  assert.equal(replay.data.jobId, original.data.jobId, 'replay returns the job the approval started');
+  assert.equal(s.calls().filter(c => c.call === 'fix').length, 1);
+  // An unused fix approval for v2, then a build moves the project to v3: the
+  // approval is bound to its source version and must refuse, spending nothing.
+  const staleApproval = await approve(client, id, 'fix');
+  s.setScript([{ text: HTML_OK() }, { json: { verdict: 'allowed' } }]);
+  const buildApproval = await approve(client, id, 'build');
+  assert.equal((await buildWith(client, id, buildApproval)).status, 202);
+  assert.equal((await waitStatus(client, id)).data.status, 'done');
+  const staleFix = await fixWith(client, id, staleApproval);
+  assert.equal(staleFix.status, 409, JSON.stringify(staleFix.data));
+  assert.equal(staleFix.data.error, 'version_changed');
   const stale = await client.post(`/api/projects/${id}/approve`, { operation: 'fix', tier: 'fast', expectedSourceVersion: 1 });
   assert.equal(stale.status, 409);
-  assert.equal(s.calls().filter(c => c.call === 'fix').length, 1);
+  assert.equal(s.calls().filter(c => c.call === 'fix').length, 0, 'no fix provider call after the one authorized fix');
 });
 
 test('B9 cross-project/person isolation: thread, comment, approve, proposal, packet and imports do not leak', async () => {

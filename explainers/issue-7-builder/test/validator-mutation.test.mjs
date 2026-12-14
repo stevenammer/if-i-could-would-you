@@ -69,20 +69,26 @@ test('size and empty: whitespace-only and non-string inputs report the exact rul
 // look-alikes (kills: a name dropped from a banned set, the scope check removed, the Object/Reflect special
 // case widened to any object, literalKey accepting computed keys, the timer argument kinds loosened)
 
-test('members: Object.defineProperty and Object.getOwnPropertyDescriptor are banned, a local method of the same name is fine', () => {
+test('members: defineProperty and getOwnPropertyDescriptor are banned on any object (Dec 13 F1)', () => {
+  // An alias (const O = Object; O.defineProperty) defeated the Object-only check, so the member
+  // names themselves are refused wherever they appear; a local method renames.
   bad(page('<p>x</p>', "Object.defineProperty({}, 'x', {});"), 'banned_member');
   bad(page('<p>x</p>', "Object.getOwnPropertyDescriptor({}, 'x');"), 'banned_member');
-  ok(page('<p>x</p>', "const o = { defineProperty(a, b, c) {} }; o.defineProperty(1, 'y', {});"));
-  ok(page('<p>x</p>', 'const o = {}; o.getOwnPropertyDescriptor;'));
+  bad(page('<p>x</p>', "const o = { defineProperty(a, b, c) {} }; o.defineProperty(1, 'y', {});"), 'banned_member');
+  bad(page('<p>x</p>', 'const o = {}; o.getOwnPropertyDescriptor;'), 'banned_member');
 });
 
-test('members: a shadowed Object parameter disarms the Object special case', () => {
-  ok(page('<p>x</p>', 'function f(Object) { return Object.defineProperty; }'));
+test('members: a shadowed Object parameter does not disarm the member ban', () => {
+  bad(page('<p>x</p>', 'function f(Object) { return Object.defineProperty; }'), 'banned_member');
 });
 
-test('members: dynamic (non-literal) access on a local object is allowed, where the literal form is banned', () => {
-  // x['constructor'] is banned in the existing suite; the same access through a variable key is the boundary.
-  ok(page('<p>x</p>', 'function f(x, k) { return x[k]; }'));
+test('members: dynamic access needs provably local data or a numeric key (Dec 13 F1)', () => {
+  // x['constructor'] is banned in the existing suite; the same access through a variable key
+  // on an unprovable object was the universal bypass. Local data and numeric indexes stay fine.
+  bad(page('<p>x</p>', 'function f(x, k) { return x[k]; }'), 'computed_unknown_key');
+  ok(page('<p>x</p>', 'const o = { a: 1 }; function f(k) { return o[k]; }'));
+  ok(page('<p>x</p>', 'const items = [1, 2]; function f(i) { return items[i]; }'));
+  ok(page('<p>x</p>', 'function f(cells) { for (let i = 0; i < 3; i++) cells[i].textContent = String(i); }'));
 });
 
 test('globals: a fetch parameter and a local window object are fine, where the globals are banned', () => {

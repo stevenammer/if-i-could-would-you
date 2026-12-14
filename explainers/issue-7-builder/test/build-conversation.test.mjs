@@ -179,7 +179,7 @@ test('caps: person budget too small for a reply degrades to queued-only, no prov
   const res = await client.post(`/api/projects/${id}/thread/comment`, { message: 'What does Best cost?', stage: 'spend' });
   assert.equal(res.status, 201, JSON.stringify(res.data));
   assert.equal(res.data.action, 'queued');
-  assert.match(res.data.note, /per-person budget does not cover a reply/);
+  assert.match(res.data.note, /budget for this browser does not cover a reply/);
   assert.equal(s.calls().length, 0, 'no provider call was made');
   assert.equal((await thread(client, id)).queuedCount, 1, 'no reply ran, so no intent was classified and the comment stays queued, never forgotten');
 });

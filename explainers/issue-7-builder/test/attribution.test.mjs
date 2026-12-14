@@ -18,7 +18,7 @@ import { stageSpend, stageUsed, jobSpend, jobsSpend, callKindSpend } from '../li
 import { coachState, applyTurn, messageCost } from '../lib/coach.mjs';
 import { createGateway } from '../lib/engine/gateway.mjs';
 import { createFakeProvider } from '../lib/providers/fake.mjs';
-import { startServer, newProject, specProject, approveAndBuild, waitStatus } from './helpers.mjs';
+import { startServer, specProject, approveAndBuild, waitStatus, advance } from './helpers.mjs';
 
 const FLASH_CALL = 21_600;
 const MODERATION_CALL = 20_020;
@@ -329,15 +329,21 @@ test('a reply with no usage reported: settled at reserve, tokens unavailable eve
 });
 
 test('assessment carries its job cost; build turn and debrief are attributed too', async () => {
+  // Redteam B5: assessment is See/Spec only and no GET spends, so the import
+  // happens in Spec (the old staging imported in Spend and let a quest-coach
+  // GET start the See-paid assessment). Attribution assertions are unchanged.
   s.setScript([]);
-  const { client, id } = await newProject(s);
-  await client.post(`/api/projects/${id}/imports`, { source: 'notes', kind: 'notes', text: 'problem: cards arrive late' });
+  const { client, id } = await specProject(s);
+  const imported = await client.post(`/api/projects/${id}/imports`, { source: 'notes', kind: 'notes', text: 'problem: cards arrive late' });
+  assert.equal(imported.status, 201, JSON.stringify(imported.data));
+  assert.equal(imported.data.assessmentState.status, 'assessing', 'the import POST starts the assessment in Spec');
   await waitStatus(client, id);
   const view = (await client.get(`/api/projects/${id}/quest-coach`)).data;
   assert.equal(view.assessment.costMicros, FLASH_CALL, 'the assessment response carries its settled cost');
   assert.deepEqual(view.assessment.tokens, FAKE_TOKENS);
   assert.ok(view.assessment.jobId);
 
+  await advance(client, id, 'spend');
   await approveAndBuild(client, id);
   await waitStatus(client, id);
   const send = (await client.get(`/api/projects/${id}/send`)).data;

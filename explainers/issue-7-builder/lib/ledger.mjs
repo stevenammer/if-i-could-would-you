@@ -58,10 +58,11 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
     const day = row.day_et;
     await tx('UPDATE ledger_total SET reserved_micros = GREATEST(0, reserved_micros - $1), settled_micros = settled_micros + $2 WHERE id = 1', [reservedDelta, settled]);
     await tx('UPDATE ledger_days SET reserved_micros = GREATEST(0, reserved_micros - $2), settled_micros = settled_micros + $3 WHERE day_et = $1', [day, reservedDelta, settled]);
-    if (row.payer === 'reader') {
-      if (row.net_hash) await tx('UPDATE ledger_network_days SET reserved_micros = GREATEST(0, reserved_micros - $3), settled_micros = settled_micros + $4 WHERE net_hash = $1 AND day_et = $2', [row.net_hash, day, reservedDelta, settled]);
-      if (row.visitor_id) await tx('UPDATE ledger_people SET reserved_micros = GREATEST(0, reserved_micros - $2), settled_micros = settled_micros + $3 WHERE visitor_id = $1', [row.visitor_id, reservedDelta, settled]);
-    }
+    // Network counts for every payer (redteam B4): site-paid spend is exempt from the
+    // person cap only, so one network cannot farm site-paid paths past $10/day.
+    // A reservation with no network hash sits in the shared 'unknown' bucket.
+    if (row.net_hash) await tx('UPDATE ledger_network_days SET reserved_micros = GREATEST(0, reserved_micros - $3), settled_micros = settled_micros + $4 WHERE net_hash = $1 AND day_et = $2', [row.net_hash, day, reservedDelta, settled]);
+    if (row.payer === 'reader' && row.visitor_id) await tx('UPDATE ledger_people SET reserved_micros = GREATEST(0, reserved_micros - $2), settled_micros = settled_micros + $3 WHERE visitor_id = $1', [row.visitor_id, reservedDelta, settled]);
   }
   async function expireIn(tx) {
     // Never expires one whose provider request has started: that one settles at the reserve
@@ -107,12 +108,14 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
           const dayRow = await tx(`UPDATE ledger_days SET reserved_micros = reserved_micros + $2
             WHERE day_et = $1 AND reserved_micros + settled_micros + $2 <= $3 RETURNING day_et`, [day, amount, limits.day]);
           if (!dayRow.length) throw new CapRefused('day');
-          if (payer === 'reader') {
+          {
             const net = netHash || 'unknown';
             await tx('INSERT INTO ledger_network_days (net_hash, day_et) VALUES ($1, $2) ON CONFLICT (net_hash, day_et) DO NOTHING', [net, day]);
             const netRow = await tx(`UPDATE ledger_network_days SET reserved_micros = reserved_micros + $3
               WHERE net_hash = $1 AND day_et = $2 AND reserved_micros + settled_micros + $3 <= $4 RETURNING net_hash`, [net, day, amount, limits.network]);
             if (!netRow.length) throw new CapRefused('network');
+          }
+          if (payer === 'reader') {
             const person = visitorId || 'unknown';
             await tx('INSERT INTO ledger_people (visitor_id) VALUES ($1) ON CONFLICT (visitor_id) DO NOTHING', [person]);
             const personRow = await tx(`UPDATE ledger_people SET reserved_micros = reserved_micros + $2
@@ -123,7 +126,7 @@ export function createLedger(sql, { caps = CAPS, now = () => new Date() } = {}) 
           await tx(`INSERT INTO reservations (id, idempotency_key, visitor_id, net_hash, day_et, payer, micros, created_at, expires_at,
               project_id, job_id, stage, call_kind, provider, model, price_name)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz, $9::timestamptz, $10, $11, $12, $13, $14, $15, $16)`,
-          [id, key, payer === 'reader' ? (visitorId || 'unknown') : visitorId, payer === 'reader' ? (netHash || 'unknown') : netHash,
+          [id, key, payer === 'reader' ? (visitorId || 'unknown') : visitorId, netHash || 'unknown',
             day, payer, amount, at.toISOString(), new Date(at.getTime() + RESERVE_EXPIRY_MS).toISOString(),
             uuidOrNull(a.projectId), uuidOrNull(a.jobId), label(a.stage, 16), label(a.callKind), label(a.provider), label(a.model, 128), label(a.priceName)]);
         });

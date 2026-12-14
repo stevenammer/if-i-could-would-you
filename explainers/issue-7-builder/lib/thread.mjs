@@ -395,10 +395,21 @@ export async function allEntries(sql, projectId) {
 // queue status written out (the screen renders sections from meta; the file must carry
 // them as text). Bodies are already redacted by threadEntryView; the export redacts again.
 export function threadMarkdown(entries = []) {
-  // Entry text is data (reader words, model words, import labels): angle brackets and
-  // ampersands are entity-escaped line by line, so no exported file carries a raw tag
-  // into a Markdown viewer, while the text itself stays whole and readable.
-  const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  // Entry text is data (reader words, model words, import labels): it must not render as
+  // Markdown in a viewer — no tracking images, links, fake headings or fake entries (C-F5).
+  // Angle brackets/ampersands become entities, Markdown controls are backslash-escaped, and
+  // line-start structure (heading, quote, list, rule, table row) is escaped per line, while
+  // the text itself stays whole, multiline and readable.
+  const esc = (v) => String(v ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\\/g, '\\\\')
+    .replace(/([`*_~[\]()!|])/g, '\\$1')
+    .replace(/:\/\//g, ':\\/\\/')
+    .split('\n').map((line) => line
+      .replace(/^(\s*)([#>\-+])/, '$1\\$2')
+      .replace(/^(\s*\d+)([.)])(\s)/, '$1\\$2$3')
+      .replace(/^(\s*)(=+|-{2,}|_{2,}|\*{2,})\s*$/, '$1\\$2'))
+    .join('\n');
   const lines = ['# Thread', ''];
   if (!entries.length) lines.push('No thread entries yet.', '');
   for (const e of entries) {

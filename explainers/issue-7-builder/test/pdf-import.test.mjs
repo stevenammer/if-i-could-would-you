@@ -83,7 +83,7 @@ test('pdf: the route stores a valid PDF as an import; docx, txt and md still rea
   assert.ok(texts[0].text.includes('problem: route level PDF text'), texts[0].text);
   for (const [i, [, , expect]] of cases.entries()) assert.ok(texts[i + 1].text.includes(expect), `${texts[i + 1].file_name}: ${texts[i + 1].text}`);
   // An image is still routed to the vision path, not the text path.
-  const img = await extractFile({ name: 'photo.png', mime: 'image/png', bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]) });
+  const img = await extractFile({ name: 'photo.png', mime: 'image/png', bytes: new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0, 0, 0, 0]) });
   assert.deepEqual([img.ok, img.type, img.mime], [true, 'image', 'image/png']);
 });
 

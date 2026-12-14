@@ -142,12 +142,19 @@ export function registerStageRoutes(d) {
   // imports are never sendable, so they are never assessed before the reader confirms them. When it
   // cannot run, the reason is persisted (projects.assessment_state) and returned in the view, so
   // "not yet read" is explicit state, never silence. Returns the assessStateView for the response.
-  async function autoAssess(project, visitor, request) {
+  // start=false is the read-only form every GET uses: a read never spends
+  // (redteam B5). Assessment starts only from an import/confirm POST or the
+  // explicit assess POST, and only while See/Spec is the active stage - in
+  // Spend/Build an attachment is context for the next build, never a reason to
+  // spend the See budget or rewrite locked See/Spec state.
+  async function autoAssess(project, visitor, request, { start = true } = {}) {
     const imports = await importsOf(project.id);
     const active = await activeJob(project.id);
     const assessing = active?.kind === 'import_assess';
     const view = assessStateView({ imports, assessment: project.assessment || null, stored: project.assessment_state || null, assessing });
-    if (!view.unassessedImportIds.length || assessing || !visitor || !request) return view;
+    if (!start || !view.unassessedImportIds.length || assessing || !visitor || !request) return view;
+    const activeStage = await resolveActiveStage(sql, project);
+    if (!['see', 'spec'].includes(activeStage)) return view;
     const persist = async (state) => {
       const stored = { status: state.status, reason: state.reason, message: state.message, importIds: view.unassessedImportIds, jobId: state.jobId || null, updatedAt: nowIso() };
       if (JSON.stringify(project.assessment_state || null) !== JSON.stringify(stored)) {
@@ -173,6 +180,9 @@ export function registerStageRoutes(d) {
   // row, so spec.json/spec.md/export are populated instead of rendering the empty template. An
   // empty project seeds nothing and exports honestly. Reader-written fields are never overwritten.
   async function ensureSpecSeed(project) {
+    // Locked stages stay as they are: a read in Spend/Build never tops up the
+    // Spec draft (that would bump the revision under a locked stage).
+    if (['spend', 'build'].includes(await resolveActiveStage(sql, project))) return project;
     // An approved spec is reader-confirmed: a read must not top it up and silently void the
     // approval by bumping the revision. Only the reader's own save changes it from here.
     if (await currentSpecApproved(sql, project)) return project;
@@ -224,7 +234,7 @@ export function registerStageRoutes(d) {
       playback: !stopped && answers.setting ? playback(quest) : null,
       done, stopped, draft,
       budget: await stageBlock(project.id, 'see'),
-      assessment, assessmentState: await autoAssess(project, visitor, request), adaptive: {
+      assessment, assessmentState: await autoAssess(project, visitor, request, { start: false }), adaptive: {
         items: items.map((item) => ({ ...item, answer: adaptiveAnswers[item.key] || null })), prefilled,
         // What the screen shows so the reader can change a prefilled answer: the guide's question and the answer now.
         prefilledAnswers: prefilled.map((key) => {
@@ -249,7 +259,7 @@ export function registerStageRoutes(d) {
   async function coachView(project, visitor, request = null) {
     const state = coachState(project);
     const imports = await importsOf(project.id);
-    const assessmentState = await autoAssess(project, visitor, request);
+    const assessmentState = await autoAssess(project, visitor, request, { start: false });
     project = await ensureSpecSeed(project);
     const packet = await loadContextPacket(sql, project, Math.max(0, limitFor('quest_coach', 'fast').maxInputBytes - Buffer.byteLength(JSON.stringify(state.messages)) - 4096));
     return {
@@ -403,6 +413,7 @@ export function registerStageRoutes(d) {
     const project = await ownProject(visitor, id);
     rate(request, 'assist', 6);
     await readJson(request, 1024);
+    await requireStage(project, ['see']);
     const view = await questView(project);
     if (view.stopped) fail(409, 'quest_stopped', MESSAGES.questStopped);
     if (!view.done) fail(409, 'see_incomplete', MESSAGES.seeIncomplete);
@@ -627,7 +638,7 @@ export function registerStageRoutes(d) {
     let project = await ownProject(visitor, id);
     await ensureBackfill(sql, project);
     project = await ensureSpecSeed(project);
-    const assessmentState = await autoAssess(project, visitor, request);
+    const assessmentState = await autoAssess(project, visitor, request, { start: false });
     const imports = await importsOf(project.id);
     const usedBytes = imports.reduce((n, i) => n + i.keptBytes, 0);
     const state = coachState(project);
@@ -747,7 +758,7 @@ export function registerStageRoutes(d) {
       }
       const remaining = await ctx.ledger.personRemaining(visitor.id).catch(() => null);
       if (remaining !== null && remaining < DISCUSS_MAX()) {
-        return queuedOnly('Saved and queued for the next build. Your per-person budget does not cover a reply right now, so nothing was spent on one.');
+        return queuedOnly('Saved and queued for the next build. Your budget for this browser does not cover a reply right now, so nothing was spent on one.');
       }
       const estimate = stage === 'spend' ? await (async () => {
         const est = await estimateView(project).catch(() => null);
@@ -831,6 +842,13 @@ export function registerStageRoutes(d) {
       if (to === 'spend' && !(fresh.spec && specComplete(fresh.spec))) {
         locked('The plan is missing something. Fill in every part first, then move to Spend.');
       }
+      // A stage-mutating job still running (assessment, coach turn, extraction,
+      // revise, search) would land its write in a stage that just locked
+      // (redteam B5). Advance waits for it; the job's own landing guard is the
+      // backstop if one starts after this check.
+      const mutating = await tx(`SELECT kind FROM jobs WHERE project_id = $1 AND status IN ('queued', 'running')
+        AND kind IN ('import_assess', 'import_vision', 'quest_coach', 'quest_extract', 'see_assist', 'spec_turn', 'spec_revise', 'search') LIMIT 1`, [project.id]);
+      if (mutating.length) fail(409, 'busy_project', 'Something is still being read or written for this stage. Wait for it to finish, then move on.', { jobKind: mutating[0].kind });
       await tx('UPDATE projects SET active_stage = $2, updated_at = $3::timestamptz WHERE id = $1',
         [project.id, to, nowIso()]);
       await ensureBackfill(tx, fresh);

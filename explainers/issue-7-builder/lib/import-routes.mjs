@@ -4,25 +4,26 @@
 // every answer is Cache-Control: private, no-store. The only model calls here are jobs that go through callOnce.
 import { IMPORT_LIMITS, STAGE_LIMITS, reserveMicros, limitFor } from './caps.mjs';
 import { extractFile } from './extract.mjs';
-import { runJob, VISION_IMAGES } from './jobs.mjs';
+import { runJob, VISION_IMAGES, imageTokenEstimate } from './jobs.mjs';
 import { MESSAGES } from './messages.mjs';
 import { specMarkdown } from './stages.mjs';
 import { coachMarkdown, coachState } from './coach.mjs';
-import { redactSecrets } from './privacy.mjs';
+import { redactSecrets, secretSpans } from './privacy.mjs';
+import { sniffImage, stripImageMetadata } from './extract-core.mjs';
 import { appendEntry, ensureBackfill, deriveStage, THREAD_STAGES, resolveActiveStage, stageLockedExtra, allEntries, threadMarkdown } from './thread.mjs';
 import { specStateView, specRevisions } from './spec.mjs';
 import { debriefView } from './debrief.mjs';
 import { zipFiles } from './zip.mjs';
 import { DENIED_PERMISSIONS_POLICY } from './headers.mjs';
+import { prepareExportDocument, isBundleHtmlPath } from './inject.mjs';
 import {
-  ent, entDeep, IMPORT_KINDS, IMPORTED_LABEL, privacyFlags, trimUtf8, byteLength, guessKind, cleanSource, importView,
+  entDeep, mdData, IMPORT_KINDS, IMPORTED_LABEL, privacyFlags, trimUtf8, byteLength, guessKind, cleanSource, importView,
   contextMarkdown, turnsMarkdown, continuePrompt, assessStateView,
 } from './imports.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'permissions-policy': DENIED_PERMISSIONS_POLICY };
 const ASSESS_MAX = () => reserveMicros({ call: 'import_assess', tier: 'fast', inputBytes: limitFor('import_assess', 'fast').maxInputBytes });
-const VISION_MAX = () => reserveMicros({ call: 'import_vision', tier: 'fast', inputBytes: limitFor('import_vision', 'fast').maxInputBytes });
 const TEXT_FILE = /\.(md|json|txt|html|htm|css|js|mjs|svg|csv)$/i;
 
 export function registerImportRoutes(d) {
@@ -171,22 +172,40 @@ export function registerImportRoutes(d) {
 
     if (result.type === 'chat') {
       // Nothing is stored as an import yet: the reader picks which conversations to bring in.
-      const conversations = result.conversations.slice(0, IMPORT_LIMITS.maxConversations)
+      // Pending storage is capped in total (maxPendingBytes), not per conversation: a small,
+      // highly compressible export must not park tens of MB of rows before any pick (D1).
+      // Conversations past the cap are not listed, and the response says so plainly.
+      const all = result.conversations.slice(0, IMPORT_LIMITS.maxConversations)
         .map((c) => ({ ...c, title: maskLabel(c.title) }));
+      const conversations = [];
+      let pendingBytes = 0;
+      for (const c of all) {
+        const room = IMPORT_LIMITS.maxPendingBytes - pendingBytes;
+        if (room <= 0) break;
+        const text = trimUtf8(c.text, Math.min(IMPORT_LIMITS.maxTotalBytes, room));
+        pendingBytes += byteLength(text);
+        conversations.push({ ...c, text });
+      }
       await sql.transaction(async (tx) => {
         await tx('DELETE FROM import_pending WHERE project_id = $1', [project.id]);
         for (const [i, c] of conversations.entries()) {
-          const text = trimUtf8(c.text, IMPORT_LIMITS.maxTotalBytes);
           await tx(`INSERT INTO import_pending (project_id, ref, n, title, provider, messages, text, bytes, file_name, created_at)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz)`, [project.id, c.ref, i + 1, c.title, c.provider, c.messages, text, c.bytes, name, nowIso()]);
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz)`, [project.id, c.ref, i + 1, c.title, c.provider, c.messages, c.text, c.bytes, name, nowIso()]);
         }
       });
-      return json(200, { conversations: conversations.map((c) => ({ ref: c.ref, title: c.title, messages: c.messages, bytes: c.bytes, provider: c.provider })) });
+      return json(200, {
+        conversations: conversations.map((c) => ({ ref: c.ref, title: c.title, messages: c.messages, bytes: c.bytes, provider: c.provider })),
+        ...(conversations.length < all.length
+          ? { truncated: true, totalConversations: all.length, note: `Showing the first ${conversations.length} of ${all.length} conversations. Pick from these, or bring a smaller export.` }
+          : {}),
+      });
     }
 
     const source = readSource(form.get('source'), { required: false }) || cleanSource(name, 'my file');
     if (result.type === 'image') {
-      const view = await readImage(request, project, visitor, { name, mime: result.mime, bytes, source, kind: readKind(form.get('kind'), 'notes'), stage });
+      // result.bytes is the checked, metadata-stripped copy; the original upload never
+      // reaches the vision provider.
+      const view = await readImage(request, project, visitor, { name, mime: result.mime, bytes: result.bytes || bytes, source, kind: readKind(form.get('kind'), 'notes'), stage });
       return json(201, { ...view, assessmentState: await assessAfterImport(project, visitor, request) });
     }
     const [view] = await addImports(project, [{ source, kind: readKind(form.get('kind'), guessKind(name, result.text)), text: result.text, fileName: name }], stage);
@@ -196,10 +215,21 @@ export function registerImportRoutes(d) {
   // An image is read by one vision call, charged to See like the assessment. It runs now, inside this request, so the
   // image is never stored; only the text it returns is kept, as an import with the file's name.
   async function readImage(request, project, visitor, { name, mime, bytes, source, kind, stage = null }) {
+    // A vision read spends the See budget: See/Spec only, like the assessment.
+    // In Spend/Build, attach the words as text instead.
+    if (!['see', 'spec'].includes(stage)) {
+      fail(409, 'stage_locked', 'Pictures are read during See and Spec. In this stage, paste the words from the picture instead.', stageLockedExtra(stage));
+    }
     const count = (await sql('SELECT COUNT(*)::int AS n FROM imports WHERE project_id = $1', [project.id]))[0].n;
     if (count >= IMPORT_LIMITS.maxImports) fail(409, 'import_cap', MESSAGES.importCap, { maxImports: IMPORT_LIMITS.maxImports });
     await stages.refuseBusy(project.id, 'import_vision');
-    await stages.refuseOverStage(project.id, 'see', VISION_MAX());
+    // Reserve basis is the tile estimate, refused up front when it cannot fit the
+    // call cap - never reserved at a truncated figure (redteam B7).
+    const estimateBytes = 1024 + imageTokenEstimate(bytes, mime);
+    if (estimateBytes > limitFor('import_vision', 'fast').maxInputBytes) {
+      fail(413, 'too_large', 'That picture is too detailed to read here. Save a smaller copy, or paste the words from it.');
+    }
+    await stages.refuseOverStage(project.id, 'see', reserveMicros({ call: 'import_vision', tier: 'fast', inputBytes: estimateBytes }));
     await refuseIfResting();
     const job = await createJob(project, visitor, request, { kind: 'import_vision', key: `${project.id}:vision:${ctx.uuid()}`, stage: 'see', input: { fileName: name } });
     VISION_IMAGES.set(String(job.id), { mime, bytes });
@@ -230,6 +260,9 @@ export function registerImportRoutes(d) {
     if (rows.length !== refs.length) fail(404, 'not_found', "That conversation isn't in the last export you brought. Upload it again.");
     const items = rows.map((r) => ({ source: cleanSource(maskLabel(`${r.provider}: ${r.title}`)), kind: 'chat', text: r.text, fileName: r.file_name }));
     const imports = await addImports(project, items, await importStage(project, body.stage));
+    // The pick is done: the unpicked conversations are not kept (D1). A failed pick above
+    // (cap, locked stage) leaves them for a retry.
+    await sql('DELETE FROM import_pending WHERE project_id = $1', [project.id]);
     return json(201, { imports, assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
@@ -269,12 +302,15 @@ export function registerImportRoutes(d) {
   on('POST', route('imports/([^/]+)/confirm'), async (request, [id, importId]) => {
     const visitor = await adult(request);
     const project = await ownProject(visitor, id);
+    rate(request, 'imports', 30);
     const row = await importRow(project, importId);
     const rows = await sql('UPDATE imports SET confirmed = true WHERE id = $1 AND project_id = $2 RETURNING *', [row.id, project.id]);
-    // Confirming is what makes a privacy-flagged import sendable, so the confirm itself
-    // starts the same capped, budgeted, privacy-gated assessment an import POST starts:
-    // the reader does not have to visit See to get what they just approved read. Before
-    // this confirm the import was never sendable and never assessed.
+    // Confirming is what makes a privacy-flagged import sendable, so in See/Spec the
+    // confirm itself starts the same capped, budgeted, privacy-gated assessment an
+    // import POST starts. In Spend/Build the confirm only makes the attachment
+    // sendable context for the next build: no See spend, no locked-stage rewrite
+    // (autoAssess is stage-gated). Before this confirm the import was never
+    // sendable and never assessed.
     return json(200, { ...importView(rows[0]), assessmentState: await assessAfterImport(project, visitor, request) });
   });
 
@@ -293,6 +329,8 @@ export function registerImportRoutes(d) {
     const project = await ownProject(visitor, id);
     rate(request, 'assess', 6);
     await readJson(request, 1024);
+    // Assessment spends the See budget and rewrites See/Spec context: See/Spec only.
+    await requireImportMutable(project);
     const sendable = (await sql(`SELECT COUNT(*)::int AS n FROM imports WHERE project_id = $1 AND (privacy = '[]'::jsonb OR confirmed = true)`, [project.id]))[0].n;
     if (!sendable) fail(409, 'nothing_to_assess', MESSAGES.nothingToAssess);
     const running = await stages.refuseBusy(project.id, 'import_assess');
@@ -322,10 +360,17 @@ export function registerImportRoutes(d) {
       return new Response(body, { status: 200, headers: { 'content-type': 'application/zip', 'content-disposition': `attachment; filename="${stamp}.zip"`, 'x-content-type-options': 'nosniff', ...NO_STORE } });
     }
     const parts = [`# Everything so far: ${stamp}`, '', 'One file with every part of the export. The zip has the same files separately.', ''];
+    // Only the export's own Markdown files (already escaped) are inlined as Markdown. A gift
+    // or import .md file is fenced like any other content, and the fence is longer than any
+    // backtick run inside it, so content cannot break out and render as live Markdown/HTML.
+    const OWN_MD = new Set(['see.md', 'thread.md', 'spec.md', 'context.md', 'coach.md', 'spec-coach.md', 'turns.md', 'debrief.md', 'CONTINUE_IN_ANOTHER_AI.md']);
     for (const f of files) {
       if (f.binary) { parts.push(`## ${f.path}`, '', '(A picture or other binary file. It is in the zip export.)', ''); continue; }
-      const fence = f.path.endsWith('.md') ? null : f.path.endsWith('.json') ? 'json' : f.path.endsWith('.html') ? 'html' : 'text';
-      parts.push(`## ${f.path}`, '', fence ? `\`\`\`\`${fence}\n${f.content}\n\`\`\`\`` : f.content, '');
+      if (OWN_MD.has(f.path)) { parts.push(`## ${f.path}`, '', f.content, ''); continue; }
+      const lang = f.path.endsWith('.json') ? 'json' : f.path.endsWith('.html') ? 'html' : f.path.endsWith('.md') ? 'markdown' : 'text';
+      const longest = Math.max(0, ...[...String(f.content).matchAll(/`+/g)].map((m) => m[0].length));
+      const fence = '`'.repeat(Math.max(4, longest + 1));
+      parts.push(`## ${f.path}`, '', `${fence}${lang}\n${f.content}\n${fence}`, '');
     }
     return new Response(parts.join('\n'), { status: 200, headers: { 'content-type': 'text/markdown; charset=utf-8', 'content-disposition': `attachment; filename="${stamp}.md"`, 'x-content-type-options': 'nosniff', ...NO_STORE } });
   });
@@ -371,9 +416,9 @@ export function registerImportRoutes(d) {
     if (!specCoach.length) coachLines.push('No spec coach conversation yet.', '');
     for (const m of specCoach) {
       if (!m || typeof m.text !== 'string') continue;
-      coachLines.push(`## ${m.role === 'coach' ? 'Coach' : 'You'}${m.at ? ` ${m.at}` : ''}`, '', ent(m.text), '');
-      for (const q of m.questions || []) coachLines.push(`- Question: ${ent(q)}`);
-      for (const t of m.takes || []) if (t?.name) coachLines.push(`- Take: ${ent(t.name)}: ${ent(t.summary || '')}`);
+      coachLines.push(`## ${m.role === 'coach' ? 'Coach' : 'You'}${m.at ? ` ${m.at}` : ''}`, '', mdData(m.text), '');
+      for (const q of m.questions || []) coachLines.push(`- Question: ${mdData(q)}`);
+      for (const t of m.takes || []) if (t?.name) coachLines.push(`- Take: ${mdData(t.name)}: ${mdData(t.summary || '')}`);
       if (m.questions?.length || m.takes?.length) coachLines.push('');
       const sections = m.sections;
       if (sections && typeof sections === 'object') {
@@ -381,7 +426,7 @@ export function registerImportRoutes(d) {
           const items = Array.isArray(sections[key]) ? sections[key].filter((x) => typeof x === 'string' && x.trim()) : [];
           if (!items.length) continue;
           coachLines.push(`### ${title}`, '');
-          for (const item of items) coachLines.push(`- ${ent(item)}`);
+          for (const item of items) coachLines.push(`- ${mdData(item)}`);
           coachLines.push('');
         }
       }
@@ -393,45 +438,48 @@ export function registerImportRoutes(d) {
     if (debrief) {
       const view = debriefView(debrief);
       add('debrief.json', jsonFile(view));
-      const lines = ['# Debrief', '', ent(view.label || ''), '', ent(view.summary || ''), ''];
+      const lines = ['# Debrief', '', mdData(view.label || ''), '', mdData(view.summary || ''), ''];
       for (const [title, items] of [['Strengths', view.strengths], ['Improvements', view.improvements]]) {
         if (!items?.length) continue;
         lines.push(`## ${title}`, '');
-        for (const item of items) lines.push(`- ${ent(item.observation || '')}${item.action ? ` Next: ${ent(item.action)}` : ''}`);
+        for (const item of items) lines.push(`- ${mdData(item.observation || '')}${item.action ? ` Next: ${mdData(item.action)}` : ''}`);
         lines.push('');
       }
       if (view.nextActions?.length) {
         lines.push('## Next actions', '');
-        for (const action of view.nextActions) lines.push(`- ${ent(action)}`);
+        for (const action of view.nextActions) lines.push(`- ${mdData(action)}`);
         lines.push('');
       }
       add('debrief.md', lines.join('\n'));
     }
     // Every gift version, not only the current one. A taken-down or prohibited version
     // is named with why it is withheld, never exported.
-    const versions = await sql('SELECT id, n, html, files, taken_down, moderation, summary, created_at FROM versions WHERE project_id = $1 ORDER BY n', [project.id]);
+    const versions = await sql('SELECT id, n, html, raw, files, taken_down, moderation, summary, created_at FROM versions WHERE project_id = $1 ORDER BY n', [project.id]);
     for (const version of versions) {
       const dir = `gift/v${version.n}`;
       if (version.taken_down || version.moderation === 'prohibited') {
         add(`${dir}/unavailable.txt`, `Version ${version.n} is ${version.taken_down ? 'taken down' : 'blocked by the safety check'}, so its files are not in this export.\n`);
         continue;
       }
-      if (version.files) {
+      // Dec 13 redteam F2: exported gifts carry their meta CSP with them. A single-file gift
+      // exports the stored raw document (meta CSP + reporter injected at build time), never the
+      // pre-injection html; bundle HTML files get the file:-compatible export CSP injected, so
+      // a copy opened from disk or re-hosted keeps the offline guarantee.
+      const addBundleFiles = async (prefix) => {
         for (const f of await sql('SELECT path, content FROM version_files WHERE version_id = $1 ORDER BY path', [version.id])) {
           const buf = Buffer.from(f.content);
-          if (TEXT_FILE.test(f.path)) add(`${dir}/${f.path}`, buf.toString('utf8'));
-          else add(`${dir}/${f.path}`, buf, true);
+          if (isBundleHtmlPath(f.path)) add(`${prefix}/${f.path}`, prepareExportDocument(buf.toString('utf8'), { bundle: true }));
+          else if (TEXT_FILE.test(f.path)) add(`${prefix}/${f.path}`, buf.toString('utf8'));
+          else add(`${prefix}/${f.path}`, buf, true);
         }
-      } else add(`${dir}/index.html`, version.html);
+      };
+      const singleHtml = version.raw || prepareExportDocument(version.html);
+      if (version.files) await addBundleFiles(dir);
+      else add(`${dir}/index.html`, singleHtml);
       // The current version also at gift/, where earlier exports put it.
       if (Number(project.current_version) === Number(version.n)) {
-        if (version.files) {
-          for (const f of await sql('SELECT path, content FROM version_files WHERE version_id = $1 ORDER BY path', [version.id])) {
-            const buf = Buffer.from(f.content);
-            if (TEXT_FILE.test(f.path)) add(`gift/${f.path}`, buf.toString('utf8'));
-            else add(`gift/${f.path}`, buf, true);
-          }
-        } else add('gift/index.html', version.html);
+        if (version.files) await addBundleFiles('gift');
+        else add('gift/index.html', singleHtml);
       }
     }
     if (withImports) {
@@ -441,9 +489,20 @@ export function registerImportRoutes(d) {
     // The export tells the reader to paste it into another AI, so every text file and every
     // file path is redacted, binary paths included, not only values found inside the imports
     // themselves. A secret echoed into the spec, the assessment or the coach notes is hidden here too.
-    return files.map((f) => (f.binary
-      ? { ...f, path: redactSecrets(f.path) }
-      : { ...f, path: redactSecrets(f.path), content: redactSecrets(f.content) }));
+    // Binary gift files are not exempt: image metadata chunks are stripped, the remaining bytes
+    // are scanned, and a binary that still carries a private-looking value is withheld with a
+    // plain note instead of exported verbatim (redacting inside a binary would corrupt it).
+    return files.map((f) => {
+      if (!f.binary) return { ...f, path: redactSecrets(f.path), content: redactSecrets(f.content) };
+      let content = Buffer.isBuffer(f.content) ? f.content : Buffer.from(f.content);
+      const kind = sniffImage(content);
+      if (kind) content = Buffer.from(stripImageMetadata(kind, content));
+      if (secretSpans(content.toString('latin1')).length) {
+        return { path: redactSecrets(f.path), binary: false,
+          content: 'This picture or binary file was left out of the export because it contains something private-looking in its data. The gift itself is unchanged.\n' };
+      }
+      return { ...f, path: redactSecrets(f.path), content };
+    });
   }
 
 }

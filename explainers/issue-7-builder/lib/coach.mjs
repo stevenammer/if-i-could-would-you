@@ -324,7 +324,8 @@ const SOURCE_WORDS = { import: 'from what you brought', coach: 'from the convers
 // words are escaped, nothing here is an instruction to anything. Angle brackets become entities, not
 // backslash escapes, so no exported file carries a raw tag into a viewer that ignores backslashes.
 const mdData = (v) => mdReader(String(v ?? '').replace(/&/g, '&amp;'))
-  .replace(/\\([<>])/g, (_, c) => (c === '<' ? '&lt;' : '&gt;'));
+  .replace(/\\([<>])/g, (_, c) => (c === '<' ? '&lt;' : '&gt;'))
+  .replace(/([!()])/g, '\\$1').replace(/:\/\//g, ':\\/\\/');
 export function coachMarkdown({ state, assessment }) {
   const side = sidebarView({ state, assessment, imports: [] });
   const lines = ['# Coach: what we have so far', ''];

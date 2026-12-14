@@ -34,10 +34,14 @@ test('total cap refuses before day', async () => {
   assert.deepEqual(await ledger.reserve({ key: 'c', visitorId: 'v3', netHash: 'n3', micros: 1 }), { ok: false, reason: 'total' });
 });
 
-test('site payer only counts against total and day', async () => {
-  const { ledger } = await fresh({ total: 1000, day: 1000, network: 10, person: 10 });
-  assert.equal((await ledger.reserve({ key: 's', payer: 'site', visitorId: 'v1', netHash: 'n1', micros: 500 })).ok, true);
-  assert.equal((await ledger.reserve({ key: 'r', visitorId: 'v1', netHash: 'n1', micros: 10 })).ok, true);
+test('site payer counts against total, day and network, never person', async () => {
+  const { ledger } = await fresh({ total: 1000, day: 1000, network: 500, person: 10 });
+  assert.equal((await ledger.reserve({ key: 's', payer: 'site', visitorId: 'v1', netHash: 'n1', micros: 500 })).ok, true,
+    'site reserve far past the person cap still lands');
+  assert.deepEqual(await ledger.reserve({ key: 'r', visitorId: 'v1', netHash: 'n1', micros: 10 }),
+    { ok: false, reason: 'network' }, 'the network cap is full of site spend');
+  assert.equal((await ledger.reserve({ key: 'r2', visitorId: 'v1', netHash: 'n2', micros: 10 })).ok, true,
+    'person cap untouched by the site reserve');
 });
 
 test('settle once at actual usage on the reservation\'s own Eastern day', async () => {
@@ -112,16 +116,19 @@ test('no row locks and no per-visitor spend columns in the ledger code or migrat
   for (const t of texts) { assert.doesNotMatch(t, /spent_micros/i); assert.doesNotMatch(t, /for\s+update/i); }
 });
 
-test('fractional micros round up, a negative settle clamps to zero, site settle never charges person or network', async () => {
-  const { ledger } = await fresh({ total: 10_000, day: 10_000, network: 100, person: 100 });
+test('fractional micros round up, a negative settle clamps to zero, site settle charges network but never person', async () => {
+  const { ledger } = await fresh({ total: 10_000, day: 10_000, network: 550, person: 100 });
   await ledger.reserve({ key: 'frac', visitorId: 'v1', netHash: 'n1', micros: 10.2 });
   assert.equal(Number((await ledger.reservation('frac')).micros), 11, 'reserve never rounds down');
   assert.deepEqual(await ledger.settle('frac', -500), { ok: true, micros: 0 }, 'settle cannot create cap room');
   assert.equal(await ledger.personRemaining('v1'), 100);
-  // A site-paid reservation that happens to carry visitor/network ids settles against total/day only.
+  // A site-paid reservation settles against total/day/network, never the person
+  // cap (redteam B4): one network cannot farm site-paid paths past its cap.
   await ledger.reserve({ key: 'site', payer: 'site', visitorId: 'v1', netHash: 'n1', micros: 500 });
   assert.deepEqual(await ledger.settle('site', 500), { ok: true, micros: 500 });
   assert.equal(await ledger.personRemaining('v1'), 100, 'site spend does not eat the person cap');
-  assert.equal((await ledger.reserve({ key: 'reader', visitorId: 'v1', netHash: 'n1', micros: 100 })).ok, true,
-    'network cap untouched by the site settle');
+  assert.deepEqual(await ledger.reserve({ key: 'reader', visitorId: 'v1', netHash: 'n1', micros: 100 }),
+    { ok: false, reason: 'network' }, 'site settle counts against the network cap');
+  assert.equal((await ledger.reserve({ key: 'reader2', visitorId: 'v1', netHash: 'n2', micros: 100 })).ok, true,
+    'a different network still has room');
 });

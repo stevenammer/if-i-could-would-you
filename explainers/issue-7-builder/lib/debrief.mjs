@@ -25,7 +25,7 @@ export const DEBRIEF_LABELS = Object.freeze({
   fallback: "The AI coach wasn't available, so this one's built straight from your project's record. No AI wrote it.",
 });
 // The coach call reuses the Fast short-call row (spec_turn: 24 KB in, 4096 tokens out, flash price). caps.mjs is
-// unchanged; this is a site-paid call, so it counts in the daily and total caps and never in the reader's $5.
+// unchanged; this is a site-paid call, so it counts in the total, day and network caps and never in the reader's $5.
 const CALL_ROW = 'spec_turn';
 const MAX_PACKET_BYTES = 16 * 1024;
 const TERMINAL = ['done', 'failed', 'blocked', 'safety_rule', 'check_pending', 'resting'];
@@ -107,7 +107,15 @@ export async function buildEvidencePacket(sql, project) {
 
 export async function debriefOffered(sql, project) {
   const rows = await sql(`SELECT status FROM jobs WHERE project_id = $1 AND kind = ANY($2::text[]) ORDER BY seq DESC LIMIT 1`, [project.id, SEND_KINDS]);
-  return rows.length > 0 && TERMINAL.includes(rows[0].status);
+  if (!rows.length || !TERMINAL.includes(rows[0].status)) return false;
+  // Redteam B4: a terminal job that never spent (budget/resting failure before any
+  // provider call) must not unlock a site-paid debrief, or capped-out visitors can
+  // farm one per fresh project. A built version, or any settled send spend, qualifies.
+  const spent = await sql(`SELECT 1 FROM versions WHERE project_id = $1
+    UNION ALL SELECT 1 FROM reservations r JOIN jobs j ON j.id = r.job_id
+      WHERE j.project_id = $1 AND j.kind = ANY($2::text[]) AND r.state = 'settled' AND r.actual_micros > 0
+    LIMIT 1`, [project.id, SEND_KINDS]);
+  return spent.length > 0;
 }
 
 // ------------------------------------------------------------------ the one coach call
@@ -129,7 +137,7 @@ function debriefRequest(packet) {
 }
 
 // Reserve, start, call, settle: the ledger's own seam, one call, payer site. Returns the model's JSON or null.
-async function coachCall(ctx, project, visitor, packet) {
+async function coachCall(ctx, project, visitor, packet, netHash = null) {
   if (await ctx.restReason()) return { json: null, why: 'resting' };
   const rawRequest = debriefRequest(packet);
   const request = { system: redactSecrets(rawRequest.system), user: redactSecrets(rawRequest.user) };
@@ -141,7 +149,7 @@ async function coachCall(ctx, project, visitor, packet) {
   const key = `debrief:${project.id}`;
   // Attributed to the project as a site-paid debrief (migration 0011): it belongs to no stage,
   // and now says so in the ledger instead of joining to nothing.
-  const reserved = await ctx.ledger.reserve({ key, visitorId: visitor.id, netHash: null, micros, payer: 'site',
+  const reserved = await ctx.ledger.reserve({ key, visitorId: visitor.id, netHash, micros, payer: 'site',
     attribution: { projectId: project.id, jobId: null, stage: null, callKind: 'debrief',
       provider: rung.rung, model: rung.model, priceName: rung.price } });
   if (!reserved.ok) return { json: null, why: `cap_${reserved.reason}` };
@@ -180,7 +188,7 @@ export function debriefView(row) {
 }
 
 // Creates the project's one debrief. A second call (or a racing one) gets the same debrief, never a second model call.
-export async function createDebrief(ctx, project, visitor) {
+export async function createDebrief(ctx, project, visitor, netHash = null) {
   const { sql } = ctx;
   const now = ctx.clock.now().toISOString();
   const claimed = await sql(`INSERT INTO debriefs (project_id, state, created_at) VALUES ($1, 'pending', $2::timestamptz)
@@ -188,7 +196,7 @@ export async function createDebrief(ctx, project, visitor) {
   if (!claimed.length) return { created: false, row: await waitForDebrief(ctx, project.id) };
   try {
     const packet = await buildEvidencePacket(sql, project);
-    const call = await coachCall(ctx, project, visitor, packet);
+    const call = await coachCall(ctx, project, visitor, packet, netHash);
     let checked = call.json ? validateDebrief(call.json, packet, LESSONS) : null;
     let salvaged = false;
     // A usable coach summary is kept as written even when its points cite things outside the record.

@@ -271,9 +271,57 @@ function redactRequest(request) {
   return out;
 }
 
+// Estimated provider input tokens for one image (redteam B7): 258 tokens per
+// 768x768 tile (a small image is one tile), from the header dimensions when they
+// parse. Unparseable headers price as a large image, never as the 8 KB the old
+// reserve assumed while a multi-MB image went out. File size is not token size.
+export function imageTokenEstimate(bytes, mime = '') {
+  const b = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes || []);
+  let w = 0; let h = 0;
+  const be32 = (o) => (o + 4 <= b.length ? b.readUInt32BE(o) : 0);
+  const be16 = (o) => (o + 2 <= b.length ? b.readUInt16BE(o) : 0);
+  const le16 = (o) => (o + 2 <= b.length ? b.readUInt16LE(o) : 0);
+  const le24 = (o) => (o + 3 <= b.length ? b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) : 0);
+  if (b.length >= 24 && b[0] === 0x89 && b[1] === 0x50) { w = be32(16); h = be32(20); } // PNG IHDR
+  else if (b.length >= 10 && b.toString('ascii', 0, 3) === 'GIF') { w = le16(6); h = le16(8); }
+  else if (b.length >= 30 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') {
+    const kind = b.toString('ascii', 12, 16);
+    if (kind === 'VP8X') { w = le24(24) + 1; h = le24(27) + 1; }
+    else if (kind === 'VP8L' && b.length >= 25) { const v = b.readUInt32LE(21); w = (v & 0x3fff) + 1; h = ((v >> 14) & 0x3fff) + 1; }
+    else if (kind === 'VP8 ' && b.length >= 30) { w = le16(26) & 0x3fff; h = le16(28) & 0x3fff; }
+  } else if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) { // JPEG: walk segments to a start-of-frame
+    let o = 2;
+    while (o + 9 < b.length) {
+      if (b[o] !== 0xff) break;
+      const marker = b[o + 1];
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) { h = be16(o + 5); w = be16(o + 7); break; }
+      const len = be16(o + 2);
+      if (len < 2) break;
+      o += 2 + len;
+    }
+  }
+  if (!w || !h || w > 65536 || h > 65536) { w = 4096; h = 4096; }
+  return Math.ceil(w / 768) * Math.ceil(h / 768) * 258;
+}
+
 export async function callOnce(ctx, job, { call, tier, payer, rung, request, inputBytes, fixedMicros = null, provider = null }) {
   request = redactRequest(request);
-  const micros = fixedMicros ?? reserveMicros({ call, tier, inputBytes, price: rung.price });
+  // Reserve on the prompt that actually goes out (redteam B7): callers used to
+  // truncate inputBytes at the call cap while sending the whole prompt, so the
+  // settle clamp could undercount true cost. Now the reserve basis is the real
+  // system+user size (plus the image token estimate), and a prompt over the call
+  // cap is refused before anything is reserved or sent.
+  let effectiveInputBytes = inputBytes;
+  if (fixedMicros === null || fixedMicros === undefined) {
+    const promptBytes = Buffer.byteLength(String(request?.system || '')) + Buffer.byteLength(String(request?.user || ''));
+    const imageTokens = request?.image?.base64
+      ? imageTokenEstimate(Buffer.from(request.image.base64, 'base64'), request.image.mime) : 0;
+    effectiveInputBytes = Math.max(Number(inputBytes) || 0, promptBytes + imageTokens);
+    if (effectiveInputBytes > limitFor(call, tier).maxInputBytes) {
+      throw new JobStop('failed', 'input_too_large', MESSAGES.failed);
+    }
+  }
+  const micros = fixedMicros ?? reserveMicros({ call, tier, inputBytes: effectiveInputBytes, price: rung.price });
   const counted = (amount) => { if (call !== 'moderation') job._turnUsed = (job._turnUsed || 0) + amount; };
   // Reserve, then start. If the reservation expired before it could start (a late worker), its room may already be
   // someone else's: the ledger refuses the start, nothing is sent or charged, and the call reserves again under the
@@ -311,7 +359,15 @@ export async function callOnce(ctx, job, { call, tier, payer, rung, request, inp
   }
   if (!key) throw new JobStop('failed', 'late_start', MESSAGES.lateStart);
   const startedAt = ctx.clock.now().toISOString();
-  await ctx.sql('UPDATE jobs SET provider_request_started_at = COALESCE(provider_request_started_at, $2::timestamptz) WHERE id = $1', [job.id, startedAt]);
+  const firstStart = await ctx.sql(`UPDATE jobs SET provider_request_started_at = $2::timestamptz
+    WHERE id = $1 AND provider_request_started_at IS NULL RETURNING id`, [job.id, startedAt]);
+  // Fresh-start eligibility (redteam B4): the counter moves only when a fix first
+  // reaches the provider, once per job - a doomed fix that never sent (budget,
+  // resting) no longer manufactures a site-paid fresh start. A fresh start itself
+  // resets the counter at authorization and does not re-increment here.
+  if (firstStart.length && (job.kind === 'fix' || (job.kind === 'agent_build' && job.input_json?.report)) && !job.input_json?.freshStart) {
+    await ctx.sql('UPDATE projects SET fixes_since_confirm = fixes_since_confirm + 1 WHERE id = $1', [job.project_id]);
+  }
   const limit = limitFor(call, tier);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), limit.timeoutMs);
@@ -732,7 +788,7 @@ async function runDiscuss(ctx, job) {
         projectId: job.project_id, stage: 'build', kind: 'revision', author: 'ai', body: proposalPlan,
         jobId: job.id, at: now, specRev: discussedRev, dedupeKey: `discuss:${job.id}:proposal`,
         // No costMicros here: the reply entry above carries the settled cost once.
-        meta: { proposedPlan: true, proposalSummary, specRev: discussedRev, discussionStage: stage },
+        meta: { proposedPlan: true, proposalSummary, specRev: discussedRev, discussionStage: stage, currentVersion: fresh.current_version ?? project.current_version ?? null },
       });
       proposalEntryId = appended.entry.id;
     }
@@ -1064,6 +1120,10 @@ async function runImportAssess(ctx, job) {
   await ctx.sql.transaction(async (tx) => {
     const rows = await tx('SELECT * FROM projects WHERE id = $1 FOR UPDATE', [job.project_id]);
     const project = rows[0];
+    // Locked stages stay as they are (redteam B5): an assessment that was still
+    // running when the reader advanced to Spend/Build does not rewrite See/Spec
+    // context on landing. The job still finishes with its result; nothing lands.
+    if (['spend', 'build'].includes(project.active_stage)) return;
     await ensureBackfill(tx, project);
     const quest = autofillQuest(project.quest, assessment);
     let see = project.see;
@@ -1127,8 +1187,8 @@ async function runImportVision(ctx, job) {
   const image = VISION_IMAGES.get(String(job.id));
   if (!image) throw new JobStop('failed', 'image_gone', MESSAGES.imageGone);
   const request = importVisionRequest(job.input_json?.fileName);
-  const max = limitFor('import_vision', 'fast').maxInputBytes;
-  const result = await callLadder(ctx, job, { call: 'import_vision', tier: 'fast', payer: 'reader', inputBytes: max,
+  const inputBytes = Buffer.byteLength(request.system + request.user) + imageTokenEstimate(image.bytes, image.mime);
+  const result = await callLadder(ctx, job, { call: 'import_vision', tier: 'fast', payer: 'reader', inputBytes,
     request: { ...request, image: { mime: image.mime, base64: Buffer.from(image.bytes).toString('base64') } } });
   stopOnModelKind(result);
   const text = String(result.text || '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 4000);

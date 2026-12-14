@@ -62,8 +62,9 @@ export function screenValue(value) {
 // ------------------------------------------------------------------ redaction before any provider
 // Confirming a flagged import lets the rest of it be read. It never lets the private-looking part
 // itself reach a model: every provider-bound string passes through here first, confirmed or not.
-// The replacement carries no prefix of the value. Data URIs are protected spans: a gift's inline
-// image is not a secret, and shredding it would corrupt the page a fix call is trying to repair.
+// The replacement carries no prefix of the value. A genuine inline raster image is a protected
+// span: it is not a secret, and shredding it would corrupt the page a fix call is trying to repair.
+// Other data URIs are scanned (see dataUriVerdict below).
 const HIDDEN = '[private detail hidden]';
 const EXTRA_SECRET_PATTERNS = [
   // [pattern, kind] pairs; kind names the flag the reader sees.
@@ -76,15 +77,32 @@ const EXTRA_SECRET_PATTERNS = [
   // Labeled assignments the vendored pass misses because the value is all letters, quoted, or
   // JSON-shaped: "api_key": "hunterhunter", secret = '...', token: ...
   [/["']?\b(?:api[_-]?key|apikey|secret(?:[_-]?key)?|access[_-]?token|auth[_-]?token|refresh[_-]?token|token|client[_-]?secret|password|passwd|passcode|credential|private[_-]?key)\b["']?\s*[:=]\s*["']?([^\s"',;}\]]{4,})/gi, 'key'],
-  // A password stated in words.
-  [/\b(?:password|passwd|passcode|pwd|pin)\b\s+is\s+["']?([^\s"']{4,})/gi, 'key'],
+  // A password stated in words, with a colon or equals sign, or quoted as a whole phrase.
+  // This is the same shape the import confirm gate flags (lib/imports.mjs PASSWORD), so a
+  // flagged PIN/password is always hidden here too, never only flagged.
+  [/\b(?:password|passwd|passcode|pwd|pin)\b\s*(?:is|[:=])\s*(["'])(.+?)\1/gi, 'password'],
+  [/\b(?:password|passwd|passcode|pwd|pin)\b\s*(?:is|[:=])\s*["']?([^\s"']{4,})/gi, 'password'],
+  // "secret is ..." stated in words (the labeled-assignment pattern above covers secret = / secret:).
+  [/\bsecret\b\s+is\s*(["'])(.+?)\1/gi, 'key'],
+  [/\bsecret\b\s+is\s+["']?([^\s"']{6,})/gi, 'key'],
+  // A labeled account/member/routing number, spaced or dashed digits included. Same shape the
+  // import confirm gate flags (lib/imports.mjs ACCOUNT), with at least six digits required.
+  [/\b(?:account|acct|routing|member)\s*(?:number|no\.?|#)?\s*[:#]?\s*(\d(?:[ -]?\d){5,22})\b/gi, 'account'],
+  // An unlabeled AWS secret access key: exactly 40 base64 characters with a slash or plus,
+  // mixed case and a digit. A 40-hex git SHA has no slash/plus and stays clean.
+  [/(?<![A-Za-z0-9/+=])(?=[A-Za-z0-9/+=]{40}(?![A-Za-z0-9/+=]))(?=[A-Za-z0-9+/=]*[a-z])(?=[A-Za-z0-9+/=]*[A-Z])(?=[A-Za-z0-9+/=]*\d)(?=[A-Za-z0-9+/=]*[/+])[A-Za-z0-9/+=]{40}/g, 'key'],
+  // An email spelled out with spaces around the dots and/or the at sign. At least one
+  // spaced separator is required, so ordinary "room @ 3.30" wording stays clean.
+  [/\b[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*(?:\s+@\s*|\s*@\s+)[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*[A-Za-z]{2,}\b/g, 'email'],
+  [/\b[A-Za-z0-9_%+-]+(?:\s+\.\s+[A-Za-z0-9_%+-]+)+\s*@\s*[A-Za-z0-9-]+(?:\s*\.\s*[A-Za-z0-9-]+)*\s*\.\s*[A-Za-z]{2,}\b/g, 'email'],
+  [/\b[A-Za-z0-9_%+-]+(?:\s*\.\s*[A-Za-z0-9_%+-]+)*@[A-Za-z0-9-]+(?:\s+\.\s+[A-Za-z0-9-]+)+\b/g, 'email'],
   // Any email or phone shape, fictional domains and 555 numbers included: an import flags those,
   // so confirming one must not send them either.
   [/[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63})+/g, 'email'],
   [/(?<![\d-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}(?![\d-])/g, 'phone'],
   // Known key shapes split by single spaces, dashes or line breaks, as a wrapped paste produces:
   // sk- abcd efgh..., ghp_ abcd..., AKIA ... . The total must still look like a key.
-  [/\b(?:sk|ghp|gho|ghu|ghs|ghr|github_pat|xox[baprs]|AKIA|AIza|sk_live|sk_test|pk_live)[\s_-]+[A-Za-z0-9][A-Za-z0-9_-]{7,}(?:[\s-][A-Za-z0-9_-]{4,}){1,6}\b/g, 'key'],
+  [/\b(?:sk|ghp|gho|ghu|ghs|ghr|github_pat|xox[baprs]|AKIA|AIza|sk_live|sk_test|pk_live)[\s_-]+[A-Za-z0-9][A-Za-z0-9_-]{7,}(?:[\s-][A-Za-z0-9_-]{4,}){0,6}\b/g, 'key'],
 ];
 export function secretSpans(text) {
   const s = String(text ?? '');
@@ -93,10 +111,12 @@ export function secretSpans(text) {
     pattern.lastIndex = 0;
     let m;
     while ((m = pattern.exec(s))) {
-      // Capture group 1, when present, is the value; the label itself may stay.
-      if (m[1]) {
-        const at = m[0].lastIndexOf(m[1]);
-        spans.push({ start: m.index + at, end: m.index + at + m[1].length, kind });
+      // The last capture group, when present, is the value; the label itself may stay.
+      // (Quoted-value patterns capture the quote first and the value second.)
+      const value = m[2] !== undefined ? m[2] : m[1];
+      if (value) {
+        const at = m[0].lastIndexOf(value);
+        spans.push({ start: m.index + at, end: m.index + at + value.length, kind });
       } else spans.push({ start: m.index, end: m.index + m[0].length, kind });
       if (m[0].length === 0) pattern.lastIndex++;
     }
@@ -107,13 +127,46 @@ export function secretSpans(text) {
   return kept;
 }
 
+// Only a raster-image data URI whose payload really starts with that image's magic bytes is
+// shielded from redaction (a gift's inline picture). Any other data URI is scanned like text,
+// and a text-like payload that decodes to something private-looking is hidden whole, so
+// base64 or percent-encoding is not a way around the screen.
+const IMAGE_MAGIC = {
+  'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/gif': [0x47, 0x49, 0x46, 0x38], 'image/webp': [0x52, 0x49, 0x46, 0x46],
+};
+function dataUriVerdict(uri) {
+  const m = /^data:([a-z0-9.+-]+\/[a-z0-9.+-]+)?((?:;[a-z0-9.+-]+(?:=[^;,]*)?)*),([\s\S]*)$/i.exec(uri);
+  if (!m) return 'scan';
+  const type = (m[1] || 'text/plain').toLowerCase();
+  const payload = m[3];
+  const base64 = /;base64(?:;|$)/i.test(`${m[2]};`);
+  if (IMAGE_MAGIC[type] && base64 && /^[A-Za-z0-9+/]+={0,2}$/.test(payload)) {
+    try {
+      const head = Buffer.from(payload.slice(0, 24), 'base64');
+      const webpOk = type !== 'image/webp' || head.subarray(8, 12).toString('latin1') === 'WEBP';
+      if (webpOk && IMAGE_MAGIC[type].every((b, i) => head[i] === b)) return 'shield';
+    } catch { /* fall through to the decoded-text screen below */ }
+  }
+  if (/^(?:font|audio|video)\//.test(type)) return 'shield';
+  // Text-like payloads: decode (bounded) and screen what a reader of the export would see.
+  if (payload.length > 256 * 1024) return 'scan';
+  let decoded = null;
+  try { decoded = base64 ? Buffer.from(payload, 'base64').toString('utf8') : decodeURIComponent(payload); } catch { decoded = null; }
+  if (decoded && secretSpans(decoded).length) return 'hide';
+  return 'scan';
+}
+
 export function redactSecrets(text) {
   if (typeof text !== 'string' || text === '') return text;
   // Zero-width and bidi marks inside a key are how a split secret hides from format checks.
   const cleaned = text.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '');
-  // Protect data URIs, redact the rest, then put them back.
+  // Protect genuine inline images, hide encoded private text, redact the rest.
   const protectedParts = [];
   const shielded = cleaned.replace(/data:[a-z0-9.+-]+\/[a-z0-9.+-]+(?:;[a-z0-9.+-]+(?:=[^;,]*)?)*,[^\s"'<>]+/gi, (m) => {
+    const verdict = dataUriVerdict(m);
+    if (verdict === 'hide') return HIDDEN;
+    if (verdict !== 'shield') return m;
     protectedParts.push(m);
     return `\u0000${protectedParts.length - 1}\u0000`;
   });

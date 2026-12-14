@@ -471,7 +471,7 @@ test('admin spend, export (keep only) and per-version ack', async () => {
   assert.equal((await s.client().post('/api/admin/ack-export', { versionIds: [mine[0].versionId] }, admin)).data.acked, 1);
 });
 
-test('test hooks: the clock drives rest mode and share expiry; purge keeps shared versions', async () => {
+test('test hooks: clock drives rest mode and share expiry; purge never deletes projects or shared versions', async () => {
   const { client, id } = await newProject(s);
   s.setScript([]);
   await approveAndBuild(client, id);
@@ -479,11 +479,27 @@ test('test hooks: the clock drives rest mode and share expiry; purge keeps share
   const share = (await client.post(`/api/projects/${id}/share`, {})).data;
   const plain = await newProject(s);
   await s.client().post('/__test/clock', { now: new Date(Date.now() + 8 * 86400_000).toISOString() });
-  assert.equal((await s.client().post('/__test/run-scheduled', { job: 'purge' })).status, 200);
+  const purge8 = await s.client().post('/__test/run-scheduled', { job: 'purge' });
+  assert.equal(purge8.status, 200);
+  assert.equal(purge8.data.deleted, 0, 'purge deletes no projects at day 8');
+  assert.equal(purge8.data.stripped, 0, 'purge strips no projects at day 8');
   assert.equal((await s.raw(`/g/${share.shareId}`)).status, 200, 'day-8 share still opens');
-  assert.equal((await plain.client.get(`/api/projects/${plain.id}/status`)).status, 404, 'unshared project purged at day 8');
+  assert.equal((await plain.client.get(`/api/projects/${plain.id}/status`)).status, 200, 'unshared project kept at day 8');
   await s.client().post('/__test/clock', { now: new Date(Date.now() + 31 * 86400_000).toISOString() });
-  assert.equal((await s.raw(`/g/${share.shareId}`)).status, 410, 'expired share');
+  assert.equal((await s.raw(`/g/${share.shareId}`)).status, 410, 'share link itself expires at 30 days');
+  const purge31 = await s.client().post('/__test/run-scheduled', { job: 'purge' });
+  assert.equal(purge31.data.deleted, 0, 'purge deletes no projects at day 31');
+  assert.equal(purge31.data.stripped, 0, 'purge strips no projects at day 31');
+  assert.equal((await plain.client.get(`/api/projects/${plain.id}/status`)).status, 200, 'unshared project kept past 30 days');
+  assert.equal((await client.get(`/api/projects/${id}/status`)).status, 200, 'shared project kept after its link expired');
+  // Far past every old horizon the rows themselves are still there (checked in the DB,
+  // since a session that old has legitimately expired).
+  await s.client().post('/__test/clock', { now: new Date(Date.now() + 400 * 86400_000).toISOString() });
+  const purge400 = await s.client().post('/__test/run-scheduled', { job: 'purge' });
+  assert.equal(purge400.data.deleted, 0);
+  assert.equal(purge400.data.stripped, 0);
+  const kept = await s.ctx.sql('SELECT (SELECT COUNT(*)::int FROM projects WHERE id = $1) AS project, (SELECT COUNT(*)::int FROM versions WHERE project_id = $1) AS versions, (SELECT COUNT(*)::int FROM projects WHERE id = $2) AS plain', [id, plain.id]);
+  assert.deepEqual(kept[0], { project: 1, versions: 1, plain: 1 }, 'project, shared version and unshared project all kept indefinitely');
   await s.client().post('/__test/clock', { now: '2026-12-29T12:00:00Z' });
   const p = await newProject(s);
   const a = await p.client.post(`/api/projects/${p.id}/approve`, { tier: 'fast', operation: 'build' });

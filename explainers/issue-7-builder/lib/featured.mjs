@@ -21,6 +21,7 @@ export function featuredGift(slug) {
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // CONTRACT L1 section 2: the featured gift page. Fixed markup like the wrapper; only allowlisted text goes in. It's
 // Steven's own gift, so there's no click-through: the sandboxed frame loads at once from this same gift origin.
+// /play-guard.js (shipped on both origins) tears the frame down if the gift navigates itself (Dec 13 F1).
 export function playPage(gift, builderOrigin, giftOrigin, css = '/g.css') {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(gift.title)}: a free gift to play with</title><link rel="stylesheet" href="${esc(css)}"></head>
@@ -31,7 +32,9 @@ export function playPage(gift, builderOrigin, giftOrigin, css = '/g.css') {
 </main>
 <div class="play-stage">
   <iframe class="gift" data-gift sandbox="allow-scripts" width="100%" height="440" src="${esc(giftOrigin)}/raw/play/${esc(gift.slug)}" title="${esc(gift.title)}, a gift you can play with" referrerpolicy="no-referrer"></iframe>
+  <p data-gift-note role="status" hidden></p>
 </div>
+<script src="/play-guard.js"></script>
 <main class="wrap play">
   <p>I made this with AI, and you can make one for somebody too. No coding, about 15 minutes.</p>
   <div class="actions">

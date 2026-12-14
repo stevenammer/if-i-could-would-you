@@ -304,7 +304,7 @@ async function run(viewport) {
       `Fast estimate with its basis: ${await page.textContent('#spend-hint')}`);
     check(new RegExp(`^Getting ready cost ${MONEY}\\. \\$4\\.\\d\\d is yours to build with\\.$`).test(await page.textContent('[data-prep]')),
       `prep line: ${await page.textContent('[data-prep]')}`);
-    check(/^Spent on building and discussing so far: \$0\.\d+\. You have \$4\.\d\d left of your \$5\.00 per-person budget/.test(await page.textContent('#spend-line')),
+    check(/^Spent on building and discussing so far: \$0\.\d+\. You have \$4\.\d\d left of your \$5\.00 budget for this browser/.test(await page.textContent('#spend-line')),
       `spend line before any turn (discussion reply counted): ${await page.textContent('#spend-line')}`);
     await noOverflow('Spend');
     await page.fill('#spend-budget', '0.10');

@@ -61,12 +61,13 @@ def Caps.limit (c : Caps) : Scope → Nat
   | .net _ _ => c.network
   | .person _ => c.person
 
-/-- The cap rows a reservation counts against. Site-paid reservations skip network and person
-    (`if (payer === 'reader')` in `reserve`, `unreserve` and `addSettled`). -/
+/-- The cap rows a reservation counts against. Site-paid reservations count against
+    the network cap (redteam B4) and skip only the person cap
+    (`if (payer === 'reader')` guards the person row in `reserve`/`unreserve`). -/
 def touches (r : Res) : Scope → Bool
   | .total => true
   | .day d => r.day == d
-  | .net n d => r.payer == .reader && r.net == n && r.day == d
+  | .net n d => r.net == n && r.day == d
   | .person p => r.payer == .reader && r.person == p
 
 structure State where
@@ -136,12 +137,12 @@ inductive Reason where
 def firstFail (c : Caps) (st : State) (r : Res) : Option Reason :=
   if st.rsv .total + st.stl .total + r.micros ≤ c.total then
     if st.rsv (.day r.day) + st.stl (.day r.day) + r.micros ≤ c.day then
-      if r.payer = .reader then
-        if st.rsv (.net r.net r.day) + st.stl (.net r.net r.day) + r.micros ≤ c.network then
+      if st.rsv (.net r.net r.day) + st.stl (.net r.net r.day) + r.micros ≤ c.network then
+        if r.payer = .reader then
           if st.rsv (.person r.person) + st.stl (.person r.person) + r.micros ≤ c.person then none
           else some .person
-        else some .network
-      else none
+        else none
+      else some .network
     else some .day
   else some .total
 
@@ -380,8 +381,8 @@ theorem inv_expire {c : Caps} {st : State} (h : Inv c st) : Inv c (expire st).1 
 theorem firstFail_none_iff {c : Caps} {st : State} {r : Res} (h : firstFail c st r = none) :
     st.rsv .total + st.stl .total + r.micros ≤ c.total ∧
     st.rsv (.day r.day) + st.stl (.day r.day) + r.micros ≤ c.day ∧
+    st.rsv (.net r.net r.day) + st.stl (.net r.net r.day) + r.micros ≤ c.network ∧
     (r.payer = .reader →
-      st.rsv (.net r.net r.day) + st.stl (.net r.net r.day) + r.micros ≤ c.network ∧
       st.rsv (.person r.person) + st.stl (.person r.person) + r.micros ≤ c.person) := by
   unfold firstFail at h
   repeat' split at h
@@ -389,19 +390,19 @@ theorem firstFail_none_iff {c : Caps} {st : State} {r : Res} (h : firstFail c st
 
 theorem firstFail_none {c : Caps} {st : State} {r : Res} (h : firstFail c st r = none)
     (s : Scope) (ht : touches r s = true) : st.rsv s + st.stl s + r.micros ≤ c.limit s := by
-  have ⟨h1, h2, h3⟩ := firstFail_none_iff h
+  have ⟨h1, h2, h3, h4⟩ := firstFail_none_iff h
   cases s with
   | total => exact h1
   | day d =>
     simp only [touches, beq_iff_eq] at ht; subst ht; exact h2
   | net n d =>
     simp only [touches, Bool.and_eq_true, beq_iff_eq] at ht
-    obtain ⟨⟨hp, rfl⟩, rfl⟩ := ht
-    exact (h3 hp).1
+    obtain ⟨rfl, rfl⟩ := ht
+    exact h3
   | person p =>
     simp only [touches, Bool.and_eq_true, beq_iff_eq] at ht
     obtain ⟨hp, rfl⟩ := ht
-    exact (h3 hp).2
+    exact h4 hp
 
 theorem inv_reserve {c : Caps} {dayOf : Nat → Nat} {st : State} (h : Inv c st)
     (k : Nat) (p : Payer) (pe n m : Nat) : Inv c (reserve c dayOf st k p pe n m).1 := by

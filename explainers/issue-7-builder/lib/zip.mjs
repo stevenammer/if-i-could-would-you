@@ -10,6 +10,18 @@ export function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
+// Defense in depth: upstream bundle/import checks already reject traversal paths, but the
+// writer itself refuses absolute, drive-letter, backslash or .. paths so no future caller
+// can mint an archive that extracts outside its folder.
+export function checkZipPath(path) {
+  const p = String(path ?? '');
+  if (!p || p.includes('\u0000') || p.includes('\\') || p.startsWith('/') || /^[A-Za-z]:/.test(p)
+    || p.split('/').some((seg) => seg === '..' || seg === '')) {
+    throw new Error(`unsafe zip path: ${p.slice(0, 80)}`);
+  }
+  return p;
+}
+
 export function zipFiles(files, date = new Date()) {
   const dosTime = ((date.getUTCHours() << 11) | (date.getUTCMinutes() << 5) | (date.getUTCSeconds() >> 1)) & 0xffff;
   const dosDate = (((date.getUTCFullYear() - 1980) << 9) | ((date.getUTCMonth() + 1) << 5) | date.getUTCDate()) & 0xffff;
@@ -17,7 +29,7 @@ export function zipFiles(files, date = new Date()) {
   const centrals = [];
   let offset = 0;
   for (const f of files) {
-    const name = Buffer.from(f.path, 'utf8');
+    const name = Buffer.from(checkZipPath(f.path), 'utf8');
     const data = Buffer.isBuffer(f.content) ? f.content : Buffer.from(f.content);
     const crc = crc32(data);
     const local = Buffer.alloc(30);

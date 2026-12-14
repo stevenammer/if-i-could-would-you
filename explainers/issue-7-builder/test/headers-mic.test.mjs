@@ -1,8 +1,9 @@
-// Permissions-Policy per surface (Dec 11 mic fix). Talk dictation (SpeechRecognition) runs on
-// builder pages, so those pages allow microphone=(self) and nothing else. The API, downloads,
-// the gift wrapper and the raw gift deny microphone, camera and geolocation outright: a gift
-// must never reach a microphone, and (self) on the builder page does not delegate to the
-// cross-origin gift frame (no allow attribute, sandbox without microphone, gift origin denies).
+// Permissions-Policy per surface (Dec 11 mic fix, expanded Dec 13 redteam F3). Talk dictation
+// (SpeechRecognition) and the copy-link buttons run on builder pages, so those pages allow
+// microphone=(self) and clipboard-write=(self) and deny everything else powerful. The API,
+// downloads, the gift wrapper and the raw gift deny the whole list outright: a gift must never
+// reach a microphone, clipboard, screen capture or sensors, and (self) on the builder page does
+// not delegate to the cross-origin gift frame (no allow attribute, sandbox, gift origin denies).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,9 +13,29 @@ import { bundleHeaders } from '../lib/gift-app.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('the two policies are exactly builder-self-mic and deny-all', () => {
-  assert.equal(BUILDER_PERMISSIONS_POLICY, 'camera=(), microphone=(self), geolocation=()');
-  assert.equal(DENIED_PERMISSIONS_POLICY, 'geolocation=(), camera=(), microphone=()');
+const parsePolicy = (policy) => Object.fromEntries(policy.split(', ').map((part) => {
+  const eq = part.indexOf('=');
+  return [part.slice(0, eq), part.slice(eq + 1)];
+}));
+// The Dec 13 F3 list: every powerful feature a gift (or a direct raw-URL visit) must not reach.
+const DENIED_FEATURES = ['accelerometer', 'ambient-light-sensor', 'autoplay', 'battery', 'bluetooth', 'camera',
+  'clipboard-read', 'clipboard-write', 'display-capture', 'encrypted-media', 'fullscreen', 'geolocation',
+  'gyroscope', 'hid', 'idle-detection', 'keyboard-map', 'local-fonts', 'magnetometer', 'microphone', 'midi',
+  'payment', 'picture-in-picture', 'pointer-lock', 'publickey-credentials-create', 'publickey-credentials-get',
+  'screen-wake-lock', 'serial', 'speaker-selection', 'usb', 'web-share', 'window-management', 'xr-spatial-tracking'];
+
+test('the two policies are exactly builder-self-mic/clipboard and deny-all', () => {
+  const denied = parsePolicy(DENIED_PERMISSIONS_POLICY);
+  assert.deepEqual(Object.keys(denied).sort(), [...DENIED_FEATURES].sort(), 'denied policy covers the whole F3 list');
+  for (const feature of DENIED_FEATURES) assert.equal(denied[feature], '()', `${feature} denied on gift/API surfaces`);
+  const builder = parsePolicy(BUILDER_PERMISSIONS_POLICY);
+  assert.deepEqual(Object.keys(builder).sort(), [...DENIED_FEATURES].sort(), 'builder policy covers the same list');
+  // The only two builder exceptions: Talk dictation and the copy-link buttons, self only.
+  assert.equal(builder.microphone, '(self)');
+  assert.equal(builder['clipboard-write'], '(self)');
+  for (const feature of DENIED_FEATURES.filter((f) => f !== 'microphone' && f !== 'clipboard-write')) {
+    assert.equal(builder[feature], '()', `${feature} denied on builder pages too`);
+  }
   assert.equal(builderHeaders({ giftOrigin: 'https://gifts.example' })['permissions-policy'], BUILDER_PERMISSIONS_POLICY);
   assert.equal(bundleHeaders({ builderOrigin: 'https://b.example', giftOrigin: 'https://g.example' }, 'index.html')['permissions-policy'],
     DENIED_PERMISSIONS_POLICY);
@@ -28,11 +49,12 @@ test('the two policies are exactly builder-self-mic and deny-all', () => {
 
 test('static header rules agree per route, so file precedence cannot matter', () => {
   const builderToml = read('../netlify.toml');
-  assert.match(builderToml, /for = "\/\*"[\s\S]*?Permissions-Policy = "camera=\(\), microphone=\(self\), geolocation=\(\)"/);
-  assert.match(builderToml, /for = "\/api\/\*"[\s\S]*?Permissions-Policy = "geolocation=\(\), camera=\(\), microphone=\(\)"/);
+  assert.ok(builderToml.includes(`Permissions-Policy = "${BUILDER_PERMISSIONS_POLICY}"`), 'builder /* matches BUILDER_PERMISSIONS_POLICY');
+  assert.ok(builderToml.includes(`Permissions-Policy = "${DENIED_PERMISSIONS_POLICY}"`), 'builder /api/* matches DENIED_PERMISSIONS_POLICY');
   const giftToml = read('../../issue-7-gifts/netlify.toml');
-  assert.match(giftToml, /Permissions-Policy = "geolocation=\(\), camera=\(\), microphone=\(\)"/);
+  assert.ok(giftToml.includes(`Permissions-Policy = "${DENIED_PERMISSIONS_POLICY}"`), 'gift /* matches DENIED_PERMISSIONS_POLICY');
   assert.doesNotMatch(giftToml, /microphone=\(self\)/, 'the gift site never allows a microphone');
+  assert.doesNotMatch(giftToml, /clipboard-write=\(self\)/, 'the gift site never allows clipboard writes');
   // build.mjs writes dist/_headers: /* from builderHeaders, then an /api/* denial after it.
   const build = read('../build.mjs');
   assert.match(build, /'\/api\/\*', ` {2}permissions-policy: \$\{DENIED_PERMISSIONS_POLICY\}`/);

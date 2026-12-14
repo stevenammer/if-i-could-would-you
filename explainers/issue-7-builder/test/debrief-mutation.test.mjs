@@ -337,12 +337,19 @@ test('offered: only the newest Send job decides, and every terminal status offer
   const resumed = await seedProject(visitor.id);
   await addJob(resumed, visitor.id, { kind: 'fix', status: 'running' });
   await addJob(resumed, visitor.id, { kind: 'fix', status: 'done' });
+  await addVersion(resumed, { n: 1 });
   assert.equal(await debriefOffered(sql(), resumed), true);
   for (const status of ['done', 'failed', 'blocked', 'safety_rule', 'check_pending', 'resting']) {
     const p = await seedProject(visitor.id);
     await addJob(p, visitor.id, { kind: 'build', status });
+    await addVersion(p, { n: 1 });
     assert.equal(await debriefOffered(sql(), p), true, status);
   }
+  // Redteam B4: a terminal send job that never spent and built nothing (budget or
+  // resting failure) does not unlock the site-paid debrief.
+  const noSpend = await seedProject(visitor.id);
+  await addJob(noSpend, visitor.id, { kind: 'build', status: 'failed' });
+  assert.equal(await debriefOffered(sql(), noSpend), false, 'no version and no settled send spend');
 });
 
 // ------------------------------------------------------------------ createDebrief: fallback triggers
