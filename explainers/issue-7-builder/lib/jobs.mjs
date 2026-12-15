@@ -8,7 +8,7 @@ import { ladderFor } from './providers/index.mjs';
 import { ProviderError } from './providers/errors.mjs';
 import { validateGift } from './validator.mjs';
 import { prepareRawDocument } from './inject.mjs';
-import { buildRequest, fixRequest, coachRequest, moderationRequest, specModerationRequest, extractHtml, SPEC_DRAFT_SCHEMA, discussRequest } from './prompts.mjs';
+import { buildRequest, fixRequest, coachRequest, moderationRequest, specModerationRequest, extractHtml, applyFixEdits, SPEC_DRAFT_SCHEMA, discussRequest } from './prompts.mjs';
 import { bundleMetaCsp } from './inject.mjs';
 import { extOf } from './engine/bundle.mjs';
 import { killSwitchOn } from './engine/incidents.mjs';
@@ -567,7 +567,31 @@ async function runBuild(ctx, job) {
       result = await callLadder(ctx, job, { call, tier: job.tier, payer: 'site', request: { ...request, spec }, inputBytes: sizeOf(request), approved });
       continue;
     }
-    const checked = validateGift(extractHtml(result.text), { behaviorIds });
+    let candidate = extractHtml(result.text);
+    let editOutcome = null;
+    if (job.kind === 'fix' && job.tier === 'fast' && !input.freshStart && !regenerated
+        && /^\s*(?:```json\s*)?\{/.test(String(result.text || ''))) {
+      const edited = applyFixEdits(previous, result.text);
+      editOutcome = edited.ok
+        ? { ok: true, editCount: edited.editCount }
+        : { ok: false, reason: edited.reason };
+      candidate = edited.ok ? edited.html : '';
+    }
+    const checked = editOutcome && !editOutcome.ok
+      ? { ok: false, violations: [{ rule: 'fix_edits_unusable', detail: editOutcome.reason }] }
+      : validateGift(candidate, { behaviorIds });
+    ctx.log?.('fix_edits', job.id, JSON.stringify({
+      outputBytes: Buffer.byteLength(String(result.text || '')),
+      shape: editOutcome ? 'edits' : (job.kind === 'fix' ? 'whole_page' : 'build'),
+      editSuccess: editOutcome ? editOutcome.ok : null,
+      editCount: editOutcome?.editCount ?? null,
+      reason: editOutcome?.reason ?? null,
+      validatorOk: checked.ok,
+      fallback: !checked.ok && !regenerated,
+      regenerated,
+      previousBytes: previous ? Buffer.byteLength(previous) : null,
+      costMicros: result.costMicros ?? null,
+    }));
     if (checked.ok) { await commitVersion(ctx, job, spec, checked, result); return; }
     if (regenerated) throw new JobStop('safety_rule', 'safety_rule', MESSAGES.safetyRule);
     // One automatic regeneration with the violations named, free to the reader (counts toward 3 free recoveries).

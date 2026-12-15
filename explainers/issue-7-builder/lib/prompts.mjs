@@ -115,10 +115,14 @@ export function fixRequest(spec, previousHtml, { tapped, expected, got, error = 
   user += tag('reader_input', `I tapped: ${tapped}\nI expected: ${expected}\nI got: ${got}`);
   if (error) user += `\n\nA runtime error was captured: ${String(error).slice(0, 300)}`;
   if (freshStart) user += '\n\nTwo fixes in a row didn\'t work. List the 3 likeliest causes (ranked) inside an HTML comment at the top, then rebuild the page from the spec.';
-  else user += '\n\nFix it. Return the whole corrected page.';
+  else if (violations) user += '\n\nFix it. Return the whole corrected page.';
+  else user += '\n\nFix it. If the fix is local, reply with JSON only, no fences and no commentary: {"edits":[{"find":"exact text copied from the previous page","replace":"the corrected text"}]}. Use at most 8 edits and no other keys. Each find must appear exactly once in the previous page, copied character for character, and be long enough to be unique. If the fix is broad, return the whole corrected page instead.';
   if (violations) user += `\n\nYour last attempt broke these safety rules. Fix every one:\n${violations.map((v) => `- ${v.rule}: ${v.detail}`).join('\n')}`;
   if (recitation) user += "\n\nDon't quote exact text from anywhere. Write everything in your own words.";
-  return { system: BUILDER_SYSTEM, user };
+  const system = !freshStart && !violations
+    ? `${BUILDER_SYSTEM}\n\nException for this fix only: the reply may be the edits JSON the fix instruction describes, instead of the whole HTML document. Every hard rule above still applies to the corrected page.`
+    : BUILDER_SYSTEM;
+  return { system, user };
 }
 
 export function coachRequest(project, message, packet = null) {
@@ -159,6 +163,37 @@ export function extractHtml(text) {
   const fence = t.match(/^```(?:html)?\s*\n([\s\S]*?)\n```\s*$/i);
   if (fence) t = fence[1].trim();
   return t;
+}
+
+// A Fast fix may answer with exact edits instead of the whole page. Every edit
+// must match the current page exactly once, in order, or the whole answer is
+// refused and the caller falls back to today's whole-page regeneration.
+// Nothing is applied partially: the previous page is never mutated.
+export function applyFixEdits(previousHtml, text) {
+  let parsed;
+  try { parsed = JSON.parse(String(text || '').trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i, '$1')); }
+  catch { return { ok: false, reason: 'not_json' }; }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false, reason: 'edit_shape' };
+  if (Object.keys(parsed).some((k) => k !== 'edits')) return { ok: false, reason: 'edit_shape' };
+  const edits = parsed.edits;
+  if (!Array.isArray(edits) || edits.length < 1 || edits.length > 8) return { ok: false, reason: 'edit_count' };
+  let html = String(previousHtml || '');
+  let replaced = 0;
+  for (const edit of edits) {
+    if (!edit || typeof edit !== 'object' || Array.isArray(edit)) return { ok: false, reason: 'edit_shape' };
+    if (Object.keys(edit).some((k) => k !== 'find' && k !== 'replace')) return { ok: false, reason: 'edit_shape' };
+    const find = edit.find; const replace = edit.replace;
+    if (typeof find !== 'string' || typeof replace !== 'string') return { ok: false, reason: 'edit_shape' };
+    if (find.length < 20 || find.length > 8000 || replace.length > 8000) return { ok: false, reason: 'edit_size' };
+    if (find === replace) return { ok: false, reason: 'no_change' };
+    replaced += replace.length;
+    if (replaced > 16384) return { ok: false, reason: 'replace_total' };
+    const first = html.indexOf(find);
+    if (first < 0 || html.indexOf(find, first + 1) >= 0) return { ok: false, reason: 'find_not_unique' };
+    html = html.slice(0, first) + replace + html.slice(first + find.length);
+  }
+  if (!html || Buffer.byteLength(html) > 64 * 1024) return { ok: false, reason: 'result_size' };
+  return { ok: true, html, editCount: edits.length };
 }
 
 // ------------------------------------------------------------------ CONTRACT v4: See helper and Spec revise
