@@ -571,7 +571,7 @@ async function runBuild(ctx, job) {
     let candidate = extractHtml(result.text);
     let editOutcome = null;
     if (job.kind === 'fix' && job.tier === 'fast' && !input.freshStart && !regenerated
-        && /^\s*(?:```json\s*)?\{/.test(String(result.text || ''))) {
+        && /^\s*(?:```(?:json)?\s*\n?)?\{/.test(String(result.text || ''))) {
       const edited = applyFixEdits(previous, result.text);
       editOutcome = edited.ok
         ? { ok: true, editCount: edited.editCount }
