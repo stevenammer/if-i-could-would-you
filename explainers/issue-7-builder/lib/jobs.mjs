@@ -557,13 +557,14 @@ async function runBuild(ctx, job) {
   let result = await callLadder(ctx, job, { call, tier: job.tier, payer, request: { ...request, spec }, inputBytes: sizeOf(request), approved });
   let retriedOutput = false;
   let regenerated = false;
+  let lastViolations = [];
   for (;;) {
     if (result.kind === 'block_prompt' || result.kind === 'block_output') throw new JobStop('blocked', result.kind, MESSAGES.blocked);
     if (result.kind === 'recitation' || result.kind === 'max_tokens') {
       if (retriedOutput) throw new JobStop(result.kind === 'recitation' ? 'blocked' : 'failed', result.kind, result.kind === 'recitation' ? MESSAGES.blocked : MESSAGES.tooLong);
       retriedOutput = true;
       if (!(await useFreeRecovery(ctx, job))) throw new JobStop('failed', 'recoveries_used_up', MESSAGES.usedUp);
-      request = makeRequest({ recitation: result.kind === 'recitation' });
+      request = makeRequest({ recitation: result.kind === 'recitation', ...(regenerated ? { violations: lastViolations } : {}) });
       result = await callLadder(ctx, job, { call, tier: job.tier, payer: 'site', request: { ...request, spec }, inputBytes: sizeOf(request), approved });
       continue;
     }
@@ -597,7 +598,8 @@ async function runBuild(ctx, job) {
     // One automatic regeneration with the violations named, free to the reader (counts toward 3 free recoveries).
     if (!(await useFreeRecovery(ctx, job))) throw new JobStop('failed', 'recoveries_used_up', MESSAGES.usedUp);
     regenerated = true;
-    request = makeRequest({ violations: checked.violations.slice(0, 12) });
+    lastViolations = checked.violations.slice(0, 12);
+    request = makeRequest({ violations: lastViolations });
     result = await callLadder(ctx, job, { call, tier: job.tier, payer: 'site', request: { ...request, spec }, inputBytes: sizeOf(request), approved });
   }
 }

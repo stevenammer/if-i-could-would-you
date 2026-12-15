@@ -186,6 +186,10 @@ export function applyFixEdits(previousHtml, text) {
     if (typeof find !== 'string' || typeof replace !== 'string') return { ok: false, reason: 'edit_shape' };
     if (find.length < 20 || find.length > 8000 || replace.length > 8000) return { ok: false, reason: 'edit_size' };
     if (find === replace) return { ok: false, reason: 'no_change' };
+    // The request was redacted before it was sent, so a placeholder in the answer is the model copying
+    // a hidden span, not a real edit. Never commit one that wasn't already in the text being replaced.
+    const HIDDEN = '[private detail hidden]';
+    if (replace.split(HIDDEN).length > find.split(HIDDEN).length) return { ok: false, reason: 'redacted_text' };
     replaced += replace.length;
     if (replaced > 16384) return { ok: false, reason: 'replace_total' };
     const first = html.indexOf(find);

@@ -62,3 +62,10 @@ test('applier: all or nothing, strict rules', () => {
   assert.equal(ok.ok, true);
   assert.equal(ok.html, '<p>fixed</p><p>aaaaaaaaaaaaaaaaaaaa two</p>');
 });
+
+test('review fix: an edit that adds the redaction placeholder is refused, one already in the text is allowed', () => {
+  const H = '[private detail hidden]';
+  const page = `<p>aaaaaaaaaaaaaaaaaaaa one</p><p>keep ${H} stays aaaaaaaaaaaa</p>`;
+  assert.equal(applyFixEdits(page, edits('<p>aaaaaaaaaaaaaaaaaaaa one</p>', `<p>call ${H}</p>`)).reason, 'redacted_text');
+  assert.equal(applyFixEdits(page, edits(`<p>keep ${H} stays aaaaaaaaaaaa</p>`, `<p>kept ${H} stays aaaaaaaaaaaa</p>`)).ok, true);
+});
