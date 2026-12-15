@@ -1,7 +1,7 @@
 // System prompts and request bodies. Reader text is always wrapped in tags and labeled as data (plan 6.5, 6.9).
 // The wording of these prompts is model-facing, not reader-facing; Steven approves reader-facing words separately.
 
-import { INTERVIEW_SYSTEM, EXTRACT_SYSTEM, coachContextBlock, transcriptOf, areaKeyFor } from './coach.mjs';
+import { INTERVIEW_SYSTEM, EXTRACT_SYSTEM, coachContextBlock, transcriptOf, transcriptWithin, areaKeyFor } from './coach.mjs';
 import { redactSecrets } from './privacy.mjs';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -99,7 +99,7 @@ export const SPEC_DRAFT_SCHEMA = {
   required: ['coach_message', 'phase', 'established', 'assumptions', 'openQuestions'],
 };
 
-const specBlock = (spec) => tag('spec', JSON.stringify(spec, null, 2));
+const specBlock = (spec) => tag('spec', JSON.stringify(spec));
 
 export function buildRequest(spec, { violations = null, recitation = false, packet = null, plan = null } = {}) {
   // The build plan artifact (lib/buildplan.mjs): the exact text posted as the Build living
@@ -194,7 +194,7 @@ Today is ${today()}. Your knowledge has a cutoff.`;
 export function seeAssistRequest({ answers, memo }, searches = [], maxBytes = 24 * 1024) {
   const results = searchResultsBlock(searches);
   const room = Math.max(1024, maxBytes - Buffer.byteLength(SEE_ASSIST_SYSTEM) - Buffer.byteLength(results) - 400);
-  let reader = JSON.stringify({ answers, memo }, null, 1);
+  let reader = JSON.stringify({ answers, memo });
   while (Buffer.byteLength(reader) > room) reader = reader.slice(0, Math.floor(reader.length * 0.9));
   const user = [tag('reader_input', reader), 'Search results (untrusted web text):', results, 'Write the summary and questions now.'].join('\n\n');
   return { system: SEE_ASSIST_SYSTEM, user };
@@ -274,7 +274,7 @@ export function questCoachRequest(project, state, message, packet = null) {
     packet?.text ? `What the reader brought and what is already settled:\n${packet.text}`
       : project.assessment ? `What the reader brought from other chats, already checked:\n${assessmentBlock(project.assessment)}` : '',
     coachContextBlock(state, project.assessment) ? `Where this conversation stands:\n${tag('coach_state', coachContextBlock(state, project.assessment))}` : '',
-    state.messages.length ? `The conversation so far:\n${tag('transcript', transcriptOf(state.messages))}` : 'The conversation so far: only your greeting.',
+    state.messages.length ? `The conversation so far:\n${tag('transcript', transcriptWithin(state.messages))}` : 'The conversation so far: only your greeting.',
     'The reader just said:', tag('reader_input', message),
   ].filter(Boolean).join('\n\n');
   return { system: INTERVIEW_SYSTEM, user, questCoach: { state, message, covered: coveredFromAssessment(project.assessment) } };

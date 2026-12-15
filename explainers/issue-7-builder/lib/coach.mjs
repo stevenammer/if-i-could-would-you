@@ -153,6 +153,31 @@ export function parseCoachMessage(body, state) {
 // The transcript as one block of data (Issue 4's transcriptOf, including its closing-tag neutralization).
 export const transcriptOf = (messages) => messages.map((message) => `${message.role === 'user' ? 'Me' : 'Coach'}: ${message.content.replace(/<\/?transcript/gi, '<')}`).join('\n\n');
 
+// The coach turn's transcript, capped in bytes with whole messages only: the first
+// message and the newest tail stay, the middle is left out and counted in the open.
+// Settled items travel in the coach state block and the context packet, so the raw
+// transcript late in a long chat is tone and latest answers, not the record. The
+// extraction call keeps transcriptOf whole; it has to find the answers in there.
+export function transcriptWithin(messages, maxBytes = 8 * 1024) {
+  const lines = messages.map((message) => `${message.role === 'user' ? 'Me' : 'Coach'}: ${String(message.content ?? '').replace(/<\/?transcript/gi, '<')}`);
+  const full = lines.join('\n\n');
+  if (Buffer.byteLength(full) <= maxBytes) return full;
+  const noteFor = (omitted) => `(${omitted} earlier messages left out whole to fit; settled items stay in the coach state and context packet above.)`;
+  const room = maxBytes - Buffer.byteLength(noteFor(lines.length)) - 4;
+  const kept = [];
+  let used = 0;
+  const take = (line) => { const size = Buffer.byteLength(line) + (kept.length ? 2 : 0); if (used + size > room) return false; kept.push(line); used += size; return true; };
+  if (lines.length) take(lines[0]);
+  const tail = [];
+  for (let i = lines.length - 1; i > 0; i--) {
+    const size = Buffer.byteLength(lines[i]) + 2;
+    if (used + size > room) break;
+    tail.unshift(lines[i]); used += size;
+  }
+  const all = [...kept, noteFor(lines.length - kept.length - tail.length), ...tail];
+  return all.join('\n\n');
+}
+
 // One turn's checked reply folded into the state. Pure: the job stores the result. The
 // optional cost meta is the job's settled linkage (see messageCost), stored on the assistant
 // message so the reply carries its own cost through every later read.
