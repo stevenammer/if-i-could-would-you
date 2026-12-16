@@ -9,6 +9,7 @@ import { ProviderError } from './providers/errors.mjs';
 import { validateGift } from './validator.mjs';
 import { prepareRawDocument } from './inject.mjs';
 import { buildRequest, fixRequest, coachRequest, moderationRequest, specModerationRequest, extractHtml, applyFixEdits, SPEC_DRAFT_SCHEMA, discussRequest } from './prompts.mjs';
+import { residualCheck, isCheckableFixProblem } from './fix-residual.mjs';
 import { bundleMetaCsp } from './inject.mjs';
 import { extOf } from './engine/bundle.mjs';
 import { killSwitchOn } from './engine/incidents.mjs';
@@ -570,24 +571,40 @@ async function runBuild(ctx, job) {
     }
     let candidate = extractHtml(result.text);
     let editOutcome = null;
+    let residual = null;
     if (job.kind === 'fix' && job.tier === 'fast' && !input.freshStart && !regenerated
         && /^\s*(?:```(?:json)?\s*\n?)?\{/.test(String(result.text || ''))) {
-      const edited = applyFixEdits(previous, result.text);
-      editOutcome = edited.ok
-        ? { ok: true, editCount: edited.editCount }
-        : { ok: false, reason: edited.reason };
-      candidate = edited.ok ? edited.html : '';
+      if (!isCheckableFixProblem(input.report || {})) {
+        editOutcome = { ok: false, reason: 'not_checkable' };
+        candidate = '';
+      } else {
+        const edited = applyFixEdits(previous, result.text);
+        editOutcome = edited.ok
+          ? { ok: true, editCount: edited.editCount, changes: edited.changes }
+          : { ok: false, reason: edited.reason };
+        candidate = edited.ok ? edited.html : '';
+        if (edited.ok) {
+          residual = residualCheck({ editedHtml: edited.html, edits: edited.edits, spans: edited.spans, problem: input.report || {} });
+        }
+      }
     }
+    const validated = editOutcome && editOutcome.ok ? validateGift(candidate, { behaviorIds }) : null;
     const checked = editOutcome && !editOutcome.ok
       ? { ok: false, violations: [{ rule: 'fix_edits_unusable', detail: editOutcome.reason }] }
-      : validateGift(candidate, { behaviorIds });
+      : residual && residual.flag
+        ? { ok: false, violations: [{ rule: 'fix_residual_unresolved', detail: residual.reasons.map((r) => `${r.leg}:${r.token}@${r.where}`).join(', ') }, ...validated.violations] }
+        : validated || validateGift(candidate, { behaviorIds });
     ctx.log?.('fix_edits', job.id, JSON.stringify({
       outputBytes: Buffer.byteLength(String(result.text || '')),
       shape: editOutcome ? 'edits' : (job.kind === 'fix' ? 'whole_page' : 'build'),
       editSuccess: editOutcome ? editOutcome.ok : null,
       editCount: editOutcome?.editCount ?? null,
+      changes: editOutcome?.changes ?? null,
       reason: editOutcome?.reason ?? null,
-      validatorOk: checked.ok,
+      residualFlag: residual ? residual.flag : null,
+      residualUnverified: residual ? residual.unverified : null,
+      residualReasons: residual ? residual.reasons : null,
+      validatorOk: validated ? validated.ok : checked.ok,
       fallback: !checked.ok && !regenerated,
       regenerated,
       previousBytes: previous ? Buffer.byteLength(previous) : null,

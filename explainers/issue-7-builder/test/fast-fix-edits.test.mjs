@@ -22,18 +22,28 @@ async function builtProject() {
   assert.equal((await waitStatus(client, data.id)).data.status, 'done');
   return { client, id: data.id };
 }
-async function fix(client, id) {
+async function fix(client, id, extra = {}) {
   const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'fix' });
-  const r = await client.post(`/api/projects/${id}/fix`, { tier: 'fast', turnstileToken: 't', approvalId: a.data.approvalId, tapped: 'the box', expected: 'a reveal', got: 'nothing' });
+  const r = await client.post(`/api/projects/${id}/fix`, { tier: 'fast', turnstileToken: 't', approvalId: a.data.approvalId, tapped: 'the box', expected: 'a reveal', got: 'nothing', ...extra });
   assert.equal(r.status, 202, JSON.stringify(r.data));
   return (await waitStatus(client, id)).data;
 }
 const edits = (find, replace) => JSON.stringify({ edits: [{ find, replace }] });
 
-test('a clean edits answer commits the edited page, one fix call', async () => {
+// The residual check only offers small edits when the problem is checkable (a ReferenceError
+// naming a missing identifier, or validator violations). A reader report alone goes whole-page.
+test('a reader report alone is not checkable, so edits are refused and the whole page regenerates', async () => {
+  const { client, id } = await builtProject();
+  s.setScript([{ html: edits('Happy birthday, Maya!</p>', 'Happy birthday, Maya! Look inside.</p>') }, { html: HTML_OK(['b1', 'b2']) }, { json: { verdict: 'allowed' } }]);
+  const st = await fix(client, id);
+  assert.equal(st.status, 'done', JSON.stringify(st));
+  assert.equal(s.calls().filter((c) => c.call === 'fix').length, 2, 'edits attempt refused, then whole-page fallback');
+});
+
+test('a clean edits answer to a checkable problem commits the edited page, one fix call', async () => {
   const { client, id } = await builtProject();
   s.setScript([{ html: edits('Happy birthday, Maya!</p>', 'Happy birthday, Maya! Look inside.</p>') }, { json: { verdict: 'allowed' } }]);
-  const st = await fix(client, id);
+  const st = await fix(client, id, { error: 'ReferenceError: prizeText is not defined' });
   assert.equal(st.status, 'done', JSON.stringify(st));
   const v = await client.get(`/api/projects/${id}/versions/2`);
   assert.equal(v.status, 200);

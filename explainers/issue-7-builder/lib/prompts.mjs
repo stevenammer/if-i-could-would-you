@@ -168,7 +168,12 @@ export function extractHtml(text) {
 // A Fast fix may answer with exact edits instead of the whole page. Every edit
 // must match the current page exactly once, in order, or the whole answer is
 // refused and the caller falls back to today's whole-page regeneration.
-// Nothing is applied partially: the previous page is never mutated.
+// Nothing is applied partially: the previous page is never mutated. On
+// success it also returns the parsed edits, the span of each replace in the
+// corrected page, and the exact changes, so the residual check doesn't
+// replay the edits and the caller can report exactly what changed. A span
+// shifts when a later edit lands before it and is dropped when a later edit
+// overlaps it, since that text is no longer purely the earlier replace.
 export function applyFixEdits(previousHtml, text) {
   let parsed;
   try { parsed = JSON.parse(String(text || '').trim().replace(/^```(?:json)?\s*\n([\s\S]*?)\n```$/i, '$1')); }
@@ -179,6 +184,7 @@ export function applyFixEdits(previousHtml, text) {
   if (!Array.isArray(edits) || edits.length < 1 || edits.length > 8) return { ok: false, reason: 'edit_count' };
   let html = String(previousHtml || '');
   let replaced = 0;
+  let spans = [];
   for (const edit of edits) {
     if (!edit || typeof edit !== 'object' || Array.isArray(edit)) return { ok: false, reason: 'edit_shape' };
     if (Object.keys(edit).some((k) => k !== 'find' && k !== 'replace')) return { ok: false, reason: 'edit_shape' };
@@ -194,10 +200,16 @@ export function applyFixEdits(previousHtml, text) {
     if (replaced > 16384) return { ok: false, reason: 'replace_total' };
     const first = html.indexOf(find);
     if (first < 0 || html.indexOf(find, first + 1) >= 0) return { ok: false, reason: 'find_not_unique' };
+    const delta = replace.length - find.length;
+    spans = spans
+      .map(([a, b]) => (b <= first ? [a, b] : a >= first + find.length ? [a + delta, b + delta] : null))
+      .filter(Boolean);
+    spans.push([first, first + replace.length]);
     html = html.slice(0, first) + replace + html.slice(first + find.length);
   }
   if (!html || Buffer.byteLength(html) > 64 * 1024) return { ok: false, reason: 'result_size' };
-  return { ok: true, html, editCount: edits.length };
+  const changes = edits.map((edit) => ({ find: edit.find, replace: edit.replace }));
+  return { ok: true, html, editCount: edits.length, edits, spans, changes };
 }
 
 // ------------------------------------------------------------------ CONTRACT v4: See helper and Spec revise
