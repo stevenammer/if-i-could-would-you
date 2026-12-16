@@ -98,6 +98,7 @@ RULES = """Rules for the app (a checker enforces them; a file that breaks one is
 - No <form>, <iframe>, <a href> to other pages, no innerHTML with markup strings (use textContent and createElement for div/span/p/button).
 - Modules import only each other with relative paths ("./game.js").
 - Each behavior's main control carries data-check="<behavior id>" exactly once, in index.html.
+- The reader's notes are directions for you, not text for the page. When the spec or plan says to mention, include, add or reference something ("mention our first hike"), write your own warm line about that thing, in the giver's voice ("Remember our first hike at Wekiwa Springs?"). Never copy an instruction onto the page or show words like mention, include, note or spec. Only words_to_include entries go on the page exactly as written.
 - Mobile first: 44px tap targets, readable on a phone and a laptop, use 100dvh not 100vh.
 Checks: keep the app's logic (state and rules) in game.js with no DOM access, and app.js for the DOM.
 Write a node check at /tmp/checks.mjs (NOT in /workspace/out) that imports /workspace/out/game.js and asserts the behaviors

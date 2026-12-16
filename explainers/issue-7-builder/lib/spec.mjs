@@ -229,11 +229,11 @@ export function seedSpec({ existing = null, existingMeta = null, confirmed = [],
       fields.push('behaviors');
     }
   }
-  if (!Array.isArray(spec.words_to_include) || !spec.words_to_include.length) {
-    const details = cleared.has('words_to_include') ? '' : pick('details');
-    if (details && details.length <= 300) { spec.words_to_include = [details]; fields.push('words_to_include'); }
-    else if (!Array.isArray(spec.words_to_include)) spec.words_to_include = [];
-  }
+  // words_to_include means exact words shown on screen (the bake-off checks them verbatim). A
+  // "details" answer is a direction ("mention our first hike"), so it is never seeded here: copied
+  // in, the builder printed the instruction itself on the gift (reader run, Dec 16). It still
+  // reaches the builder through look and behaviors above, as something to act on.
+  if (!Array.isArray(spec.words_to_include)) spec.words_to_include = [];
   if (!Array.isArray(spec.out_of_scope) || !spec.out_of_scope.length) {
     const avoid = cleared.has('out_of_scope') ? '' : pick('avoid', 'out_scope', 'frontline', 'skeptic');
     const parts = avoid ? avoid.split(/[;\n]/).map((p) => clipWord(p, 200).text).filter(Boolean).slice(0, 12) : [];
