@@ -125,6 +125,21 @@ export const LESSONS = Object.freeze([
   "lessonId": "issue-06-running-security-audits",
   "issue": "issue-06",
   "title": "Finding Security Flaws and Audits"
+ },
+ {
+  "lessonId": "issue-07-six-weeks-in-one-recap",
+  "issue": "issue-07",
+  "title": "Six Weeks of Lessons in One Recap"
+ },
+ {
+  "lessonId": "issue-07-your-present",
+  "issue": "issue-07",
+  "title": "Your Present: Five Dollars of AI"
+ },
+ {
+  "lessonId": "issue-07-dream-big-stay-careful",
+  "issue": "issue-07",
+  "title": "Moonshots, and Why They Cut Both Ways"
  }
 ].map((l) => Object.freeze(l)));
 export const LESSON_IDS = new Set(LESSONS.map((l) => l.lessonId));

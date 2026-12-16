@@ -1,6 +1,6 @@
 {
   "repo": "stevenammer/if-i-could-would-you",
-  "commit": "b69466c4124f99796d4a9d226204457beb4e50fd",
+  "commit": "25ab4d9e8af9acdcdc0d161ca342c4b3ce880e54",
   "syncedFrom": "local checkout (read-only)",
   "files": [
     {
@@ -91,8 +91,34 @@
     },
     {
       "path": "README.md",
-      "sha256": "d92904b37b86f62fcdc52a6bea842d735c6170c442186e6c0119c9b1949e81dc",
+      "sha256": "a5c7633dddb2b3f1ad3a753e68043ca83299ff6de207a1778ac9ee81db59215d",
       "to": "learn/README.source.md"
+    },
+    {
+      "path": "issues/issue-07.md",
+      "sha256": "0093f0d9468582d0e772d0c3251622117dfd0bda3023f5c04518a2e34e60723f",
+      "to": "learn/issues/issue-07.md",
+      "firstCommitted": "2026-12-12"
+    },
+    {
+      "path": "covers/issue-07-cover.png",
+      "sha256": "3eab427c7638c13daf8e8b65b136bf17b198f17eb0429fa25252fe503044f5fb",
+      "to": "public/learn/art/issue-07/issue-07-cover.png"
+    },
+    {
+      "path": "issues/issue-07-assets/week-2-side-by-side.png",
+      "sha256": "39c667fe68c8143f2458087c5a6e0d66e2e448db34bd158f449e184b09bc251e",
+      "to": "public/learn/art/issue-07/week-2-side-by-side.png"
+    },
+    {
+      "path": "issues/issue-07-assets/week-3-the-loop.png",
+      "sha256": "b166f6ef2baf00500f600c23df9f1de1cb29fb6f9e95bb04dded226ca9ba45f2",
+      "to": "public/learn/art/issue-07/week-3-the-loop.png"
+    },
+    {
+      "path": "issues/issue-07-assets/christmas-moonshot.jpg",
+      "sha256": "691f081e92e7f46cf8a27466da3dbec990ab948b3f60d97a474c7c13c8f44db2",
+      "to": "public/learn/art/issue-07/christmas-moonshot.jpg"
     }
   ]
 }

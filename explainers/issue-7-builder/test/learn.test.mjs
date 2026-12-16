@@ -19,11 +19,11 @@ const curriculum = JSON.parse(read('public/learn/curriculum.json'));
 const source = JSON.parse(read('learn/SOURCE.json'));
 const decode = (s) => s.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
-test('curriculum: issues 1 to 6, each with the contract fields, built from a recorded commit', () => {
+test('curriculum: issues 1 to 7, each with the contract fields, built from a recorded commit', () => {
   assert.equal(curriculum.source.repo, 'stevenammer/if-i-could-would-you');
   assert.match(curriculum.source.commit, /^[0-9a-f]{40}$/);
   assert.equal(curriculum.source.commit, source.commit);
-  assert.deepEqual(curriculum.issues.map((i) => i.id), ['issue-01', 'issue-02', 'issue-03', 'issue-04', 'issue-05', 'issue-06']);
+  assert.deepEqual(curriculum.issues.map((i) => i.id), ['issue-01', 'issue-02', 'issue-03', 'issue-04', 'issue-05', 'issue-06', 'issue-07']);
   for (const i of curriculum.issues) {
     for (const k of ['id', 'title', 'date', 'articleHtml', 'cover', 'comic', 'explainers', 'lessons', 'cards', 'quiz']) assert.ok(k in i, `${i.id} ${k}`);
     assert.match(i.date, /^2026-\d\d-\d\d$/);
@@ -101,8 +101,8 @@ test('markdown: links open in a new tab, text is escaped, emphasis and code rend
 
 test('art: covers and comics are served from this site as byte-identical copies', () => {
   const withCover = curriculum.issues.filter((i) => i.cover).map((i) => i.id);
-  assert.deepEqual(withCover, ['issue-02', 'issue-03', 'issue-04', 'issue-05', 'issue-06']);
-  assert.deepEqual(curriculum.issues.filter((i) => i.comic).map((i) => i.id), ['issue-03', 'issue-04', 'issue-05', 'issue-06']);
+  assert.deepEqual(withCover, ['issue-02', 'issue-03', 'issue-04', 'issue-05', 'issue-06', 'issue-07']);
+  assert.deepEqual(curriculum.issues.filter((i) => i.comic).map((i) => i.id), ['issue-03', 'issue-04', 'issue-05', 'issue-06', 'issue-07']);
   for (const i of curriculum.issues) {
     for (const art of [i.cover, i.comic].filter(Boolean)) {
       assert.match(art.src, /^\/learn\/art\/issue-0\d\//, 'not hotlinked');
@@ -250,7 +250,7 @@ test('served: /learn, every issue page, its study page, the curriculum and the a
     }
     const cur = await fetch(`${s.builderOrigin}/learn/curriculum.json`);
     assert.equal(cur.status, 200);
-    assert.equal((await cur.json()).issues.length, 6);
+    assert.equal((await cur.json()).issues.length, 7);
     assert.equal(s.calls().length, 0, 'no provider calls');
   } finally { await s.close(); }
 });

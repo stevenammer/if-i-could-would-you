@@ -14,6 +14,8 @@ const EXPLAINER_HOST = /^https:\/\/(if-i-could-issue-(\d)\.netlify\.app|stevenam
 // Deliverables on neither harvested host, named per issue.
 const EXTRA_DELIVERABLES = { 1: [{ url: 'https://if-i-could-would-you.netlify.app/', title: 'The Voice Workshop Prompt' }] };
 // Issue 2's explainer is linked only from the README, with the link text "live". Its name comes from the same line.
+// Issue 7's own H1 is the bare newsletter name; its issue name is in the H2 under it.
+const TITLE_OVERRIDES = { 7: 'If I Could, Would You? Issue #7: Moonshot' };
 const README_TITLES = { 'https://if-i-could-issue-2.netlify.app/send-button/': 'What happens when you hit Send' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const longDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
@@ -83,7 +85,7 @@ export function buildLearn(root = ROOT) {
     let comic = null;
     let underLaugh = false;
     for (const b of rendered.blocks) {
-      if (b.kind === 'heading') underLaugh = /laugh/i.test(b.text);
+      if (b.kind === 'heading') underLaugh = /laugh|^comic\b/i.test(b.text);
       if (b.kind === 'figure' && underLaugh && !comic) { const f = b.src.split('/').pop(); if (artFiles.includes(f)) comic = { src: artUrl(f), alt: b.alt }; }
     }
     const explainers = [];
@@ -99,7 +101,7 @@ export function buildLearn(root = ROOT) {
     }
     for (const d of EXTRA_DELIVERABLES[n] || []) addExplainer(d.url, d.title);
     issues.push({
-      id, n, title: rendered.title, date, linkedIn,
+      id, n, title: TITLE_OVERRIDES[n] || rendered.title, date, linkedIn,
       articleHtml,
       cover: cover ? { src: artUrl(cover), alt: `The cover of Issue ${n}` } : null,
       comic,

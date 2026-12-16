@@ -1,0 +1,45 @@
+{
+ "_label": "Model draft. Checked by scripts/learn-build.mjs; anything not verbatim is dropped.",
+ "lessons": [
+  {
+   "slug": "six-weeks-in-one-recap",
+   "title": "Six Weeks of Lessons in One Recap",
+   "summary": "The short version of everything so far: write with examples, keep chats focused, give agents a goal and a check, plan before you build, start cheap, and guard what your agent can touch.",
+   "anchorQuote": "And just like before I ask my customers for their card number, I think you deserve a quick recap because I've said a lot in a little amount of time and I'm only half certain I meant all of it."
+  },
+  {
+   "slug": "your-present",
+   "title": "Your Present: Five Dollars of AI",
+   "summary": "Put it all together and make something nice for somebody. You get five dollars of AI to spend, and you can bring in work you already did with free web chats.",
+   "anchorQuote": "Here is my present to you: You got 5 dollars of AI to do something nice for somebody."
+  },
+  {
+   "slug": "dream-big-stay-careful",
+   "title": "Moonshots, and Why They Cut Both Ways",
+   "summary": "People with no software background are building real apps that change lives. The same power that makes that possible also makes dangerous things easier, so dream big and stay careful.",
+   "anchorQuote": "This one particularly hits me in my feels."
+  }
+ ],
+ "cards": [
+  {"lesson": "six-weeks-in-one-recap", "front": "How do you get AI to write more like you?", "back": "Give it your own writing and your thoughts, then have it ask you questions about them.", "quote": "If you want it to sound more like you, give it your writing and thoughts and have it question you about it."},
+  {"lesson": "six-weeks-in-one-recap", "front": "Why is done not the same as ready?", "back": "A first try can finish without being good enough. Trying again is how quality comes, so don't rush to call it ready, and don't stall forever either.", "quote": "Don't be too quick to call a job done and don't be too slow to call it ready."},
+  {"lesson": "six-weeks-in-one-recap", "front": "Why should you keep AI conversations focused?", "back": "AI has a limited attention span. In a long chat it starts dropping older parts of the conversation, so choose what you save and how long you let a chat run.", "quote": "AI has a limited attention span."},
+  {"lesson": "six-weeks-in-one-recap", "front": "What two things does an agent need from you?", "back": "A goal, and a way to tell whether it reached that goal.", "quote": "Give your agent a goal and a way to determine whether it's accomplished it."},
+  {"lesson": "six-weeks-in-one-recap", "front": "What should you ask your AI before it commits to a plan?", "back": "Ask it to list its assumptions and open questions, so you catch wrong guesses early.", "quote": "Ask your AI to list its assumptions and open questions before committing to anything."},
+  {"lesson": "six-weeks-in-one-recap", "front": "How do you keep a build cheap?", "back": "Plan, research and get as far as you can with free or cheaper chat models before you spend on the expensive ones.", "quote": "Use free or cheaper chat models to plan and research and bootstrap as much of the build as you can before you commit expensive resources."},
+  {"lesson": "six-weeks-in-one-recap", "front": "How can an agent pick up bad instructions without you pasting them?", "back": "It can read them on its own, on a page or in a file, and act on them.", "quote": "Your agent could even go read those bad instructions on its own and act on them."},
+  {"lesson": "your-present", "front": "What is the present in Issue 7?", "back": "Five dollars of AI to make something nice for somebody.", "quote": "Here is my present to you: You got 5 dollars of AI to do something nice for somebody."},
+  {"lesson": "your-present", "front": "How do you get the most out of the five dollars?", "back": "Bring in work you already did with free web chats, so the paid AI starts from your plan instead of from scratch.", "quote": "And you can bring your work from other AIs so don't forget you can use free web chats to get the most bang for your buck."},
+  {"lesson": "dream-big-stay-careful", "front": "What did the students at Deepti's health hackathon build?", "back": "47 students, most of whom had never built software, made 22 apps in 6 days.", "quote": "47 students, with one as young as 13, made 22 apps in 6 days."},
+  {"lesson": "dream-big-stay-careful", "front": "What is a moonshot?", "back": "A plan or aim to do something that seems almost impossible. In plain words: dream bigger than you have any right to.", "quote": "A plan or aim to do something that seems almost impossible."},
+  {"lesson": "dream-big-stay-careful", "front": "Why is AI breaking down barriers both good and bad news?", "back": "It lets anyone turn an idea into something real, including ideas that can hurt people.", "quote": "AI is breaking down all the barriers from idea to reality."}
+ ],
+ "quiz": [
+  {"lesson": "six-weeks-in-one-recap", "question": "What does an agent need from you to do good work on its own?", "options": ["A long list of every possible step it might take.", "A goal, and a way to tell whether it reached that goal.", "The most expensive AI model you can afford.", "Permission to use every app on your computer."], "correctIndex": 1, "explanation": "An agent loops until it meets the goal, so it needs the goal and a check to know when to stop.", "quote": "Give your agent a goal and a way to determine whether it's accomplished it."},
+  {"lesson": "six-weeks-in-one-recap", "question": "What should you ask your AI to do before it commits to anything?", "options": ["Promise that it will not make mistakes.", "Start building right away to save time.", "List its assumptions and open questions.", "Write the longest prompt it can."], "correctIndex": 2, "explanation": "Seeing its assumptions and open questions lets you fix wrong guesses before they turn into work.", "quote": "Ask your AI to list its assumptions and open questions before committing to anything."},
+  {"lesson": "six-weeks-in-one-recap", "question": "Which order keeps an AI build cheap?", "options": ["Plan and research with free or cheaper models, then use the expensive ones.", "Start with the most expensive model and switch down later.", "Skip planning and let the agent figure it out.", "Pay for every subscription so you never hit a limit."], "correctIndex": 0, "explanation": "Cheap models can do the planning and research, so the expensive ones are only used where they matter.", "quote": "Use free or cheaper chat models to plan and research and bootstrap as much of the build as you can before you commit expensive resources."},
+  {"lesson": "your-present", "question": "What is the Issue 7 present for readers?", "options": ["A free year of an AI subscription.", "A printed copy of the newsletter.", "Five dollars of AI to make something nice for somebody.", "A private coaching call."], "correctIndex": 2, "explanation": "The present is a small AI budget for one purpose: making something nice for someone you care about.", "quote": "Here is my present to you: You got 5 dollars of AI to do something nice for somebody."},
+  {"lesson": "dream-big-stay-careful", "question": "What does moonshot mean?", "options": ["A photo taken at night.", "A plan or aim to do something that seems almost impossible.", "A product launch that fails on its first day.", "A small, safe improvement."], "correctIndex": 1, "explanation": "A moonshot aims at something that seems out of reach.", "quote": "A plan or aim to do something that seems almost impossible."},
+  {"lesson": "dream-big-stay-careful", "question": "What happened at Deepti's health hackathon?", "options": ["Three engineers built one app in a month.", "It was cancelled for lack of interest.", "Only experienced developers were allowed to enter.", "47 students made 22 apps in 6 days."], "correctIndex": 3, "explanation": "Most of the students had never built software before, and one was only 13.", "quote": "47 students, with one as young as 13, made 22 apps in 6 days."}
+ ]
+}
