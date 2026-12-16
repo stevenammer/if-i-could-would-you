@@ -4,6 +4,12 @@ import { screenText } from './lib/privacy.mjs';
 import { renderThread, sendLabel, advanceLabel, composerPlaceholder, lineDiff } from './thread.mjs';
 
 const $ = (sel, root = document) => root.querySelector(sel);
+// Reader run, Dec 16: a plan line the AI ended with a full stop read "corner.." once the page
+// added its own, and "then She sees" kept the AI's capital. Trim trailing stops and lowercase a
+// leading common word (never a name) wherever a plan line is set inside a sentence.
+const noStop = (s) => String(s ?? '').trim().replace(/[.\s]+$/, '');
+const midSentence = (s) => noStop(s).replace(/^(A|An|The|It|They|This|That|Some|She|He|Her|His|Their|There|You|Your|We|Our|Each|Every|One)\b/, (w) => w.toLowerCase());
+const whenThen = (b) => `When ${midSentence(b.when)}, then ${midSentence(b.then)}.`;
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
@@ -920,7 +926,7 @@ function renderLivingPost() {
     kicker.textContent = `LIVING SPECIFICATION \u00B7 V${rev}`;
     title.textContent = spec.title || 'Your specification so far';
     if (spec.title || (spec.behaviors || []).length) {
-      const summary = [spec.for_whom && `For ${spec.for_whom}.`, spec.moment && `The moment: ${spec.moment}.`, spec.look && `How it should look: ${spec.look}.`].filter(Boolean).join(' ');
+      const summary = [spec.for_whom && `For ${noStop(spec.for_whom)}.`, spec.moment && `The moment: ${noStop(spec.moment)}.`, spec.look && `How it should look: ${noStop(spec.look)}.`].filter(Boolean).join(' ');
       if (summary) body.appendChild(livingEl('p', summary));
       if (!locked) {
         const edit = livingEl('button', state.specEditing ? 'Close specification editor' : 'Edit specification', 'edit-spec');
@@ -943,7 +949,7 @@ function renderLivingPost() {
       else {
         const ul = livingEl('ul', null, 'list-requirements');
         for (const b of reqs) {
-          const li = livingEl('li', `When ${b.when}, then ${b.then}.`);
+          const li = livingEl('li', whenThen(b));
           if (changed.has(`When ${b.when || ''} -> ${b.then || ''} (${b.id || 'b?'})`)) {
             li.className = 'changed';
             li.appendChild(livingEl('span', 'Changed', 'changed-badge'));
@@ -967,7 +973,7 @@ function renderLivingPost() {
   } else if (stage === 'spend') {
     kicker.textContent = 'SPECIFICATION READY FOR BUILD';
     title.textContent = spec.title || 'Ready to build?';
-    const summary = [spec.for_whom && `For ${spec.for_whom}.`, spec.moment && `The moment: ${spec.moment}.`, spec.look && `How it should look: ${spec.look}.`].filter(Boolean).join(' ');
+    const summary = [spec.for_whom && `For ${noStop(spec.for_whom)}.`, spec.moment && `The moment: ${noStop(spec.moment)}.`, spec.look && `How it should look: ${noStop(spec.look)}.`].filter(Boolean).join(' ');
     if (summary) body.appendChild(livingEl('p', summary));
     if (!locked) {
       body.appendChild(livingEl('p', 'Pick Fast or Best, set the most one try can use, then press Spend it! by the comment box. Nothing spends on the build until you press it.'));
@@ -1397,7 +1403,12 @@ function showDebrief(d) {
       if (withAction && item.action) { const a = document.createElement('p'); a.className = 'debrief-action'; a.textContent = `Try this: ${item.action}`; li.append(a); }
       const ev = document.createElement('p');
       ev.className = 'hint';
-      ev.textContent = `Based on: ${item.evidenceIds.map((id) => evidence.get(id) || id).join(' ')}`;
+      // Reader run, Dec 16: citing the whole plan made one wall of text. Show up to three sources,
+      // each cut to a short line, and count the rest.
+      const cites = item.evidenceIds.map((id) => String(evidence.get(id) || id));
+      const clipLine = (t) => (t.length > 110 ? `${t.slice(0, 107).trimEnd()}...` : t);
+      const shown = cites.slice(0, 3).map(clipLine).join(' · ');
+      ev.textContent = `Based on: ${shown}${cites.length > 3 ? ` · and ${cites.length - 3} more from your plan` : ''}`;
       li.append(ev);
       const href = lessonHref(item.lessonId);
       if (href) { const link = document.createElement('a'); link.href = href; link.textContent = 'Read the lesson'; li.append(link); }
@@ -1525,13 +1536,13 @@ function renderTry() {
   for (const b of p.spec?.behaviors || []) {
     const li = document.createElement('li');
     li.dataset.behavior = b.id;
-    const text = document.createElement('p'); text.id = `check-text-${b.id}`; text.textContent = `When ${b.when}, then ${b.then}.`;
+    const text = document.createElement('p'); text.id = `check-text-${b.id}`; text.textContent = whenThen(b);
     // Plan 2.x: each spec behavior has its own checkbox, "Did this work?".
     const yes = document.createElement('label'); const yi = document.createElement('input'); yi.type = 'checkbox'; yi.name = `check-${b.id}`; yi.value = 'yes';
     yi.setAttribute('aria-describedby', text.id); yes.append(yi, ' Did this work?');
     const no = document.createElement('button'); no.type = 'button'; no.className = 'link'; no.textContent = 'Not yet';
     no.setAttribute('aria-describedby', text.id);
-    no.addEventListener('click', () => { yi.checked = false; const input = $('#thread-input'); if (!input.value) { input.value = `When ${b.when}, I expected: ${b.then}. That did not happen.`; updateLimitNote(input); } input.focus(); input.scrollIntoView({ block: 'center' }); });
+    no.addEventListener('click', () => { yi.checked = false; const input = $('#thread-input'); if (!input.value) { input.value = `When ${midSentence(b.when)}, I expected: ${midSentence(b.then)}. That did not happen.`; updateLimitNote(input); } input.focus(); input.scrollIntoView({ block: 'center' }); });
     li.append(text, yes, no);
     checks.appendChild(li);
   }

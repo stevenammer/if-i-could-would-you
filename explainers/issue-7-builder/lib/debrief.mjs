@@ -37,6 +37,22 @@ const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); 
 
 // ------------------------------------------------------------------ evidence
 
+// A plan line set inside "When X, then Y": no trailing stop, and a leading common word lowercased.
+const midSentence = (s) => String(s ?? '').trim().replace(/[.\s]+$/, '')
+  .replace(/^(A|An|The|It|They|This|That|Some|She|He|Her|His|Their|There|You|Your|We|Our|Each|Every|One)\b/, (w) => w.toLowerCase());
+
+// Reader runs 1 and 2, Dec 16: the coach answered in under 5 seconds both times and both debriefs
+// fell back. A fast model often wraps JSON in a code fence or adds a line around it, which a strict
+// JSON.parse rejects as bad_json. Read the outermost object instead; anything still unreadable is null.
+export function looseJson(text) {
+  if (typeof text !== 'string') return null;
+  const t = text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+  try { return JSON.parse(t); } catch { /* fall through */ }
+  const start = t.indexOf('{'); const end = t.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(t.slice(start, end + 1)); } catch { return null; }
+}
+
 export async function buildEvidencePacket(sql, project) {
   const items = [];
   // The packet is stored and sent, so it is redacted as it is built, not only at the call.
@@ -55,6 +71,10 @@ export async function buildEvidencePacket(sql, project) {
     // The Quest flow keeps its answers elsewhere, so a blank here is not "still open" when the
     // plan or the quest settled it (reader run, Dec 16: who and moment showed open on a finished gift).
     if (!a && project.quest && typeof project.quest === 'object') return;
+    // Reader run 2, Dec 16: the See chat keeps "what would make them smile" in its own notes, not
+    // in answers[2], so a finished plan showed it "still open" after the reader had answered it.
+    // With no answer on record and a written plan, say nothing rather than call it open.
+    if (!a && Array.isArray(spec?.behaviors) && spec.behaviors.length) return;
     add(`see-${i + 1}`, a ? 'see_settled' : 'see_open', a ? `${label}: ${a}` : `${label}: still open`);
   });
   if (project.quest && typeof project.quest === 'object') {
@@ -65,7 +85,7 @@ export async function buildEvidencePacket(sql, project) {
   if (spec) {
     const behaviors = Array.isArray(spec.behaviors) ? spec.behaviors : [];
     add('spec-plan', 'spec_version', `The plan, revised ${project.spec_rev || 0} time${project.spec_rev === 1 ? '' : 's'}, lists ${behaviors.length} thing${behaviors.length === 1 ? '' : 's'} it should do.`);
-    behaviors.slice(0, 8).forEach((b, i) => add(`spec-behavior-${i + 1}`, 'spec_version', `When ${b.when || '?'}, then ${b.then || '?'}`));
+    behaviors.slice(0, 8).forEach((b, i) => add(`spec-behavior-${i + 1}`, 'spec_version', `When ${midSentence(b.when) || '?'}, then ${midSentence(b.then) || '?'}`));
     if (Array.isArray(spec.out_of_scope) && spec.out_of_scope.length) add('spec-out', 'spec_version', `Left out on purpose: ${spec.out_of_scope.slice(0, 5).join('; ')}`);
   } else add('spec-plan', 'goal', 'No plan was saved.');
   add('spec-coach', 'spec_version', `Questions asked of the plan coach: ${project.coach_turns || 0}.`);
@@ -101,7 +121,7 @@ export async function buildEvidencePacket(sql, project) {
     add('check-rules', violations ? 'check_fail' : 'check_pass', violations ? `The safety rules check flagged ${violations} thing${violations === 1 ? '' : 's'} on the last version.` : 'The last version passed the safety rules check.');
     add('check-moderation', last.moderation === 'allowed' ? 'check_pass' : 'check_fail', `The content check on the last version: ${last.moderation}.`);
   } else add('versions', 'engine_outcome', 'No version was built.');
-  add('check-confirm', project.fixes_since_confirm > 0 ? 'check_fail' : 'check_pass', project.fixes_since_confirm > 0 ? `Fixes asked since the reader last said it works: ${project.fixes_since_confirm}.` : 'No fixes pending since the last "it works".');
+  add('check-confirm', project.fixes_since_confirm > 0 ? 'confirm_pending' : 'check_pass', project.fixes_since_confirm > 0 ? `Fixes asked since the reader last said it works: ${project.fixes_since_confirm}.` : 'No fixes pending since the last "it works".');
 
   const reports = await sql('SELECT category FROM reports r JOIN shares s ON s.id = r.share_id WHERE s.project_id = $1', [project.id]);
   if (reports.length) add('reports', 'reader_report', `Reports from people who opened it: ${reports.length} (${[...new Set(reports.map((r) => r.category))].join(', ')}).`);
@@ -178,9 +198,10 @@ async function coachCall(ctx, project, visitor, packet, netHash = null) {
     await ctx.ledger.settle(key, hasUsage ? Math.min(micros, usageMicros(result.usage, rung.price)) : micros,
       tokens ? { source: 'provider', ...tokens, providerRequestId: result.requestId || null }
         : { source: 'no_usage', providerRequestId: result.requestId || null });
-    if (result.kind !== 'ok') return { json: null, why: result.kind };
+    // A reply cut off at the token limit can still hold a whole object when the model padded the end.
+    if (result.kind !== 'ok' && !(result.kind === 'max_tokens' && looseJson(result.text))) return { json: null, why: result.kind };
     let json = result.json;
-    if (!json && result.text) { try { json = JSON.parse(result.text); } catch { json = null; } }
+    if (!json && result.text) json = looseJson(result.text);
     return { json, why: json ? null : 'bad_json' };
   } catch (error) {
     // Same spending policy as every call: never-left and rejected-before-generation settle at 0;

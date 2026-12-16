@@ -240,3 +240,20 @@ test('fallback still answers on an empty packet', () => {
   assert.deepEqual(out.evidence, []);
   assert.ok(out.nextActions.length > 0);
 });
+
+test('fallback: an unconfirmed fix says so without claiming a check failed', () => {
+  const packet = {
+    projectId: 'p-pending',
+    outcome: 'ready',
+    items: [
+      { evidenceId: 'c-goal', kind: 'goal', text: 'Make a thank-you page for Maya.' },
+      { evidenceId: 'c-spec', kind: 'spec_version', text: 'Plan version 1.' },
+      { evidenceId: 'c-pending', kind: 'confirm_pending', text: 'Fixes asked since the reader last said it works: 1.' },
+      { evidenceId: 'c-final', kind: 'final', text: 'Ready to share.' },
+    ],
+  };
+  const out = fallbackDebrief(packet, lessons);
+  const all = JSON.stringify(out);
+  assert.doesNotMatch(all, /checks? (didn't|did not) pass/i);
+  assert.match(all, /hasn't had your OK yet/);
+});

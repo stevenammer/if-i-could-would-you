@@ -180,6 +180,7 @@ const KIND_LESSON_KEYWORDS = {
   engine_outcome: ['stop', 'finish', 'build'],
   check_pass: ['test', 'check'],
   check_fail: ['test', 'check', 'fix'],
+  confirm_pending: ['test', 'check', 'fix'],
   reader_report: ['share', 'safe', 'give'],
   fix: ['fix', 'repair', 'debug'],
   final: ['give', 'share', 'finish'],
@@ -217,7 +218,7 @@ export function fallbackDebrief(packet, lessons) {
   else if (outcome === 'failed') summary = "The build didn't finish. Here's what happened, and what you did along the way.";
   else summary = "You stopped this build before it finished. Here's where things stand.";
   if (outcome === 'ready' && has('check_fail')) {
-    summary += " A few checks didn't pass, so give it a careful try before you send it.";
+    summary += " The site's safety or content check flagged something on the last version, so give it a careful try before you send it.";
   }
 
   const strengths = [];
@@ -249,11 +250,16 @@ export function fallbackDebrief(packet, lessons) {
   addImprovement('check_fail',
     "Some of the checks didn't pass.",
     'Try the gift yourself, tap by tap. When you ask for a fix, say what you tapped and what happened.');
+  // Reader run 2, Dec 16: a fix asked for after the last "It works" is not a failed check, so it no
+  // longer makes the summary say checks didn't pass. It gets its own plain point instead.
+  addImprovement('confirm_pending',
+    "You asked for a change after you last said it works, and the newest version hasn't had your OK yet.",
+    'Try the newest version yourself, then press It works when it does.');
   addImprovement('reader_report',
     'The person who received the gift ran into a problem.',
     'Before you share next time, open the gift the way they will, on a phone if you can.');
   // Builder addition (approved copy, Dec 8): a gift that built still needs the maker to try it before it's given.
-  if (outcome === 'ready' && !has('check_fail')) {
+  if (outcome === 'ready' && !has('check_fail') && !has('confirm_pending')) {
     addImprovement('engine_outcome',
       'It built. Before you give it, try every part of it yourself.',
       'Tap through each thing on the plan, and check it only when it really works.',

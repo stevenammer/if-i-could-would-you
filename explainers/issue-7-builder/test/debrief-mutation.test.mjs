@@ -258,7 +258,7 @@ test('packet: fixes since confirm flips its check, and reports count every repor
   const versionId = await addVersion(project, { n: 1 });
   await addShareWithReports(project, versionId, ['broken', 'broken', 'scary']);
   const packet = await buildEvidencePacket(sql(), project);
-  assert.equal(item(packet, 'check-confirm').kind, 'check_fail');
+  assert.equal(item(packet, 'check-confirm').kind, 'confirm_pending');
   assert.match(item(packet, 'check-confirm').text, /Fixes asked since the reader last said it works: 2\./);
   const reports = item(packet, 'reports');
   assert.equal(reports.kind, 'reader_report');
