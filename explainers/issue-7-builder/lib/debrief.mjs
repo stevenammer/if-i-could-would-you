@@ -98,10 +98,23 @@ export async function buildEvidencePacket(sql, project) {
   const spend = { see: await stageUsed(sql, project.id, 'see'), spec: await stageUsed(sql, project.id, 'spec'), send: await stageUsed(sql, project.id, 'send') };
   add('spend', 'spend', `AI spend so far: See it! ${dollars(spend.see)}, Spec it! ${dollars(spend.spec)}, Spend it! and Build it! ${dollars(spend.send)}.`);
 
+  // Dec 16: a bare code like turn_budget read to the coach as "ran out of turns" or a timeout. Say what each means.
+  const ERROR_MEANS = {
+    turn_budget: 'the next call would have gone past the budget the reader set for this try, so it stopped before spending more; not a timeout and not the gift being too big',
+    timeout: 'the AI took too long to answer',
+    busy: 'the AI was busy and kept saying try later',
+    unavailable: 'the AI was not answering',
+    max_tokens: 'the answer ran longer than the output limit twice',
+    recoveries_used_up: 'the free retries for this browser were used up',
+    safety_rule: 'the gift broke a safety rule twice, even after one free regeneration',
+    stage_cap: 'the stage hit its spending cap',
+    reapprove: 'the backup AI needed a new go-ahead',
+  };
   const jobs = await sql(`SELECT kind, status, error_code, input_json FROM jobs WHERE project_id = $1 AND kind = ANY($2::text[]) ORDER BY seq`, [project.id, SEND_KINDS]);
   let fixN = 0;
   jobs.forEach((j, i) => {
-    add(`send-${i + 1}`, 'engine_outcome', `${j.kind === 'agent_build' ? 'Best build' : j.kind} ended ${j.status}${j.error_code ? ` (${j.error_code})` : ''}.`);
+    const why = j.error_code ? (ERROR_MEANS[j.error_code] ? ` (${j.error_code}: ${ERROR_MEANS[j.error_code]})` : ` (${j.error_code})`) : '';
+    add(`send-${i + 1}`, 'engine_outcome', `${j.kind === 'agent_build' ? 'Best build' : j.kind} ended ${j.status}${why}.`);
     if (j.kind === 'fix' && fixN < 5) {
       fixN += 1;
       // The report sits under input_json.report (jobs.mjs reads it there); reading the top level gave

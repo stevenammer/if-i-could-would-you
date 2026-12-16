@@ -245,14 +245,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // CONTRACT v4: before every reservation (retries included), the job's stage cap, then a Send turn's own budget. Both
 // refuse before anything is reserved or sent. The ledger's own caps still decide last, in reserve().
-async function checkStageAndTurn(ctx, job, call, micros) {
+async function checkStageAndTurn(ctx, job, call, micros, payer = 'reader') {
   const stage = job.stage || stageOfKind(job.kind);
   if (stage === 'see' || stage === 'spec') {
     const cap = stageCap(stage, ctx.env || {});
     if ((await stageUsed(ctx.sql, job.project_id, stage)) + micros > cap) throw new JobStop('failed', 'stage_cap', stage === 'see' ? MESSAGES.stageCapSee : MESSAGES.stageCapSpec);
   }
-  // A Fast turn with a reader-set budget: every call but moderation counts (moderation keeps its v2/v3 payer).
-  if (job.budget_micros !== null && job.budget_micros !== undefined && call !== 'moderation' && (job.kind === 'build' || job.kind === 'fix')) {
+  // A Fast turn with a reader-set budget: every reader-paid call but moderation counts (moderation keeps its v2/v3 payer).
+  // Dec 16: a free recovery (payer 'site': the one regeneration or the output retry) no longer counts against the
+  // reader's budget. It is free to the reader, so their budget can't be what stops it; the site's free-recovery
+  // limit and the ledger caps in reserve() bound it instead. Before this, the default Fast budget (one worst-case
+  // reservation) made every free recovery fail with "hit the budget you set" after a few cents.
+  if (payer !== 'site' && job.budget_micros !== null && job.budget_micros !== undefined && call !== 'moderation' && (job.kind === 'build' || job.kind === 'fix')) {
     if ((job._turnUsed || 0) + micros > Number(job.budget_micros)) throw new JobStop('failed', 'turn_budget', MESSAGES.turnBudget);
   }
 }
@@ -322,13 +326,13 @@ export async function callOnce(ctx, job, { call, tier, payer, rung, request, inp
     }
   }
   const micros = fixedMicros ?? reserveMicros({ call, tier, inputBytes: effectiveInputBytes, price: rung.price });
-  const counted = (amount) => { if (call !== 'moderation') job._turnUsed = (job._turnUsed || 0) + amount; };
+  const counted = (amount) => { if (call !== 'moderation' && payer !== 'site') job._turnUsed = (job._turnUsed || 0) + amount; };
   // Reserve, then start. If the reservation expired before it could start (a late worker), its room may already be
   // someone else's: the ledger refuses the start, nothing is sent or charged, and the call reserves again under the
   // caps once. A second late start fails the job plainly, with nothing charged for either attempt.
   let key = null;
   for (let attempt = 0; attempt < 2 && !key; attempt++) {
-    await checkStageAndTurn(ctx, job, call, micros);
+    await checkStageAndTurn(ctx, job, call, micros, payer);
     const n = (job._calls = (job._calls || 0) + 1);
     const tryKey = `job:${job.id}:${job.attempts}:${n}`;
     // Attribution rides on the reservation (migration 0011): this job, its project and stage,

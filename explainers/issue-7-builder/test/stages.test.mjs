@@ -725,18 +725,18 @@ test('8.6 with the default fake engine script (no model steps) a Best turn makes
   } finally { await s2.close(); }
 });
 
-test('8.6 a Fast turn whose validator failure needs a second call beyond its budget ends turn_budget, charged only the first call', async () => {
+test('8.6 a Fast turn at the lowest budget still gets its free regeneration, and the reader pays only the first call', async () => {
   const { client, id } = await newProject(s);
   s.setScript([{ kind: 'ok', html: HTML_BAD, usage: { promptTokenCount: 4000, candidatesTokenCount: 4000, thoughtsTokenCount: 0 } }]);
   const a = await client.post(`/api/projects/${id}/approve`, { tier: 'fast', operation: 'build', budgetMicros: 221_184 });
   await client.post(`/api/projects/${id}/build`, { tier: 'fast', turnstileToken: 't', approvalId: a.data.approvalId, specHash: a.data.specHash });
   const st = await waitJob(client, id);
-  assert.equal(st.status, 'failed');
-  assert.equal(st.errorCode, 'turn_budget');
-  assert.equal(s.calls().length, 1, 'no regeneration call, no moderation');
-  const turn = (await client.get(`/api/projects/${id}/send`)).data.turns[0];
-  assert.equal(turn.usedMicros, 4000 + 4000 * 6);
-  assert.equal(turn.status, 'failed');
+  assert.equal(st.status, 'done', 'the site-paid regeneration is not stopped by the reader\'s budget');
+  assert.deepEqual(s.calls().map((c) => c.call), ['build', 'build', 'moderation']);
+  const job = (await s.ctx.sql('SELECT id FROM jobs WHERE project_id = $1 ORDER BY created_at DESC LIMIT 1', [id]))[0];
+  const readerRows = await s.ctx.sql("SELECT actual_micros FROM reservations WHERE idempotency_key LIKE $1 AND payer = 'reader'", [`job:${job.id}:%`]);
+  assert.equal(readerRows.length, 1, 'only the first call is the reader\'s');
+  assert.equal(Number(readerRows[0].actual_micros), 4000 + 4000 * 6);
 });
 
 test('without a budget, a turn keeps the v2 rules (the free regeneration still runs)', async () => {

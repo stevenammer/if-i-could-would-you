@@ -8,8 +8,33 @@ const $ = (sel, root = document) => root.querySelector(sel);
 // added its own, and "then She sees" kept the AI's capital. Trim trailing stops and lowercase a
 // leading common word (never a name) wherever a plan line is set inside a sentence.
 const noStop = (s) => String(s ?? '').trim().replace(/[.\s]+$/, '');
-const midSentence = (s) => noStop(s).replace(/^(A|An|The|It|They|This|That|Some|She|He|Her|His|Their|There|You|Your|We|Our|Each|Every|One)\b/, (w) => w.toLowerCase());
-const whenThen = (b) => `When ${midSentence(b.when)}, then ${midSentence(b.then)}.`;
+// Mid-sentence, a clause keeps its first capital only for a name ("then Leo sees"), not a verb ("then Show" read wrong,
+// Dec 16). Names are the capitalized words the plan itself uses: anywhere in who it's for and the title, and after the
+// first word of any requirement. Acronyms (QR) and "I" keep their capitals.
+const NOT_NAMES = new Set(['A', 'An', 'The', 'It', 'They', 'This', 'That', 'Some', 'She', 'He', 'Her', 'His', 'Their', 'There', 'You', 'Your', 'We', 'Our', 'Each', 'Every', 'One', 'My', 'When', 'Then', 'If', 'And', 'For']);
+function planNames(spec) {
+  const names = new Set();
+  const take = (text, skipFirst) => {
+    const words = String(text ?? '').replace(/['\u2019]s\b/g, '').split(/[^A-Za-z]+/).filter(Boolean);
+    words.forEach((w, i) => { if ((!skipFirst || i > 0) && /^[A-Z][a-z]+$/.test(w) && !NOT_NAMES.has(w)) names.add(w); });
+  };
+  if (!spec) return names;
+  take(spec.for_whom, false); take(spec.title, false);
+  for (const b of spec.behaviors || []) { take(b.when, true); take(b.then, true); }
+  return names;
+}
+// A first word that is neither a plan name nor plainly a verb or article keeps its capital: a name the plan only ever
+// starts a clause with ("then Maya hears") must not become "maya". A verb shows itself by a known verb or by what follows.
+const CLAUSE_VERBS = new Set(['Show', 'Shows', 'Play', 'Plays', 'Animate', 'Animates', 'Display', 'Displays', 'Reveal', 'Reveals', 'Open', 'Opens', 'Start', 'Starts', 'Fade', 'Fades', 'Flip', 'Flips', 'Pop', 'Pops', 'Load', 'Loads', 'Appear', 'Appears', 'Slide', 'Slides', 'Move', 'Moves', 'Light', 'Lights', 'Change', 'Changes', 'Spin', 'Spins', 'Zoom', 'Zooms', 'Scroll', 'Scrolls', 'Tap', 'Taps', 'Click', 'Clicks', 'Press', 'Presses', 'Read', 'Reads', 'See', 'Sees', 'Hear', 'Hears', 'Wait', 'Waits', 'Keep', 'Keeps', 'Let', 'Lets', 'Make', 'Makes', 'Give', 'Gives', 'Tell', 'Tells', 'Say', 'Says', 'Count', 'Counts', 'Swim', 'Swims', 'Jump', 'Jumps', 'Bounce', 'Bounces', 'Glow', 'Glows', 'Type', 'Types', 'Write', 'Writes', 'Stop', 'Stops', 'Go', 'Goes', 'Turn', 'Turns', 'Add', 'Adds', 'Use', 'Uses', 'List', 'Lists', 'Ask', 'Asks', 'Celebrate', 'Celebrates', 'Confetti', 'Nothing', 'Everything', 'Both', 'All']);
+const AFTER_VERB = /^(a|an|the|it|its|them|their|his|her|my|your|our|up|out|in|on|off|to|all|every|each|some|this|that|these|those|one|two|three)\b/;
+const midSentence = (s, names = null) => {
+  const text = noStop(s);
+  const m = /^([A-Z][a-z]+)\b\s*(.*)$/.exec(text);
+  if (!m || (names && names.has(m[1]))) return text;
+  const verbish = NOT_NAMES.has(m[1]) || CLAUSE_VERBS.has(m[1]) || AFTER_VERB.test(m[2]);
+  return verbish ? m[1].toLowerCase() + text.slice(m[1].length) : text;
+};
+const whenThen = (b, spec = null) => { const names = planNames(spec); return `When ${midSentence(b.when, names)}, then ${midSentence(b.then, names)}.`; };
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
@@ -791,15 +816,22 @@ function livingSection(body, heading, items, className, emptyText) {
 }
 // Sections for a stage: the latest AI entry's meta.sections when the server
 // sends them, falling back per list to the coach context already on the page.
+// Spend and Build rarely write their own sections. They used to fall back to the See it! coach lists, so a question
+// the plan had since answered still showed as open on Spend (Dec 16). They now inherit the latest later-stage sections.
+const SECTION_FALLBACK = { see: ['see'], spec: ['spec'], spend: ['spend', 'spec'], build: ['build', 'spend', 'spec'] };
 function sectionsFor(stage) {
   const lists = contextLists();
-  const entries = (state.thread?.entries || []).filter((e) => e.stage === stage && e.meta?.sections);
-  const sec = entries.length ? entries[entries.length - 1].meta.sections : {};
+  let sec = {};
+  for (const st of SECTION_FALLBACK[stage] || [stage]) {
+    const entries = (state.thread?.entries || []).filter((e) => e.stage === st && e.meta?.sections);
+    if (entries.length) { sec = entries[entries.length - 1].meta.sections; break; }
+  }
   const clean = (v) => (Array.isArray(v) ? v.map((t) => String(t ?? '').trim()).filter(Boolean) : []);
   return {
     established: clean(sec.established).length ? clean(sec.established) : lists.confirmed,
     assumptions: clean(sec.assumptions).length ? clean(sec.assumptions) : lists.assumptions,
-    openQuestions: clean(sec.openQuestions).length ? clean(sec.openQuestions) : lists.open,
+    // A post that listed its open questions, even as none, is the answer; the coach list is only for posts that didn't.
+    openQuestions: Array.isArray(sec.openQuestions) ? clean(sec.openQuestions) : lists.open,
   };
 }
 function postSections(body, stage, { established = false } = {}) {
@@ -949,7 +981,7 @@ function renderLivingPost() {
       else {
         const ul = livingEl('ul', null, 'list-requirements');
         for (const b of reqs) {
-          const li = livingEl('li', whenThen(b));
+          const li = livingEl('li', whenThen(b, spec));
           if (changed.has(`When ${b.when || ''} -> ${b.then || ''} (${b.id || 'b?'})`)) {
             li.className = 'changed';
             li.appendChild(livingEl('span', 'Changed', 'changed-badge'));
@@ -1458,7 +1490,16 @@ $('#debrief-get').addEventListener('click', async () => {
     showError($('#debrief-error'), error);
   } finally { button.disabled = false; }
 });
-$('#send-retry').addEventListener('click', () => { if (activeStage() === 'spend') showSendPage(); else returnToActive(); });
+// Try again used to re-show the Spend form that was already showing, so the reader saw nothing happen (Dec 16).
+// It now says plainly what's next and puts them on it. Pressing Spend it! is still the go-ahead: Try again never spends.
+$('#send-retry').addEventListener('click', () => {
+  if (activeStage() !== 'spend') { returnToActive(); $('#thread-input')?.focus(); return; }
+  showSendPage({ focus: false });
+  $('#send-status').textContent = 'Ready for another try. Check the budget, then press Spend it! to start it. Nothing is spent until you press it.';
+  const budget = $('#spend-budget');
+  budget?.scrollIntoView({ block: 'center' });
+  budget?.focus();
+});
 $('#send-simplify').addEventListener('click', () => {
   returnToActive();
   const input = $('#thread-input');
@@ -1525,6 +1566,9 @@ function renderTry() {
   const p = state.project;
   if (!p) return;
   $('#gift-stage').hidden = !p.currentVersion;
+  // With no version there is nothing to check or give, so neither the checks nor "It works. Let's give it." show (Dec 16).
+  $('#try-actions').hidden = !p.currentVersion;
+  $('#checks').hidden = !p.currentVersion;
   if (giftFrame().getAttribute('src') !== p.rawUrl) setGiftSrc(p.rawUrl);
   $('#gift-note').hidden = true;
   const pending = $('#try-pending');
@@ -1536,13 +1580,13 @@ function renderTry() {
   for (const b of p.spec?.behaviors || []) {
     const li = document.createElement('li');
     li.dataset.behavior = b.id;
-    const text = document.createElement('p'); text.id = `check-text-${b.id}`; text.textContent = whenThen(b);
+    const text = document.createElement('p'); text.id = `check-text-${b.id}`; text.textContent = whenThen(b, p.spec);
     // Plan 2.x: each spec behavior has its own checkbox, "Did this work?".
     const yes = document.createElement('label'); const yi = document.createElement('input'); yi.type = 'checkbox'; yi.name = `check-${b.id}`; yi.value = 'yes';
     yi.setAttribute('aria-describedby', text.id); yes.append(yi, ' Did this work?');
     const no = document.createElement('button'); no.type = 'button'; no.className = 'link'; no.textContent = 'Not yet';
     no.setAttribute('aria-describedby', text.id);
-    no.addEventListener('click', () => { yi.checked = false; const input = $('#thread-input'); if (!input.value) { input.value = `When ${midSentence(b.when)}, I expected: ${midSentence(b.then)}. That did not happen.`; updateLimitNote(input); } input.focus(); input.scrollIntoView({ block: 'center' }); });
+    no.addEventListener('click', () => { yi.checked = false; const input = $('#thread-input'); if (!input.value) { { const names = planNames(p.spec); input.value = `When ${midSentence(b.when, names)}, I expected: ${midSentence(b.then, names)}. That did not happen.`; } updateLimitNote(input); } input.focus(); input.scrollIntoView({ block: 'center' }); });
     li.append(text, yes, no);
     checks.appendChild(li);
   }
