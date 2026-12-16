@@ -11,7 +11,8 @@ import { registerStageRoutes } from '../lib/stage-routes.mjs';
 
 const read = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
-function harness({ active = null, created = { id: 'job-new', existing: false } } = {}) {
+function harness({ active = null, created = { id: 'job-new', existing: false }, afterCreate } = {}) {
+  let made = false;
   const enqueued = [];
   const fail = (status, code, message, extra = {}) => {
     throw Object.assign(new Error(message), { status, code, ...extra });
@@ -20,8 +21,8 @@ function harness({ active = null, created = { id: 'job-new', existing: false } }
     on: () => {}, json: (status, body) => ({ status, body }), fail,
     adult: async () => ({ id: 'visitor-1' }), ownProject: async () => project,
     readJson: async () => ({}), privacyCheck: () => {},
-    activeJob: async () => active,
-    createJob: async () => created,
+    activeJob: async () => (made && afterCreate !== undefined ? afterCreate : active),
+    createJob: async () => { made = true; return created; },
     refuseIfResting: async () => {}, rate: () => {},
     ctx: {
       sql: async () => [{ n: 0 }], env: {}, log: () => {},
@@ -63,11 +64,24 @@ test('a new coach job is enqueued and awaited before the turn answers', async ()
   assert.deepEqual(h.enqueued, ['job-new']);
 });
 
-test('an existing job from a lost insert race is enqueued too', async () => {
-  const h = harness({ created: { id: 'job-raced', existing: true } });
+test('an existing job from a lost insert race is enqueued too while it is still queued', async () => {
+  const h = harness({ created: { id: 'job-raced', existing: true }, afterCreate: { id: 'job-raced', kind: 'quest_coach', status: 'queued' } });
   const turn = await h.routes.startQuestCoachTurn(h.project, h.visitor, h.request, 'A card for my sister');
   assert.deepEqual(turn, { jobId: 'job-raced', existing: true });
   assert.deepEqual(h.enqueued, ['job-raced'], 'whoever answers existing still enqueues, like the build route');
+});
+
+test('an existing job that already reached the provider is never enqueued again', async () => {
+  for (const afterCreate of [
+    { id: 'job-raced', kind: 'quest_coach', status: 'running', provider_request_started_at: new Date().toISOString() },
+    { id: 'job-raced', kind: 'quest_coach', status: 'queued', provider_request_started_at: new Date().toISOString() },
+    null,
+  ]) {
+    const h = harness({ created: { id: 'job-raced', existing: true }, afterCreate });
+    const turn = await h.routes.startQuestCoachTurn(h.project, h.visitor, h.request, 'A card for my sister');
+    assert.deepEqual(turn, { jobId: 'job-raced', existing: true });
+    assert.deepEqual(h.enqueued, [], 'a repeat worker call would end the live turn as uncertain');
+  }
 });
 
 test('the Netlify enqueue never throws and reports refusal as false', () => {

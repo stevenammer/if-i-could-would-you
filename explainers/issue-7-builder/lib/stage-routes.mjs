@@ -314,7 +314,11 @@ export function registerStageRoutes(d) {
     // build route already does this (lib/app.mjs, the claim-race comment). Awaited so the
     // background call cannot be dropped when the instance freezes after responding; the
     // Netlify enqueue never throws and logs a refusal (lib/netlify-shared.mjs).
-    await ctx.enqueue(job.id);
+    // An existing job is enqueued again only while it is still queued: a repeat worker call
+    // that lands after the first worker reached the provider ends that live turn as uncertain
+    // (lib/jobs.mjs, the repeat-run rule), so the reader would lose the reply and pay the reserve.
+    const live = job.existing ? await activeJob(project.id) : null;
+    if (!job.existing || (live && live.id === job.id && live.status === 'queued' && !live.provider_request_started_at)) await ctx.enqueue(job.id);
     return { jobId: job.id, existing: Boolean(job.existing) };
   }
 
