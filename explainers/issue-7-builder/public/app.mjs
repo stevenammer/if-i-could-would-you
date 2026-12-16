@@ -1913,6 +1913,8 @@ $('form[data-spend]').addEventListener('submit', async (e) => {
   button.disabled = true;
   try {
     const t = spendTier();
+    // Dec 16: the Cloudflare check can take a while with nothing on screen, so Spend it! looked dead. Say so.
+    $('#send-status').textContent = 'Starting your try. A quick Cloudflare check runs first and can take a few seconds. Nothing is spent until it passes.';
     const approval = await api('POST', `/api/projects/${pid()}/approve`, { ...reviewedPlan(), tier: t, operation: 'build', budgetMicros, provider: state.provider });
     const token = await turnstileToken('turnstile-build', 'build');
     await api('POST', `/api/projects/${pid()}/build`, { tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, specHash: approval.specHash, applyProposalEntryId: state.applyProposalEntryId || undefined });
@@ -1921,6 +1923,7 @@ $('form[data-spend]').addEventListener('submit', async (e) => {
     await loadThread().catch(() => null);
     await waitForBuild();
   } catch (error) {
+    $('#send-status').textContent = '';
     if (error.data?.error === 'turnstile') showError(err, `${error.message} If you're inside the LinkedIn app, tap the menu and choose Open in browser.`);
     else showError(err, error);
   } finally { button.disabled = false; showStageBudget(); }

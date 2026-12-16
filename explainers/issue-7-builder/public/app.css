@@ -239,7 +239,7 @@ summary::marker { color: var(--live); }
 #living-play:empty { display: none; }
 .gift-stage iframe { width: 100%; height: min(70dvh, 36rem); border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg); background: #fff; }
-#living-slot .gift-stage iframe, #living-play .gift-stage iframe { height: min(62dvh, 32rem); }
+#living-slot .gift-stage iframe, #living-play .gift-stage iframe { height: min(72dvh, 40rem); }
 #living-play .gift-stage iframe { border-color: rgba(110, 168, 255, .4);
   box-shadow: 0 28px 70px -24px rgba(110, 168, 255, .45), 0 18px 44px rgba(0, 0, 0, .5); }
 .gift-stage.full { position: fixed; inset: 0; z-index: 40; height: 100dvh; background: var(--bg);
@@ -577,7 +577,7 @@ html[data-booting] [data-step="start"] { display: none; }
   .engine-meta { margin: .2rem 0 .25rem; }
   .engine-desc { font-size: .93rem; line-height: 1.38; }
   /* The playable creation fits above the compact composer on the first screen. */
-  #living-play .gift-stage iframe { height: min(52dvh, 32rem); }
+  #living-play .gift-stage iframe { height: min(66dvh, 36rem); }
 }
 
 
