@@ -360,13 +360,18 @@ async function loadThread() {
   renderResearch();
   renderDebrief();
 }
+// Reader words for job kinds: the raw kind ('quest_coach') never reaches the screen.
+const KIND_WORDS = { agent_build: 'Best build', build: 'Build', fix: 'Fix', recheck: 'Recheck',
+  quest_coach: 'Coach', spec_turn: 'Coach', quest_extract: 'Turning it into your plan',
+  see_assist: 'See help', spec_revise: 'Plan revision', search: 'Search',
+  import_assess: 'Reading what you brought', discuss: 'Reply' };
 function renderProgress(progress) {
   const el = $('#thread-progress');
   if (!el) return;
   if (!progress) { el.hidden = true; el.textContent = ''; return; }
   const last = progress.events?.[progress.events.length - 1];
   el.hidden = false;
-  el.textContent = `Build progress: ${progress.kind === 'agent_build' ? 'Best build' : progress.kind} is ${STATUS_WORDS[progress.status] || progress.status}.`
+  el.textContent = `Progress: ${KIND_WORDS[progress.kind] || 'Work'} is ${STATUS_WORDS[progress.status] || progress.status}.`
     + (last ? ` Latest step: ${FORUM_EVENT[last.kind] || 'Step'}: ${last.text}` : '');
 }
 let progressWatch = null;
@@ -539,7 +544,10 @@ async function sendThreadComment() {
     input.value = '';
     updateLimitNote(input);
     if (result.jobId) {
-      const status = await pollUntilDone();
+      const status = await pollUntilDone({ deadlineMs: 5 * 60_000 });
+      // Timed out waiting, not failed: put the words back so posting again nudges the same
+      // turn (the server re-enqueues a still-queued job) instead of losing the message.
+      if (status.status === 'timeout' && !input.value) { input.value = message; updateLimitNote(input); }
       if (status.status !== 'done') showError(err, status.message || "Well, that didn't work. Let's see if we can figure out why.");
       if (result.note) { note.textContent = result.note; note.hidden = false; announce(result.note); }
       await refreshProject();
@@ -1266,7 +1274,7 @@ const SLOW = 'This part can take a minute. You can leave and come back to this p
 
 // Polls the tiny status route: 2 s backing off to 5 s, paused while the tab is hidden. With slowEl, the SLOW line shows
 // there once the wait passes 10 seconds and goes away when it ends.
-function pollUntilDone({ onTick = () => {}, slowEl = null } = {}) {
+function pollUntilDone({ onTick = () => {}, slowEl = null, deadlineMs = 0 } = {}) {
   if (slowEl) { slowEl.textContent = ''; slowEl.hidden = true; }
   const slowTimer = slowEl ? setTimeout(() => { slowEl.textContent = SLOW; slowEl.hidden = false; }, 10_000) : null;
   return new Promise((resolve) => {
@@ -1290,6 +1298,14 @@ function pollUntilDone({ onTick = () => {}, slowEl = null } = {}) {
         onTick(status, Date.now() - started);
         if (Date.now() - lastSpoken > 30_000 && ['queued', 'running'].includes(status.status)) { announce('Still working.'); lastSpoken = Date.now(); }
         if (!['queued', 'running'].includes(status.status)) { state.polling = null; return resolve(status); }
+        // A deadline resolves as 'timeout', never as failure: the job may still finish, and
+        // the caller re-enables its button instead of greying it forever on a stranded job.
+        // No deadline by default, so long builds keep waiting exactly as before.
+        if (deadlineMs && Date.now() - started > deadlineMs) {
+          state.polling = null;
+          return resolve({ status: 'timeout', kind: status.kind,
+            message: "That's taking longer than it should. Your words are back in the box. Post again in a minute to nudge it." });
+        }
       } catch (error) {
         if (!error.status) $('#send-offline').hidden = false; // dropped connection, not a failed build
         else if (error.status === 404 || error.status === 401) { state.polling = null; return resolve({ status: 'failed', message: error.message }); }

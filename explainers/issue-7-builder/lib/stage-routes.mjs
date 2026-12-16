@@ -126,6 +126,15 @@ export function registerStageRoutes(d) {
   async function refuseBusy(projectId, kind) {
     const active = await activeJob(projectId);
     if (!active) return null;
+    // A still-queued job's enqueue was lost (a refused or dropped background call), so enqueue
+    // it again before answering, whatever kind it is: returning it stuck bricks the project,
+    // with the reader polling a job nothing will ever run (Dec 16 screenshot). Same recovery
+    // replayApprovalJob gives builds. Safe to repeat: the worker claim is one atomic UPDATE
+    // (lib/jobs.mjs), so a duplicate enqueue cannot double-run or double-spend. A running job
+    // is never re-enqueued.
+    if (active.status === 'queued') {
+      try { await ctx.enqueue(active.id); } catch (error) { ctx.log?.('re-enqueue', active.id, error?.message); }
+    }
     if (active.kind === kind) return active;
     fail(409, 'busy_project', 'Something is already running. Wait for it to finish.', { jobId: active.id });
   }
@@ -300,7 +309,12 @@ export function registerStageRoutes(d) {
     await refuseIfResting();
     const used = await countJobs(project.id, "kind = 'quest_coach'");
     const job = await createJob(project, visitor, request, { kind: 'quest_coach', key: `${project.id}:quest-coach:${used + 1}`, stage: 'see', input: { message: parsed.message } });
-    if (!job.existing) ctx.enqueue(job.id);
+    // Enqueue whoever won the insert, existing or not, and await it: if a concurrent post won
+    // and its enqueue was lost, answering "existing" without enqueueing strands the turn. The
+    // build route already does this (lib/app.mjs, the claim-race comment). Awaited so the
+    // background call cannot be dropped when the instance freezes after responding; the
+    // Netlify enqueue never throws and logs a refusal (lib/netlify-shared.mjs).
+    await ctx.enqueue(job.id);
     return { jobId: job.id, existing: Boolean(job.existing) };
   }
 

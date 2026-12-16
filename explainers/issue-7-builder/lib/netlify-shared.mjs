@@ -17,11 +17,20 @@ export function builderContext() {
     // Logs carry ids and error names, never content: redact as a backstop in case an error
     // message ever echoes reader text or a provider response.
     log: (...a) => console.error('[i7]', ...a.map((x) => redactSecrets(String(x)).slice(0, 200))),
+    // Never throws: a refused or dropped enqueue is logged and reported as false, so callers
+    // that await it still answer with the job id and the reader's retry re-enqueues the
+    // still-queued job (refuseBusy) instead of the request dying after the job row exists.
     enqueue: async (jobId) => {
-      const response = await fetch(`${origin}/.netlify/functions/build-background`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-worker-secret': process.env.WORKER_SECRET || '' }, body: JSON.stringify({ jobId }),
-      });
-      if (response.status >= 300) console.error('[i7] enqueue refused', response.status);
+      try {
+        const response = await fetch(`${origin}/.netlify/functions/build-background`, {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-worker-secret': process.env.WORKER_SECRET || '' }, body: JSON.stringify({ jobId }),
+        });
+        if (response.status >= 300) { console.error('[i7] enqueue refused', response.status); return false; }
+        return true;
+      } catch (error) {
+        console.error('[i7] enqueue failed', error?.name || 'Error');
+        return false;
+      }
     },
   });
   return ctx;
