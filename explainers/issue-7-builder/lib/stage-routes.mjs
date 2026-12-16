@@ -179,7 +179,7 @@ export function registerStageRoutes(d) {
     if (see.usedMicros + ASSESS_MAX() > see.capMicros) return persist({ status: 'blocked', reason: 'see_budget' });
     if (await ctx.restReason()) return persist({ status: 'blocked', reason: 'resting' });
     const job = await createJob(project, visitor, request, { kind: 'import_assess', key: `${project.id}:assess:${used + 1}`, stage: 'see', input: { auto: true } });
-    if (!job.existing) ctx.enqueue(job.id);
+    if (!job.existing) await ctx.enqueue(job.id);
     return persist({ status: 'assessing', reason: null, jobId: job.id });
   }
 
@@ -348,7 +348,7 @@ export function registerStageRoutes(d) {
     await refuseIfResting();
     const used = await countJobs(project.id, "kind = 'quest_extract'");
     const job = await createJob(project, visitor, request, { kind: 'quest_extract', key: `${project.id}:quest-extract:${used + 1}`, stage: 'see', input: {} });
-    if (!job.existing) ctx.enqueue(job.id);
+    if (!job.existing) await ctx.enqueue(job.id);
     return json(202, { jobId: job.id });
   });
 
@@ -442,7 +442,7 @@ export function registerStageRoutes(d) {
     await refuseOverStage(project.id, 'see', ASSIST_MAX());
     await refuseIfResting();
     const job = await createJob(project, visitor, request, { kind: 'see_assist', key: `${project.id}:assist:${used + 1}`, stage: 'see', input: {} });
-    if (!job.existing) ctx.enqueue(job.id);
+    if (!job.existing) await ctx.enqueue(job.id);
     return json(202, { jobId: job.id });
   });
 
@@ -535,7 +535,7 @@ export function registerStageRoutes(d) {
     // No provider: the record says "not connected", and nothing is reserved, sent or counted.
     if (!ctx.search) {
       const job = await createJob(project, visitor, request, { kind: 'search', key: `${project.id}:search:${stage}:none:${ctx.uuid()}`, stage, input: { query, provider: 'none', n: null } });
-      ctx.enqueue(job.id);
+      await ctx.enqueue(job.id);
       return json(202, { jobId: job.id, record: searchRecord({ status: 'not connected' }) });
     }
     const used = await countJobs(project.id, "kind = 'search' AND stage = $2 AND COALESCE(input_json->>'provider', '') <> 'none'", [stage]);
@@ -544,7 +544,7 @@ export function registerStageRoutes(d) {
     await refuseIfResting();
     const n = used + 1;
     const job = await createJob(project, visitor, request, { kind: 'search', key: `${project.id}:search:${stage}:${n}`, stage, input: { query, n, provider: ctx.search.name } });
-    if (!job.existing) ctx.enqueue(job.id);
+    if (!job.existing) await ctx.enqueue(job.id);
     return json(202, { jobId: job.id });
   });
 
@@ -634,7 +634,7 @@ export function registerStageRoutes(d) {
     await refuseOverStage(project.id, 'spec', REVISE_MAX());
     await refuseIfResting();
     const job = await createJob(project, visitor, request, { kind: 'spec_revise', key: `${project.id}:revise:${used + 1}`, stage: 'spec', input: { feedbackIds: ids } });
-    if (!job.existing) ctx.enqueue(job.id);
+    if (!job.existing) await ctx.enqueue(job.id);
     return json(202, { jobId: job.id });
   });
 
@@ -662,6 +662,14 @@ export function registerStageRoutes(d) {
     const state = coachState(project);
     const packet = await loadContextPacket(sql, project, Math.max(0, limitFor('quest_coach', 'fast').maxInputBytes - Buffer.byteLength(JSON.stringify(state.messages)) - 4096));
     const active = await activeJob(project.id);
+    // A job still queued after 15 seconds lost its background call (a dropped or refused
+    // enqueue), and nothing else would ever run it, so the reader's own polling hands it to the
+    // worker again. Covers discuss replies too, which activeJob leaves out. Safe to repeat: the
+    // worker claim is one atomic UPDATE (lib/jobs.mjs), so a repeat cannot double-run or
+    // double-spend, and a running job is never touched.
+    const stuck = await sql(`SELECT id FROM jobs WHERE project_id = $1 AND status = 'queued'
+      AND created_at < now() - interval '15 seconds' ORDER BY seq DESC LIMIT 1`, [project.id]);
+    if (stuck[0]) await ctx.enqueue(stuck[0].id);
     const afterSeq = Number(url.searchParams.get('after')) || 0;
     const limit = Number(url.searchParams.get('limit')) || 100;
     const applyingIds = Array.isArray(active?.input_json?.queuedComments)
@@ -803,7 +811,7 @@ export function registerStageRoutes(d) {
           stage: 'send', input: { stage, message, entryId: entry.id, ...(estimate ? { estimate } : {}) } }, tx);
       });
       if (job instanceof Response) return job;
-      if (!job.existing) ctx.enqueue(job.id);
+      if (!job.existing) await ctx.enqueue(job.id);
       return json(202, { entry, existing, queued: true, action: 'discuss', stage, fixRequest, jobId: job.id,
         note: active
           ? 'Saved. The running build keeps going exactly as approved; the reply below is discussion only and changes nothing about it. A question is just answered; a change stays queued for the next build.'

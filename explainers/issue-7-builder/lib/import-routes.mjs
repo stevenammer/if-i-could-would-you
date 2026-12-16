@@ -340,7 +340,7 @@ export function registerImportRoutes(d) {
     await stages.refuseOverStage(project.id, 'see', ASSESS_MAX());
     await refuseIfResting();
     const job = await createJob(project, visitor, request, { kind: 'import_assess', key: `${project.id}:assess:${used + 1}`, stage: 'see', input: {} });
-    if (!job.existing) ctx.enqueue(job.id);
+    if (!job.existing) await ctx.enqueue(job.id);
     return json(202, { jobId: job.id });
   });
 

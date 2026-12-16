@@ -592,7 +592,7 @@ export function createBuilderApp(ctx) {
       projectId: project.id, stage: 'spec', kind: 'comment', author: 'you', body: body.message,
       jobId: job.id, at: nowIso(), dedupeKey: `coach:spec:${Array.isArray(project.coach) ? project.coach.length : 0}`,
     }, ctx.log);
-    ctx.enqueue(job.id);
+    await ctx.enqueue(job.id);
     return { jobId: job.id, existing: false };
   }
 
@@ -782,7 +782,7 @@ export function createBuilderApp(ctx) {
   async function replayApprovalJob(approval) {
     if (!approval.job_id) return null;
     const rows = await sql('SELECT status FROM jobs WHERE id = $1', [approval.job_id]);
-    if (rows[0]?.status === 'queued') ctx.enqueue(approval.job_id);
+    if (rows[0]?.status === 'queued') await ctx.enqueue(approval.job_id);
     return approval.job_id;
   }
   function checkApprovalCurrent(project, approval, body) {
@@ -845,7 +845,7 @@ export function createBuilderApp(ctx) {
         body: `Build started (${approval.tier === 'best' ? 'Best' : 'Fast'}), from plan revision ${Number(project.spec_rev)}.`,
         specRev: Number(project.spec_rev), dedupeKey: `job:${job.id}:started`, meta: { jobKind: kind, tier: approval.tier },
       }, ctx.log);
-      ctx.enqueue(job.id);
+      await ctx.enqueue(job.id);
     }
     if (!claimed.length) {
       const again = await sql('SELECT job_id FROM approvals WHERE id = $1', [approval.id]);
@@ -946,7 +946,7 @@ export function createBuilderApp(ctx) {
         body: `Fix started (${approval.tier === 'best' ? 'Best' : 'Fast'}), from plan revision ${Number(project.spec_rev)}.`,
         specRev: Number(project.spec_rev), dedupeKey: `job:${job.id}:started`, meta: { jobKind: agentFix ? 'agent_build' : 'fix', tier: approval.tier },
       }, ctx.log);
-      ctx.enqueue(job.id);
+      await ctx.enqueue(job.id);
     }
     if (!claimed.length) {
       const again = await sql('SELECT job_id FROM approvals WHERE id = $1', [approval.id]);
@@ -982,7 +982,7 @@ export function createBuilderApp(ctx) {
     if (prior[0].n >= 10) fail(409, 'recheck_cap', 'This version has been checked again enough times. It stays as it is for now.');
     const window = Math.floor(clock.now().getTime() / 600_000);
     const job = await createJob(project, visitor, request, { kind: 'recheck', key: `${project.id}:recheck:${version.n}:${window}`, input: { versionN: version.n } });
-    if (!job.existing) ctx.enqueue(job.id);
+    if (!job.existing) await ctx.enqueue(job.id);
     return json(202, { jobId: job.id, ...(job.existing ? { existing: true } : {}) });
   });
 
