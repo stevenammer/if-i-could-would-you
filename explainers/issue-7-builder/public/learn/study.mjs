@@ -95,7 +95,7 @@ function renderProgressBreakdown(progress = loadProgress()) {
   const quizzed = issuesInScope.filter((i) => i.quiz.length);
   const cleared = quizzed.filter((i) => issueQuizCleared(progress, i)).length;
   container.textContent = '';
-  for (const line of [`Cards you've reviewed: ${reviewed} of ${cards.length}`, `Quizzes passed: ${cleared} of ${quizzed.length} issues`]) {
+  for (const line of [`Cards you've reviewed: ${reviewed} of ${cards.length}`, `Issue quizzes passed: ${cleared} of ${quizzed.length}`]) {
     const item = document.createElement('div');
     item.className = 'study-progress-item';
     item.textContent = line;
@@ -548,7 +548,7 @@ function renderDrillSessionMeta() {
   const cardNumber = Math.min(drillSession.rated + 1, drillSession.limit);
   const remaining = drillSession.limit - drillSession.rated;
   const stillDue = filterDrillByCategory(getDueCards(drillDeck)).length;
-  el('drill-session-count').textContent = `Card ${cardNumber} of ${drillSession.limit}. ${stillDue} still due.`;
+  el('drill-session-count').textContent = `Card ${cardNumber} of ${drillSession.limit} this round. ${stillDue} card${stillDue === 1 ? '' : 's'} due in all.`;
   setStudySession({ mode: MODE_LABELS.drill, progress: `Card ${cardNumber} of ${drillSession.limit}`, remaining: `${remaining} left`, onEnd: changeDrillCategories });
 }
 

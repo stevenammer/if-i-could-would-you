@@ -35,7 +35,7 @@ const KIND_LABELS = { post: 'Post', comment: '', attachment: 'Attachment', syste
 const AUTHOR_LABELS = { you: 'You', ai: 'AI', system: 'System' };
 
 // The one composer, in the active stage only. Post is always Post; the advance
-// button names the act that moves on: Spec it! (See to Spec), Send it! (Spec to
+// button names the act that moves on: Spec it! (See to Spec), On to Spend it! (Spec to
 // Spend), Spend it! (the explicit authorization in Spend). Build has no advance:
 // sharing lives in the Build post itself.
 export function sendLabel() {
@@ -43,7 +43,7 @@ export function sendLabel() {
 }
 export function advanceLabel(stage) {
   if (stage === 'see') return 'Spec it!';
-  if (stage === 'spec') return 'Send it!';
+  if (stage === 'spec') return 'On to Spend it!';
   if (stage === 'spend') return 'Spend it!';
   return '';
 }

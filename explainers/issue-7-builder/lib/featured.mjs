@@ -36,7 +36,7 @@ export function playPage(gift, builderOrigin, giftOrigin, css = '/g.css') {
 </div>
 <script src="/play-guard.js"></script>
 <main class="wrap play">
-  <p>I made this with AI, and you can make one for somebody too. No coding, about 15 minutes.</p>
+  <p>I made this with AI, and you can make one for somebody too. No coding, about 20 to 30 minutes.</p>
   <div class="actions">
     <a class="primary" href="${esc(builderOrigin)}/?start=see">Make one yourself</a>
     <a href="${esc(builderOrigin)}/learn/">Read the newsletter</a>

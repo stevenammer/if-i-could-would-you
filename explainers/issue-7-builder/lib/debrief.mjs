@@ -23,6 +23,9 @@ import { classifyProviderError, rejectedBeforeGeneration } from './errors.mjs';
 export const DEBRIEF_LABELS = Object.freeze({
   coach: "Written by AI from your project's own record. It can't change your project or spend anything.",
   fallback: "The AI coach wasn't available, so this one's built straight from your project's record. No AI wrote it.",
+  // A fallback after a real call: the coach ran (and cost the site the figure shown) but its answer
+  // didn't pass the checks. Saying "wasn't available" beside a cost read as a contradiction (reader run, Dec 16).
+  fallbackAfterCall: "The AI coach's answer didn't pass our checks, so this one's built straight from your project's record instead. No AI wrote it. The attempt still cost the site the small amount shown.",
 });
 // The coach call reuses the Fast short-call row (spec_turn: 24 KB in, 4096 tokens out, flash price). caps.mjs is
 // unchanged; this is a site-paid call, so it counts in the total, day and network caps and never in the reader's $5.
@@ -45,8 +48,13 @@ export async function buildEvidencePacket(sql, project) {
 
   const seeLabels = ["Who it's for", "What's the moment", 'What would make them smile'];
   const answers = Array.isArray(see?.answers) ? see.answers : [];
+  const fromPlan = [spec?.for_whom, spec?.moment, ''];
   seeLabels.forEach((label, i) => {
-    const a = typeof answers[i] === 'string' ? answers[i].trim() : '';
+    const said = typeof answers[i] === 'string' ? answers[i].trim() : '';
+    const a = said || (typeof fromPlan[i] === 'string' ? fromPlan[i].trim() : '');
+    // The Quest flow keeps its answers elsewhere, so a blank here is not "still open" when the
+    // plan or the quest settled it (reader run, Dec 16: who and moment showed open on a finished gift).
+    if (!a && project.quest && typeof project.quest === 'object') return;
     add(`see-${i + 1}`, a ? 'see_settled' : 'see_open', a ? `${label}: ${a}` : `${label}: still open`);
   });
   if (project.quest && typeof project.quest === 'object') {
@@ -68,7 +76,7 @@ export async function buildEvidencePacket(sql, project) {
   if (!approvals.length) add('approval-none', 'spend', 'Nothing was approved to spend.');
 
   const spend = { see: await stageUsed(sql, project.id, 'see'), spec: await stageUsed(sql, project.id, 'spec'), send: await stageUsed(sql, project.id, 'send') };
-  add('spend', 'spend', `AI spend so far: See ${dollars(spend.see)}, Spec ${dollars(spend.spec)}, Send ${dollars(spend.send)}.`);
+  add('spend', 'spend', `AI spend so far: See it! ${dollars(spend.see)}, Spec it! ${dollars(spend.spec)}, Spend it! and Build it! ${dollars(spend.send)}.`);
 
   const jobs = await sql(`SELECT kind, status, error_code, input_json FROM jobs WHERE project_id = $1 AND kind = ANY($2::text[]) ORDER BY seq`, [project.id, SEND_KINDS]);
   let fixN = 0;
@@ -76,8 +84,12 @@ export async function buildEvidencePacket(sql, project) {
     add(`send-${i + 1}`, 'engine_outcome', `${j.kind === 'agent_build' ? 'Best build' : j.kind} ended ${j.status}${j.error_code ? ` (${j.error_code})` : ''}.`);
     if (j.kind === 'fix' && fixN < 5) {
       fixN += 1;
-      const inp = j.input_json || {};
-      add(`fix-${fixN}`, 'fix', `Fix asked for: tapped "${clip(inp.tapped, 80)}", expected "${clip(inp.expected, 80)}", got "${clip(inp.got, 80)}".`);
+      // The report sits under input_json.report (jobs.mjs reads it there); reading the top level gave
+      // 'tapped "", expected "", got ""' on every fix (reader run, Dec 16).
+      const inp = j.input_json?.report || j.input_json || {};
+      const parts = [['tapped', inp.tapped], ['expected', inp.expected], ['got', inp.got]].filter(([, v]) => String(v ?? '').trim());
+      add(`fix-${fixN}`, 'fix', parts.length ? `Fix asked for: ${parts.map(([k, v]) => `${k} "${clip(v, 80)}"`).join(', ')}.`
+        : 'Fix asked for in a comment on the gift.');
     }
   });
 
@@ -184,7 +196,8 @@ async function coachCall(ctx, project, visitor, packet, netHash = null) {
 
 export function debriefView(row) {
   const body = row.body;
-  return { ...body, source: row.source, label: DEBRIEF_LABELS[row.source], evidence: row.packet.items, createdAt: new Date(row.created_at).toISOString() };
+  const label = row.source === 'fallback' && body?.cost ? DEBRIEF_LABELS.fallbackAfterCall : DEBRIEF_LABELS[row.source];
+  return { ...body, source: row.source, label, evidence: row.packet.items, createdAt: new Date(row.created_at).toISOString() };
 }
 
 // Creates the project's one debrief. A second call (or a racing one) gets the same debrief, never a second model call.

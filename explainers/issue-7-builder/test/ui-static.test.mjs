@@ -232,7 +232,7 @@ test('thread + one composer: comments under the post, Post and advance labels, a
   assert.match(app, /\$\('#thread-research'\)\.addEventListener\('click'/, 'research button wired');
   assert.match(app, /search\(\?:\\s\+for\)\?/, 'natural "search for ..." routes to research in See/Spec');
   assert.match(app, /Found by search\. Nobody has checked it\./, 'research results are labeled unchecked');
-  for (const label of ['Post', 'Spec it!', 'Send it!', 'Spend it!']) assert.ok(thread.includes(`'${label}'`), label);
+  for (const label of ['Post', 'Spec it!', 'On to Spend it!', 'Spend it!']) assert.ok(thread.includes(`'${label}'`), label);
   assert.ok(!thread.includes("'Reply'") && !thread.includes("'Share it!'"), 'no Reply/Share advance labels in the reference model');
   assert.doesNotMatch(thread, /innerHTML|insertAdjacentHTML|outerHTML/, 'thread rendering is textContent-only');
   assert.match(thread, /74a2649/, 'SSS source commit named in the header');

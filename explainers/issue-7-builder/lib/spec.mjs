@@ -205,7 +205,7 @@ export function seedSpec({ existing = null, existingMeta = null, confirmed = [],
   fill('title', firstSentence(pick('title', 'gift')) || firstSentence(pick('better', 'problem')), 120);
   fill('for_whom', pick('who', 'owner', 'informed'), 200);
   fill('moment', pick('occurrence'), 200);
-  fill('look', pick('look', 'details'), 300);
+  fill('look', pick('look'), 300);
 
   const blankBehaviors = !Array.isArray(spec.behaviors) || !spec.behaviors.some((b) => b.when?.trim() || b.then?.trim());
   if (blankBehaviors && !cleared.has('behaviors')) {
@@ -224,7 +224,10 @@ export function seedSpec({ existing = null, existingMeta = null, confirmed = [],
       spec.behaviors = candidates.slice(0, 12).map((v, i) => {
         const then = clipWord(v, 300);
         if (then.clipped && !clipped.includes('behaviors')) clipped.push('behaviors');
-        return { id: `b${i + 1}`, when: i === 0 && moment ? clipWord(moment, 300).text : 'they use it', then: then.text };
+        // Read as "When it's Sam's birthday, then a small card page...", not "When Sam's birthday, then A small...".
+        const when = i === 0 && moment ? clipWord(/^(when|on|at|it's|it is|they|she|he|we|i)\b/i.test(moment) ? moment : `it's ${moment}`, 300).text : 'they use it';
+        const text = then.text.replace(/^(A|An|The|It|They|This|That|Some)\b/, (w) => w.toLowerCase());
+        return { id: `b${i + 1}`, when, then: text };
       });
       fields.push('behaviors');
     }

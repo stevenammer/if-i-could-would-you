@@ -77,7 +77,7 @@ function wrapperPage({ shareId, versionId, reportUrl, bundle = false }) {
 <body data-raw="/raw/${esc(versionId)}${bundle ? '/' : ''}" data-share="${esc(shareId)}">
 <main class="wrap" id="before">
   <h1>Somebody made you something!</h1>
-  <p id="warning">Somebody made you a little gift with AI on my free workshop. I didn't make it or check it. It runs in a sealed box, but a badly made page could still see roughly where you are. Only open it if you trust who sent it.</p>
+  <p id="warning">Somebody made you a little gift with AI on my free workshop. I didn't make it or check it. It runs in a sealed box. Like any web page you visit, it could see your rough area from your internet connection. Open it if you know who sent it.</p>
   <div class="actions">
     <button type="button" id="open" class="primary">Open gift</button>
     <button type="button" id="decline">No thanks</button>

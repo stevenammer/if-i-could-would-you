@@ -962,7 +962,7 @@ function renderLivingPost() {
     }
     postSections(body, 'spec');
     if (!locked) body.appendChild(livingEl('p', project.specComplete
-      ? 'When this looks right, press Send it! below. Nothing is spent by moving on.'
+      ? 'When this looks right, press On to Spend it! below. Nothing is spent by moving on.'
       : 'The specification is not complete yet. Comment below and the AI will fill in the missing parts with you.', 'living-ready'));
   } else if (stage === 'spend') {
     kicker.textContent = 'SPECIFICATION READY FOR BUILD';
@@ -1826,10 +1826,10 @@ async function renderSend() {
   state.sendProjectId = projectId;
   renderStepper();
   // What the reader was charged (not the site-paid safety check), so Spent, Getting ready and left add up.
-  $('#spend-line').textContent = `Spent on building and discussing so far: ${money(data.charged?.sendMicros ?? data.spentMicros)}. You have ${moneyDown(data.person.remainingMicros)} left of your ${money(data.person.capMicros)} budget for this browser for everything here. Daily and total site limits can pause building sooner.`;
+  $('#spend-line').textContent = `Spent on building and build comments so far (getting ready is counted separately): ${money(data.charged?.sendMicros ?? data.spentMicros)}. You have ${moneyDown(data.person.remainingMicros)} left of your ${money(data.person.capMicros)} budget for this browser for everything here. Daily and total site limits can pause building sooner.`;
   const prep = $('[data-prep]');
   prep.hidden = !data.prep;
-  if (data.prep) prep.textContent = `Getting ready cost ${money(data.prep.spentMicros)}. ${moneyDown(data.person.remainingMicros)} is yours to build with.`;
+  if (data.prep) prep.textContent = `Getting ready (See it! and Spec it!) cost ${money(data.prep.spentMicros)}. ${moneyDown(data.person.remainingMicros)} is yours to build with.`;
   const list = $('ol[data-turns]');
   list.textContent = '';
   for (const t of data.turns) {
@@ -2049,7 +2049,7 @@ async function openProject(id, { restored = false, explicit = false } = {}) {
   // The server's persisted active stage opens the project, never an inferred
   // step: a complete specification does not move the reader into Spend, and a
   // finished See conversation does not move them into Spec. Only the explicit
-  // advance (Spec it! / Send it! / Spend it!) changes the active stage, so a
+  // advance (Spec it! / On to Spend it! / Spend it!) changes the active stage, so a
   // resume lands exactly where the reader left the work. GET /thread then
   // confirms the same stage authoritatively.
   const resumeStage = stageIndex(state.project.activeStage) >= 0 ? state.project.activeStage : null;
