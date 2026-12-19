@@ -13,6 +13,7 @@ import { coachState, parseCoachMessage, applyCorrection, sidebarView, readerTurn
 import { appendEntry, ensureBackfill, listEntries, queuedCount, queuedComments, queueStates, specRevisionEntry, THREAD_STAGES, resolveActiveStage, stageStatesFor, stageLockedExtra, firstResponseSections } from './thread.mjs';
 import { renderBuildPlan } from './buildplan.mjs';
 import { DENIED_PERMISSIONS_POLICY } from './headers.mjs';
+import { BACKGROUND_WORKER_LEASE_MS } from './jobs.mjs';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NO_STORE = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex', 'permissions-policy': DENIED_PERMISSIONS_POLICY };
@@ -314,9 +315,8 @@ export function registerStageRoutes(d) {
     // build route already does this (lib/app.mjs, the claim-race comment). Awaited so the
     // background call cannot be dropped when the instance freezes after responding; the
     // Netlify enqueue never throws and logs a refusal (lib/netlify-shared.mjs).
-    // An existing job is enqueued again only while it is still queued: a repeat worker call
-    // that lands after the first worker reached the provider ends that live turn as uncertain
-    // (lib/jobs.mjs, the repeat-run rule), so the reader would lose the reply and pay the reserve.
+    // Re-enqueue an existing job only while it is still queued, to recover a lost enqueue
+    // without scheduling extra deliveries for a running turn.
     const live = job.existing ? await activeJob(project.id) : null;
     if (!job.existing || (live && live.id === job.id && live.status === 'queued' && !live.provider_request_started_at)) await ctx.enqueue(job.id);
     return { jobId: job.id, existing: Boolean(job.existing) };
@@ -662,13 +662,15 @@ export function registerStageRoutes(d) {
     const state = coachState(project);
     const packet = await loadContextPacket(sql, project, Math.max(0, limitFor('quest_coach', 'fast').maxInputBytes - Buffer.byteLength(JSON.stringify(state.messages)) - 4096));
     const active = await activeJob(project.id);
-    // A job still queued after 15 seconds lost its background call (a dropped or refused
-    // enqueue), and nothing else would ever run it, so the reader's own polling hands it to the
-    // worker again. Covers discuss replies too, which activeJob leaves out. Safe to repeat: the
-    // worker claim is one atomic UPDATE (lib/jobs.mjs), so a repeat cannot double-run or
-    // double-spend, and a running job is never touched.
-    const stuck = await sql(`SELECT id FROM jobs WHERE project_id = $1 AND status = 'queued'
-      AND created_at < now() - interval '15 seconds' ORDER BY seq DESC LIMIT 1`, [project.id]);
+    // A queued job can miss its initial dispatch. An expired coach worker can also
+    // leave the thread blocked. Let the worker claim either case atomically.
+    const stale = new Date(ctx.clock.now().getTime() - BACKGROUND_WORKER_LEASE_MS).toISOString();
+    const stuck = await sql(`SELECT id FROM jobs WHERE project_id = $1 AND (
+      (status = 'queued' AND created_at < now() - interval '15 seconds') OR
+      (kind = 'quest_coach' AND status = 'running' AND provider_request_started_at IS NOT NULL
+        AND (heartbeat_at IS NULL OR heartbeat_at < $2::timestamptz)
+        AND (started_at IS NULL OR started_at < $2::timestamptz))
+      ) ORDER BY seq DESC LIMIT 1`, [project.id, stale]);
     if (stuck[0]) await ctx.enqueue(stuck[0].id);
     const afterSeq = Number(url.searchParams.get('after')) || 0;
     const limit = Number(url.searchParams.get('limit')) || 100;

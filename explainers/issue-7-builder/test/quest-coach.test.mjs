@@ -225,3 +225,47 @@ test('voice is the browser\u2019s own recognition in the one composer: static pi
   assert.doesNotMatch(app, /transcribe/, 'no transcription service is called');
   assert.doesNotMatch(html, /quest-coach-mic|coach-side|quest-box|coach-box/, 'legacy coach interfaces are gone');
 });
+
+test('duplicate delivery leaves an active coach turn untouched; abandoned work recovers once', async () => {
+  const { runJob } = await import('../lib/jobs.mjs');
+  const { client, id } = await bareProject(s);
+  s.setScript([{ kind: 'sleep', ms: 1000 }]);
+  const posted = await client.post(`/api/projects/${id}/quest-coach`, { message: 'A card for my sister' });
+  assert.equal(posted.status, 202);
+  const jobId = posted.data.jobId;
+  let job;
+  for (let i = 0; i < 100; i++) {
+    job = (await s.ctx.sql('SELECT * FROM jobs WHERE id = $1', [jobId]))[0];
+    if (job?.provider_request_started_at) break;
+    await new Promise(r => setTimeout(r, 20));
+  }
+  assert.ok(job.provider_request_started_at);
+  const rows = () => s.ctx.sql('SELECT * FROM reservations WHERE idempotency_key LIKE $1 ORDER BY idempotency_key', [`job:${jobId}:%`]);
+  const before = await rows();
+  assert.deepEqual(await runJob(s.ctx, jobId), { ran: false, reason: 'busy' });
+  assert.deepEqual(await rows(), before);
+  assert.deepEqual((await s.ctx.sql('SELECT * FROM jobs WHERE id = $1', [jobId]))[0], job);
+  assert.equal((await waitStatus(client, id)).data.status, 'done');
+  assert.equal(s.calls().filter(c => c.call === 'quest_coach').length, 1);
+  assert.equal((await view(client, id)).messages.length, 2);
+  const settled = await rows();
+  assert.equal(settled.length, 1);
+  assert.equal(settled[0].state, 'settled');
+
+  const key = `job:${jobId}:abandoned-test`;
+  assert.equal((await s.ctx.ledger.reserve({ key, micros: 1000, payer: 'site' })).ok, true);
+  assert.equal((await s.ctx.ledger.markStarted(key)), true);
+  const old = new Date(Date.now() - 17 * 60_000).toISOString();
+  await s.ctx.sql(`UPDATE jobs SET status = 'running', started_at = $2, heartbeat_at = $2 WHERE id = $1`, [jobId, old]);
+  assert.equal((await client.get(`/api/projects/${id}/thread`)).status, 200);
+  const failed = await waitStatus(client, id);
+  assert.equal(failed.data.status, 'failed');
+  assert.equal(failed.data.errorCode, 'uncertain');
+  const recovered = await rows();
+  const abandoned = recovered.find(r => r.idempotency_key === key);
+  assert.equal(abandoned.state, 'settled');
+  assert.equal(Number(abandoned.actual_micros), 1000);
+  assert.deepEqual(recovered.filter(r => r.idempotency_key !== key), settled);
+  assert.deepEqual(await runJob(s.ctx, jobId), { ran: false, reason: 'finished' });
+  assert.equal(s.calls().filter(c => c.call === 'quest_coach').length, 1);
+});

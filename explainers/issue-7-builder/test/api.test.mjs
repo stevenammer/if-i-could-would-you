@@ -327,7 +327,7 @@ test('flagged moderation gives download only; prohibited gives neither', async (
   assert.ok((await p3.client.get(`/api/projects/${p3.id}/download`)).status >= 400);
 });
 
-test('worker: missing or wrong secret refused; a repeat after the provider started makes no new call', async () => {
+test('worker: missing or wrong secret refused; a repeat while the provider is active leaves the original running', async () => {
   assert.equal((await s.client().post('/.netlify/functions/build-background', { jobId: '00000000-0000-0000-0000-000000000000' })).status, 401);
   assert.equal((await s.client().post('/.netlify/functions/build-background', { jobId: '00000000-0000-0000-0000-000000000000' }, { 'x-worker-secret': 'nope' })).status, 403);
   const { client, id } = await newProject(s);
@@ -339,8 +339,7 @@ test('worker: missing or wrong secret refused; a repeat after the provider start
   await new Promise((r) => setTimeout(r, 900));
   const st = await waitStatus(client, id);
   assert.equal(s.calls().filter((c) => c.call === 'build').length, 1);
-  assert.equal(st.data.status, 'failed');
-  assert.equal(st.data.errorCode, 'uncertain');
+  assert.equal(st.data.status, 'done');
   const spend = await s.client().get('/api/admin/spend', { authorization: 'Bearer admin-token' });
   assert.equal(spend.data.totalReservedMicros, 0, 'nothing left pending');
 });

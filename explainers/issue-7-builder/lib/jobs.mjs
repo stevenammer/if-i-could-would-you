@@ -31,6 +31,8 @@ import { queuedComments } from './thread.mjs';
 import { screenText } from './privacy.mjs';
 
 const TERMINAL = new Set(['done', 'failed', 'blocked', 'safety_rule', 'check_pending', 'resting']);
+// Netlify ends background invocations after 15 minutes. Leave a minute of margin before recovery.
+export const BACKGROUND_WORKER_LEASE_MS = 16 * 60_000;
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
 class JobStop extends Error {
@@ -126,8 +128,8 @@ export async function runJob(ctx, jobId) {
   if (job.kind === 'agent_build' && ctx.engineRemote) return { ran: false, reason: 'remote' };
   const at = ctx.clock.now();
 
-  // A repeat run after the provider request started never calls the model again (round 8, round 10): it settles at the
-  // reserve and marks the job failed-uncertain, a free recovery for the reader.
+  // A repeat run after the provider request started never calls the model again. An active
+  // ordinary worker remains busy; an abandoned one settles at the reserve as uncertain.
   // An agent build is driven through the engine, which resumes its own run: a repeat worker call while the job's
   // heartbeat is fresh is busy; a stale one picks the same engine run back up (no new spec check once the run exists).
   if (job.kind === 'agent_build' && job.provider_request_started_at) {
@@ -159,8 +161,17 @@ export async function runJob(ctx, jobId) {
     return { ran: true };
   }
   if (job.provider_request_started_at) {
-    await ctx.sql('UPDATE jobs SET attempts = attempts + 1 WHERE id = $1', [job.id]);
-    job = await loadJob(ctx.sql, jobId);
+    // The background function can run for 15 minutes. Do not reclaim a sent request until
+    // its owning invocation has exceeded that lifetime, with a minute of margin. The
+    // conditional claim also fences competing recoveries and a concurrent completion.
+    const stale = new Date(at.getTime() - BACKGROUND_WORKER_LEASE_MS).toISOString();
+    const claimed = await ctx.sql(`UPDATE jobs SET attempts = attempts + 1, heartbeat_at = $2::timestamptz
+      WHERE id = $1 AND status = 'running' AND provider_request_started_at IS NOT NULL
+      AND (heartbeat_at IS NULL OR heartbeat_at < $3::timestamptz)
+      AND (started_at IS NULL OR started_at < $3::timestamptz) RETURNING *`,
+    [job.id, at.toISOString(), stale]);
+    if (!claimed.length) return { ran: false, reason: 'busy' };
+    job = claimed[0];
     await settleLeftovers(ctx, job);
     await finishJob(ctx, job, 'failed', { code: 'uncertain', message: MESSAGES.uncertain });
     return { ran: false, reason: 'uncertain' };
