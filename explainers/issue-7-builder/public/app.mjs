@@ -766,11 +766,23 @@ const PRIMARY_NODES = {
 };
 const PLAY_NODES = new Set(['gift-stage', 'gift-note']);
 const nodeHomes = new Map();
+function canRetryFirstBuild() {
+  const project = state.project;
+  return viewStage() === 'build' && !isLockedView() && !project?.currentVersion
+    && ['build', 'agent_build'].includes(project?.job?.kind)
+    && ['failed', 'blocked', 'safety_rule', 'resting'].includes(project.job.status);
+}
 function placePrimary() {
   const slot = $('#living-slot');
   const play = $('#living-play');
   if (!slot || !play) return;
-  const wanted = isLockedView() ? [] : (PRIMARY_NODES[viewStage()] || []);
+  const retryFirstBuild = canRetryFirstBuild();
+  const wanted = isLockedView() ? [] : [...(PRIMARY_NODES[viewStage()] || [])];
+  if (retryFirstBuild) wanted.push('spend');
+  $('#spend-send').hidden = !retryFirstBuild;
+  $('#spend-instruction').textContent = retryFirstBuild
+    ? 'Your plan is saved. Review the budget and press Spend it! to authorize another try.'
+    : 'Pressing Spend it! by the comment box authorizes this one try up to the budget above.';
   for (const [id, home] of nodeHomes) {
     if (wanted.includes(id)) continue;
     const el = document.getElementById(id);
@@ -1136,27 +1148,49 @@ for (const r of $$('input[name="fix-tier"]')) r.addEventListener('change', () =>
 
 let turnstileReady = null;
 function loadTurnstile() {
-  if (state.config?.turnstileTestMode) return Promise.resolve(null);
-  turnstileReady ??= new Promise((resolve) => {
+  turnstileReady ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     script.async = true;
-    script.addEventListener('load', () => resolve(window.turnstile || null));
-    script.addEventListener('error', () => resolve(null));
+    const failed = () => {
+      clearTimeout(timer);
+      script.remove();
+      reject(new Error("Cloudflare's check couldn't load. Try again, or open this page in your regular browser."));
+    };
+    const timer = setTimeout(failed, 15_000);
+    script.addEventListener('load', () => {
+      if (!window.turnstile) return failed();
+      clearTimeout(timer);
+      resolve(window.turnstile);
+    }, { once: true });
+    script.addEventListener('error', failed, { once: true });
     document.head.appendChild(script);
+  }).catch((error) => {
+    turnstileReady = null;
+    throw error;
   });
   return turnstileReady;
 }
 // Returns a fresh token for one action. In test mode the dummy token stands in (the server's test secret decides).
 async function turnstileToken(containerId, action) {
+  if (state.config?.turnstileTestMode) return DUMMY_TOKEN;
   const ts = await loadTurnstile();
-  if (!ts) return DUMMY_TOKEN;
-  return new Promise((resolve) => {
-    const el = document.getElementById(containerId);
-    el.textContent = '';
-    ts.render(el, { sitekey: state.config.turnstileSiteKey, action, appearance: action === 'session' ? 'always' : 'interaction-only',
-      callback: (token) => resolve(token), 'error-callback': () => resolve(''), 'expired-callback': () => resolve('') });
-  });
+  let widgetId;
+  let timer;
+  try {
+    return await new Promise((resolve, reject) => {
+      const failed = () => reject(new Error("Cloudflare's check didn't finish. Try again."));
+      timer = setTimeout(failed, 90_000);
+      widgetId = ts.render(document.getElementById(containerId), {
+        sitekey: state.config.turnstileSiteKey, action,
+        appearance: action === 'session' ? 'always' : 'interaction-only',
+        callback: resolve, 'error-callback': failed, 'expired-callback': failed, 'timeout-callback': failed,
+      });
+    });
+  } finally {
+    clearTimeout(timer);
+    if (widgetId != null) ts.remove(widgetId);
+  }
 }
 
 // ------------------------------------------------------------------ start
@@ -1493,8 +1527,11 @@ $('#debrief-get').addEventListener('click', async () => {
 // Try again used to re-show the Spend form that was already showing, so the reader saw nothing happen (Dec 16).
 // It now says plainly what's next and puts them on it. Pressing Spend it! is still the go-ahead: Try again never spends.
 $('#send-retry').addEventListener('click', () => {
-  if (activeStage() !== 'spend') { returnToActive(); $('#thread-input')?.focus(); return; }
-  showSendPage({ focus: false });
+  if (activeStage() === 'spend') showSendPage({ focus: false });
+  else {
+    returnToActive();
+    if (!canRetryFirstBuild()) { $('#thread-input')?.focus(); return; }
+  }
   $('#send-status').textContent = 'Ready for another try. Check the budget, then press Spend it! to start it. Nothing is spent until you press it.';
   const budget = $('#spend-budget');
   budget?.scrollIntoView({ block: 'center' });
@@ -1903,13 +1940,14 @@ for (const r of $$('form[data-spend] input[type="radio"]')) r.addEventListener('
 });
 $('form[data-spend]').addEventListener('submit', async (e) => {
   e.preventDefault();
+  const button = $('#spend-send');
+  if (button.disabled || isLockedView() || (activeStage() !== 'spend' && !canRetryFirstBuild())) return;
   const err = $('#spend-error');
   clearError(err);
   const raw = $('#spend-budget').value.trim();
   const dollarsIn = Number(raw);
   if (!raw || !Number.isFinite(dollarsIn)) return showError(err, 'Type a budget in dollars, like 0.50.');
   const budgetMicros = Math.round(dollarsIn * 100) * 10_000;
-  const button = $('#spend-send');
   button.disabled = true;
   try {
     const t = spendTier();
@@ -1917,7 +1955,8 @@ $('form[data-spend]').addEventListener('submit', async (e) => {
     $('#send-status').textContent = 'Starting your try. A quick Cloudflare check runs first and can take a few seconds. Nothing is spent until it passes.';
     const approval = await api('POST', `/api/projects/${pid()}/approve`, { ...reviewedPlan(), tier: t, operation: 'build', budgetMicros, provider: state.provider });
     const token = await turnstileToken('turnstile-build', 'build');
-    await api('POST', `/api/projects/${pid()}/build`, { tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, specHash: approval.specHash, applyProposalEntryId: state.applyProposalEntryId || undefined });
+    const build = await api('POST', `/api/projects/${pid()}/build`, { tier: approval.tier, turnstileToken: token, approvalId: approval.approvalId, specHash: approval.specHash, applyProposalEntryId: state.applyProposalEntryId || undefined });
+    state.project.job = { id: build.jobId, kind: approval.tier === 'best' ? 'agent_build' : 'build', status: 'queued' };
     state.applyProposalEntryId = null;
     go('try');
     await loadThread().catch(() => null);

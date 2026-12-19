@@ -207,7 +207,7 @@ async function run(viewport) {
       `complete export: ${Object.keys(zip1).join(', ')}`);
     await page.screenshot({ path: join(shots, `see-done-${viewport.name}.png`), fullPage: true });
     await page.click('#thread-advance');
-    await activeStage('spec', 'Send it!');
+    await activeStage('spec', 'On to Spend it!');
     await page.waitForFunction(() => document.querySelector('#living-kicker').textContent.includes('LIVING SPECIFICATION')
       && document.querySelector('#living-body').textContent.includes('Requirements'), null, { timeout: 15_000 });
     const specBody = await page.textContent('#living-body');
@@ -222,7 +222,7 @@ async function run(viewport) {
     check((await page.textContent('#thread-list')).includes('birthday page for my sister Maya'),
       'locked See keeps its own conversation as history');
     await page.click('#locked-return');
-    await activeStage('spec', 'Send it!');
+    await activeStage('spec', 'On to Spend it!');
     await noOverflow('Spec');
 
     // ---- Spec research by natural language, outside feedback as a paste-import
@@ -243,7 +243,7 @@ async function run(viewport) {
     await page.waitForFunction(() => document.querySelector('#thread-list').textContent.includes('Make it feel warm')
       && !document.querySelector('#thread-send').disabled, null, { timeout: 30_000 });
     check((await page.textContent('#thread-list')).includes('Nice idea. A few quick questions'), 'Spec coach reply in the thread');
-    await activeStage('spec', 'Send it!'); // a Spec comment never infers a move to Spend
+    await activeStage('spec', 'On to Spend it!'); // a Spec comment never infers a move to Spend
 
     // ---- spec edit via Edit specification: complete the plan in the post
     await page.click('.edit-spec');
@@ -264,7 +264,7 @@ async function run(viewport) {
     // A complete specification does not infer Spend: resume lands back in Spec,
     // with Spend still a disabled future stage, until Send it! is pressed.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await activeStage('spec', 'Send it!');
+    await activeStage('spec', 'On to Spend it!');
     await stepperStates({ 'See it!': 'done', 'Spec it!': 'now', 'Spend it!': 'todo', 'Build it!': 'todo' });
     await page.screenshot({ path: join(shots, `spec-edit-${viewport.name}.png`), fullPage: true });
 

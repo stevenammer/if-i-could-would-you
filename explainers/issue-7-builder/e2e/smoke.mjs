@@ -124,15 +124,15 @@ async function run(browserType, { fix = false, best = false } = {}) {
   check(await page.locator('#pwn, #pwn2').count() === 0, 'coach HTML never becomes an element');
   // Advance to Spec; a reload resumes at the active Spec stage, See locked behind it.
   await page.click('#thread-advance');
-  await activeStage('spec', 'Send it!');
+  await activeStage('spec', 'On to Spend it!');
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await activeStage('spec', 'Send it!');
+  await activeStage('spec', 'On to Spend it!');
   await page.click('#stage-list button[aria-label^="See it! Locked"]');
   await page.waitForSelector('#locked-banner:not([hidden])');
   check(!(await page.isVisible('#thread-composer')), 'completed See is locked with no composer');
   if (!best) check((await page.textContent('#thread-list')).includes(HOSTILE), 'locked See history keeps the coach reply as text');
   await page.click('#locked-return');
-  await activeStage('spec', 'Send it!');
+  await activeStage('spec', 'On to Spend it!');
   // Edit specification in the post: complete the plan, hostile title and all.
   await page.click('.edit-spec');
   await page.waitForSelector('#spec-edit-panel:not([hidden])');
