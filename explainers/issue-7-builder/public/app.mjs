@@ -780,9 +780,8 @@ function placePrimary() {
   const wanted = isLockedView() ? [] : [...(PRIMARY_NODES[viewStage()] || [])];
   if (retryFirstBuild) wanted.push('spend');
   $('#spend-send').hidden = !retryFirstBuild;
-  $('#spend-instruction').textContent = retryFirstBuild
-    ? 'Your plan is saved. Review the budget and press Spend it! to authorize another try.'
-    : 'Pressing Spend it! by the comment box authorizes this one try up to the budget above.';
+  $('#spend-instruction').hidden = retryFirstBuild;
+  $('#retry-spend-instruction').hidden = !retryFirstBuild;
   for (const [id, home] of nodeHomes) {
     if (wanted.includes(id)) continue;
     const el = document.getElementById(id);

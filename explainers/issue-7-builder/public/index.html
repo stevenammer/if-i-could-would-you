@@ -211,7 +211,8 @@
           <input id="spend-budget" name="budget" type="number" step="0.01" inputmode="decimal" aria-describedby="spend-hint">
           <p id="spend-hint" class="hint" data-money></p>
           <p id="spend-error" class="error" role="alert" hidden></p>
-          <p id="spend-instruction" class="hint">Pressing Spend it! by the comment box authorizes this one try up to the budget above.</p>
+          <p id="spend-instruction" class="hint">Pressing Spend it! by the comment box is your go-ahead to spend up to the budget above on this one try. Nothing is spent until you press it, and the try stops before going over what you allowed.</p>
+          <p id="retry-spend-instruction" class="hint" hidden>Your plan is saved. Review the budget and press Spend it! to authorize another try.</p>
           <div id="turnstile-build" class="turnstile"></div>
           <button type="submit" id="spend-send" class="primary" hidden>Spend it!</button>
         </form>
