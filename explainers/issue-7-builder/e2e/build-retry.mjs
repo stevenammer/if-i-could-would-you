@@ -41,6 +41,7 @@ try {
   assert.equal((await waitStatus(client, id)).data.status, 'failed');
   await page.locator('#send-retry').click();
   await page.locator('#living-slot #spend-send').waitFor({ timeout: 5000 });
+  assert.equal(await page.locator('[data-turns] li[data-status="failed"]').count(), 1);
   await page.locator('#living-slot #spend-send').click();
   await page.getByText("Cloudflare's check didn't finish. Try again.").waitFor({ timeout: 5000 });
   assert.equal(await page.locator('#spend-send').isEnabled(), true);

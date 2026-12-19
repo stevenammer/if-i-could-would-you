@@ -1422,6 +1422,7 @@ async function waitForBuild({ stay = false } = {}) {
   showStageBudget();
   await loadThread().catch(() => null);
   state.provider = status.errorCode === 'reapprove' && status.reapprove ? status.reapprove.provider : undefined;
+  if (canRetryFirstBuild()) await renderSend();
   $('form[data-spend]').hidden = false;
   if (status.status === 'done' || status.status === 'check_pending') {
     announce('Done. Your gift is at the top of the Build post: try it, comment to change it, or share it.');
