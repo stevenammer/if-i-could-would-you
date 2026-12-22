@@ -1,56 +1,48 @@
-# If I Could, Would You? The Workshop With Its Back Door Open
+# If I Could, Would You? A field guide to the workshop
 
-*Field guide · Nov 29, 2026 · Review copy*
+*Updated December 17, 2026. Written with AI help, in my voice, from the newsletter itself. The issues are the record. This is the map.*
 
-*Project direction and original newsletter by Steven Ammer. AI-assisted field report for this volume.*
+## The short version
 
-## 1. A robot asks for your voice
+Every week I find out what I can do with AI, then find out if I can teach it in a way that makes you want to try. The newsletter is where you read it. This repo is where you can take it apart: every issue, the prompts, the interactive explainers, and the drafts that didn't make it.
 
-A sensible way to start a newsletter about AI would be to have the AI write it. You'd get a respectable introduction, several headings about possibility, and enough phrases about transformation to qualify the whole effort for municipal funding.
+I'm not in IT. I have no credentials. I'm learning in public at a break-neck pace, and if you see me steering people wrong, please tell me.
 
-Steven started with a less comfortable question. Could he hand over the thing that sounded most like him? The first issue's workshop prompt is in the repository. You can run it, disagree with it, or try it against something you wrote before computers began offering to improve your personality. The result is yours to judge. This seems obvious until you watch a model tell you just how well it captured your humor, a subject on which it has read one document and would like a promotion.
+## Why it exists
 
-Steven publishes the issues and documents the AI help in the process archive. This field guide is AI-assisted. You can compare both. Preserving the originals in the workshop gives the reader a reference that survives our competing opinions about voice.
+I spent years writing a weekly newsletter for a sales floor. One tip a week, something you could try on your next call. (That's [Reluctant Salesman](https://github.com/stevenammer/reluctant-salesman).) When I fell down the AI rabbit hole, I did the only thing I know how to do with a new skill. I tried to teach it.
 
-## 2. Send is a perfectly innocent verb
+## The seven issues so far
 
-The second issue takes apart an action an awful lot of people perform before breakfast. You hit Send. The interface moves on. Somewhere behind that small change of state, pieces of software have to decide what your words mean as inputs, what other material belongs alongside them, and where to deliver the result.
+1. **[Writing with AI](issues/issue-01.md).** Can I outsource the thing that's most me, my writing? Don't give your AI somebody else's rules for sounding human. Give it your own writing and let it interview you. Then be the terrible coworker who tears apart every draft. Try the [Voice Workshop Prompt](https://if-i-could-would-you.netlify.app/).
+2. **[What happens when you hit Send](issues/issue-02.md).** AI has a limited attention span. Talk to it too long and it starts forgetting. The [explainer](https://if-i-could-issue-2.netlify.app/send-button/) lets you stop at the step you don't get.
+3. **[The Loop](issues/issue-03.md).** A loop is a circle with an off ramp. An agent is a circle with an AI in it. This is also the issue where I dug up [my college code](https://github.com/stevenammer/before-the-vibes). Drag the pieces around in the [loop explainer](https://if-i-could-issue-3.netlify.app/loop/).
+4. **[Context Management](issues/issue-04.md).** Have your AI interview you and build a master context file, so you never have to explain yourself again. The [Context Vision Quest](https://if-i-could-issue-4.netlify.app/) does exactly that.
+5. **[Bright Beginnings](issues/issue-05.md).** My wife asked me to make a kids' book come alive, so I animated a 1904 picture book with AI agents for zero new dollars. It got [its own field guide](BRIGHT_BEGINNINGS_FIELD_GUIDE.md).
+6. **[Security](issues/issue-06.md).** Don't let nobody read your diary. Don't let nobody write in your diary. Don't let nobody lock you out of your diary. Then [play the adventure](https://stevenammer.github.io/if-i-could-would-you/).
+7. **[Moonshot](issues/issue-07.md).** Everything from the first six weeks, put together into one thing you can build. You get five dollars of AI to [make somebody a present](https://if-i-could-issue-7.netlify.app/), or you can [review the first six issues](https://if-i-could-issue-7.netlify.app/learn/) with flashcards, quizzes and an AI coach.
 
-The repository has an interactive explainer for this. It's a useful change of teaching surface. A wall of text can tell you steps exist. Give the reader controls and they can stop at the step they don't understand. A person who thinks the model has the whole conversation available can put a finger on the question. Which parts did the system actually send this time?
+## The back door is open on purpose
 
-The workshop publishes the source for the explainer. A reader who knows more can check how the diagram was built. A reader who knows less can follow it once and get on with the day. This is a better division of labor than asking both of them to read a definition of inference.
+Most newsletters make it look like every issue showed up on time, wearing a tie. Mine didn't.
 
-## 3. A loop is a circle with an off ramp
+The [process folder](process/) keeps the stuff that usually gets thrown away. There's an AI first draft for an issue I scrapped, plus the AI's own list of what it couldn't verify. There's an idea I parked for Issue 3 that later became Issue 4. There's the record of every edit on the Issue 3 explainer and the video search I rejected.
 
-The third issue runs from old C coursework to an AI loop. Consider a program that checks whether it has finished and tries again if it hasn't. Add an agent capable of generating a detailed argument that it has nearly finished. You now have the essential machinery for a Monday morning.
+That's the part I'd actually want you to steal. A prompt tells you how a request started. The edit trail tells you what was wrong enough to change.
 
-The mechanics are ordinary. There has to be a condition for continuing, a condition for stopping, and evidence those conditions mean what the designer thinks they mean. The hard part is deciding which condition to use. A tool can return normally after doing nothing useful. A model can hit a usage limit and need to wait. A render can finish and produce a black screen on the device that matters.
+## What broke along the way
 
-That's where the old coursework helps. An old program isn't interesting because it anticipates a modern stack. It's interesting because the behavior is small enough to inspect. If a loop can keep going forever, the explanation belongs near its stopping condition. You can carry that habit all the way to a laptop spending the evening directing a small parliament of robots.
+- On Issue 5, the build loop spent six and a half hours polishing one scene while eleven others sat untouched. Nobody told it the whole movie mattered more than one shot.
+- Also on Issue 5, a finished video played as sound over a black screen on my phone. The file existed. Done, right? Not if the job was letting somebody watch it.
+- On Issue 3, the AI kept pitching video examples that weren't what I meant, so I dropped them and went with comedy. The [iteration history](process/issue-03/ITERATION_HISTORY.md) and [rejected video trail](process/issue-03/REJECTED_VIDEO_TRAIL.md) keep that.
 
-## 4. The issue that stayed in the drawer
+## If you only check one thing
 
-The workshop includes a draft for an issue Steven scrapped and the AI's own list of things it couldn't verify. There was also an early context-management idea parked under Coming Next. Context management appeared as Issue 4. The numbered issue and the older idea both have a place in the record.
-
-A polished series usually gives the impression that each week's subject arrived on schedule, wearing a tie. Save one rejected draft and you can see the decision. What was the article supposed to make easier? Which claims were supportable? Was there something to show the reader? A draft can make progress on all three and still fail to earn a slot.
-
-The fourth issue uses context as a subject in its own right. A master context file can give an assistant a place to start. It can also preserve two contradictory instructions indefinitely with admirable fidelity. The workshop's own chronology demonstrates why dates, source labels, and retired drafts matter. Memory greatly improves the speed at which you can retrieve a wrong answer you already wrote down.
-
-## 5. The pigs made the teaching problem obvious
-
-Issue 5 takes the teaching out of the model interface. The reader gets a finished animated picture book, the old pages beside the new version, and a replay that shows how the work got there. The process note records something the finished version couldn't show you. The loop spent six and a half hours while eleven scenes sat untouched. Later, one of the exports was black on the phone.
-
-The experiment made a useful point without waiting for anybody to agree with the prose. A good demo can run right into a bad definition of done. If you're making an explainer, let somebody use it early. If you're making a video, try the device. If you're making a newsletter about how you worked, leave the broken parts in the evidence. The pigs are fine. The tape survived.
-
-## Why the edit trail belongs in the workshop
-
-Issue 3's process folder records the ideas Steven dropped, a video search he rejected and the handoff for the interactive explainer. This is where a reader can see the difference between the topic, the teaching device and the build. First decide what the reader should be able to explain back. Then specify an interaction that lets them see it. Save the piece the agent made and the changes Steven chose afterward.
-
-That's a more useful reference than a pile of successful prompts. A prompt explains how a request began. The record of an edit explains what was wrong enough to change. If you teach somebody with AI, show them an edit at that level. They'll learn more from the moment a nice-looking explainer taught the wrong thing than from a screenshot of your model picker. [Issue 3 iteration history](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/issue-03/ITERATION_HISTORY.md)
+Try the [Voice Workshop Prompt](https://if-i-could-would-you.netlify.app/) from Issue 1. Then take the challenge: give somebody who knows you one thing you wrote and one thing your AI wrote, and see if they can tell which is which.
 
 ## Receipts
 
-- [Newsletter workshop and dates](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/README.md)
-- [Published issues](https://github.com/stevenammer/if-i-could-would-you/tree/0ca513d33296506d2758ae239b58d200c8717e8f/issues)
-- [Process archive and scrapped draft](https://github.com/stevenammer/if-i-could-would-you/tree/0ca513d33296506d2758ae239b58d200c8717e8f/process)
-- [Issue 5 production account](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/how-issue-5-was-made.md). Timing and playback failure are creator-reported.
+- [README](README.md): the issues, dates and links.
+- [The issues](issues/), copied from the published editions.
+- [Process archive](process/), including the scrapped draft and [how Issue 5 was made](process/how-issue-5-was-made.md). The timing and playback failures are my own account.
+- [Explainers](explainers/), source for every interactive page.

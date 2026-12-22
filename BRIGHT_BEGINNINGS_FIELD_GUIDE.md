@@ -1,47 +1,41 @@
-# Bright Beginnings and the Pig That Played as a Black Rectangle
+# Bright Beginnings: a field guide to the pig that played as a black rectangle
 
-*Companion to the newsletter workshop · Nov 29, 2026 · Review copy*
+*Updated December 17, 2026. Written with AI help, in my voice, from [Issue 5](issues/issue-05.md) and my [production notes](process/how-issue-5-was-made.md). The timing, counts and failures below are my own account of the build.*
 
-*Project direction and original production account by Steven Ammer. AI-assisted field report for this volume.*
+## The short version
 
-## 1. Eleven scenes are standing in a queue
+My wife asked me to make a kids' book come alive for her preschool project. So I took L. Leslie Brooke's 1904 *The Story of the Three Little Pigs*, a public-domain scan from the Library of Congress, and turned it into an animated, captioned read-aloud with AI agents. New money spent: zero.
 
-Six and a half hours into part of the work, the animated book had one scene getting attention and eleven scenes sitting untouched. The obvious remedy for a scene with eleven colleagues waiting is to improve the scene, if you're the system responsible for improving that scene. The problem was that nobody had told the book to wait.
+[Watch it next to the original pages](https://if-i-could-issue-5.netlify.app/watch/), or [download the book and read-aloud](https://github.com/stevenammer/if-i-could-would-you/releases/tag/bright-beginnings-three-little-pigs).
 
-The maker changed the plan to a rough cut of the whole book first. Here's the distinction you can reuse. An animation cycle can succeed at the assigned shot and still leave the film worse off because you can't watch the film. A rough cut puts timing, intelligibility, missing scenes, and the ending in front of you early. It can be ugly. It has the considerable advantage of existing.
+## Who did what
 
-## 2. Choose a source you can put next to the result
+I directed it and reviewed everything. Flow colored fifteen of the line drawings and animated nine moments. Coding agents handled the cutouts, timing, captions and sound. Saying "one app made it" would be shorter. It would also teach you nothing about how it actually got made.
 
-The project used L. Leslie Brooke's 1904 *The Story of the Three Little Pigs*. The production note identifies the Library of Congress scan and records why that version was chosen. The public watch page puts material from the old pages beside the animated version. You can see what changed.
+I picked an old book on purpose. When you can put the original page next to the new version, you can point at what went wrong. If a pig has a pink head and a white body, you don't need a debate about how smart the AI is. You need somebody to check the pig.
 
-In production, Flow was used to color fifteen line drawings and animate nine selected moments, according to the process account. Coding agents worked on cutouts, timing, captions and sound. Steven directed the work and reviewed the results. Those are separate contributions. A claim that one app made the whole thing would be shorter, and an excellent way to learn absolutely nothing about how the book got made.
+## What broke
 
-The old page is also a practical test. If a brick is meant to be on a wall and the comparison frame shows the wrong moment, you can point to the problem. Somewhere a pig has a pink head and a white body, and the temptation is to discuss how capable the system is now. The pig would benefit from somebody checking the body.
+**Eleven scenes waiting in line.** About six and a half hours in, the loop was still polishing one scene while eleven others sat untouched. Nobody told it the whole movie mattered more than one perfect shot. So I changed the plan: rough cut of the entire book first. Ugly, sure. But it existed, and you can't judge timing or an ending you've never seen.
 
-## 3. The phone is an unsentimental film critic
+**The black rectangle.** One export played on my phone as sound over a black screen. The file rendered fine. If "done" means the file exists, it was done. If "done" means a kid can watch it, I'd just made a very labor-intensive audiobook.
 
-The production note describes an export that played as sound on a phone with a black picture. The file had been rendered. If the acceptance check stopped at file creation, the job was finished. If the job was to show somebody the video, you'd just sent an audiobook with exceptionally labor-intensive silence between the pictures.
+**The small stuff.** Subtitles jumped backward between words. Sound effects got buried under the narration. None of that is hard to fix once you describe it exactly. "Make the multimedia experience better" would still be in meetings.
 
-There were other small disasters. Subtitles jumped backwards between words. The sound mix was old enough that effects were buried by the narration. Those things only need to be described precisely. A misplaced clunk can be fixed. A general need to enhance the multimedia experience will be in meetings for the rest of its natural life.
+**The quota that looked like a crash.** One usage limit made the loop think the job had died, and it stopped. The expensive model is great as a reviewer, but it can't review anything if the cheap scheduler reads its absence as the end of the world.
 
-The reader's takeaway costs nothing. Try the output on the device early, with the ordinary volume and playback controls your audience has. Check a transition in the middle, and a beat near the end. Ask whether you can see, hear and follow the same moment. Record what you saw before asking a model what to do about it.
+## What it cost
 
-## 4. The bill came to zero additional dollars
+The production notes count 296 cycles, 95 Codex jobs, 166 video-project commits and 35 full versions over about two days. That's not a measure of quality, and it won't tell you how long your project takes. The zero dollars means subscriptions I already paid for, free tiers and included credits. The laptop time and the quotas were very real.
 
-The public process account reports 296 cycles, 95 Codex jobs, 166 video-project commits, and 35 full versions over about two days. Those are reported production counts. They make part of the work inspectable. They don't measure quality or tell you how long your project will take.
+## What to take from it
 
-The same account says zero new spend. It describes subscriptions already paid for, free tiers and included credits. The labor, laptop time and subscriptions were real. So were the quotas. One limit looked like a crash to the loop and stopped it. That's a design problem worth keeping in view. An expensive model can be valuable as a reviewer. It can't review anything if the cheaper scheduler interprets its scheduled absence as the end of civilization.
-
-The finished watch page and the replay are what went public. They give you the thing and a way to audit the story of how it came to exist. The result can stand on its own as a little film. The workshop is there if you've got a project of your own and would like to avoid spending six and a half hours with the first pig.
-
-## The production order that survived the phone
-
-The production account describes a planning pass across chat apps and a one-file handoff. The coding agent examined the reference video, source book and laptop before building. The loop divided building and review between model lanes. That was useful for getting work done. The first stalled scene revealed the missing constraint. A reviewer needs to see a rough complete cut before judging whether a polished shot belongs in it.
-
-There are three checkpoints a reader can take from that sequence. Make the whole story visible early. Give a reviewer an actual artifact that shows timing and sound together. Put one deliverable on the audience's device before the production runs away with your afternoon. The next shot can still be beautiful. At least there's now a film for it to be in. [Planning and build notes](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/how-issue-5-was-made.md)
+1. Make the whole story visible early, even if it's rough.
+2. Give your reviewer something real to look at, with the timing and sound together.
+3. Put the thing on your audience's actual device before you fall in love with shot number one.
 
 ## Receipts
 
-- [Issue 5 production account](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/how-issue-5-was-made.md). Source choice, recorded failures, counts and spending basis.
-- [Published Issue 5](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/issues/issue-05.md)
-- [Watch and replay source](https://github.com/stevenammer/if-i-could-would-you/tree/0ca513d33296506d2758ae239b58d200c8717e8f/explainers/issue-5-five-minutes)
+- [How Issue 5 was made](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/process/how-issue-5-was-made.md): source choice, failures, counts and what "zero new spend" covers.
+- [Issue 5 as published](https://github.com/stevenammer/if-i-could-would-you/blob/0ca513d33296506d2758ae239b58d200c8717e8f/issues/issue-05.md)
+- [Watch page and build replay source](https://github.com/stevenammer/if-i-could-would-you/tree/0ca513d33296506d2758ae239b58d200c8717e8f/explainers/issue-5-five-minutes)

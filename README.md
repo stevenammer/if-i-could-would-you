@@ -1,6 +1,6 @@
 # If I Could, Would You?
 
-Read the [project field guide](FIELD_GUIDE.md) for the build story, the failures, and the source receipts. The [Bright Beginnings field guide](BRIGHT_BEGINNINGS_FIELD_GUIDE.md) follows the animated book from rough cut to phone playback.
+New here? The [field guide](FIELD_GUIDE.md) tells the story in plain English: what I built, what broke, and where to check me. The [Bright Beginnings field guide](BRIGHT_BEGINNINGS_FIELD_GUIDE.md) follows the animated book from rough cut to phone playback.
 
 A weekly newsletter where I find out what I can do with AI, then find out if I can teach it in a way that inspires other people to try.
 
@@ -49,6 +49,10 @@ I build most of this with AI agents. I write the specs, try to break what comes 
 - [See it. Spec it. Send it.](https://github.com/stevenammer/see-spec-send): a free, open-source way for any organization to fix the problems everyone already knows about with AI. Being built in public.
 - [Interview Coach](https://github.com/stevenammer/interview-coach): an open-source app for practicing interviews with AI feedback.
 - [Before the Vibes](https://github.com/stevenammer/before-the-vibes): my C assignments from 2013 and 2014, bugs and all, with an honest review.
+- [The Reluctant Salesman](https://github.com/stevenammer/reluctant-salesman): the weekly tips, newsletters and training program I wrote at Bluegreen in 2017 and 2018.
+- [Local agents experiment](https://github.com/stevenammer/local-agents-experiment): can a free or local model do the coding while the expensive one only thinks.
+- [Routing model surgery](https://github.com/stevenammer/routing-model-surgery): trying to edit one decision inside a small model, and publishing the zeros.
+- [Voice agent reserve study](https://github.com/stevenammer/voice-agent-reserve-study): a fix for dead air on a voice agent that worked, and callers still didn't notice.
 
 ## Use it
 
@@ -57,3 +61,7 @@ Want to host your own copy of the pages? [docs/DEPLOY.md](docs/DEPLOY.md) has th
 Take the prompts and the writing. Remix them, teach with them, argue with them. The writing is CC BY 4.0, which means give me credit and say if you changed it. The code is MIT. See [LICENSE](LICENSE).
 
 If you try the Issue 1 challenge, I'd love to see what you get. Post it in the comments on LinkedIn, or open a discussion here.
+
+## More of my work
+
+This is one of ten public projects. The [field guide to my profile](https://github.com/stevenammer/stevenammer/blob/main/FIELD_GUIDE.md) shows how they fit together.
