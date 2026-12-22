@@ -22,6 +22,7 @@ import { runJob } from '../lib/jobs.mjs';
 import { killSwitchOn } from '../lib/engine/incidents.mjs';
 import { startHoneyEndpoint, plantHostDecoys, reportFileAccess } from '../lib/engine/honey.mjs';
 
+export const DEFAULT_IDLE_POLL_MS = 600_000;
 const STALE_MS = 60_000; // the app's own stale-heartbeat window (lib/jobs.mjs)
 
 // Why the worker must not touch a running build: the incident kill switch (or BUILDER_KILL), or pause generation.
@@ -35,7 +36,12 @@ export function createWorker({ env = process.env, sql, providers, log = () => {}
   const ctx = createContext({ env: { ...env, ENGINE_REMOTE: '' }, sql, providers, log, clock, enqueue: () => {} });
   ctx.engineWorker = true;
   const heartbeatMs = Number(env.WORKER_HEARTBEAT_MS) || 15_000;
-  const pollMs = Number(env.WORKER_POLL_MS) || 3_000;
+  // How long an idle worker waits before it looks for work again. Every look is a query, and a query every few
+  // seconds kept the hosted database awake (and billing) around the clock. Ten minutes gives it room to sleep
+  // between looks. Back-to-back jobs don't wait: after a claim the loop looks again at once. The cost is that the
+  // first build after a quiet stretch can wait up to this long to start; set WORKER_POLL_MS lower to trade money
+  // for speed (the old default was 3000).
+  const pollMs = Number(env.WORKER_POLL_MS) || DEFAULT_IDLE_POLL_MS;
   let current = null; // { id, attempts } of the job this worker holds
   let stopping = false;
   let loop = null;
@@ -87,7 +93,7 @@ export function createWorker({ env = process.env, sql, providers, log = () => {}
   }
 
   return {
-    ctx, tick, heartbeat,
+    ctx, tick, heartbeat, pollMs,
     get current() { return current; },
     start() { loop ??= run(); return loop; },
     async stop() {

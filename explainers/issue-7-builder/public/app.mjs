@@ -2,6 +2,7 @@
 // Gift HTML never comes here: the preview iframe loads it by URL from the separate gift site.
 import { screenText } from './lib/privacy.mjs';
 import { renderThread, sendLabel, advanceLabel, composerPlaceholder, lineDiff } from './thread.mjs';
+import { visiblePoll } from './poll.mjs';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -370,37 +371,44 @@ function renderProgress(progress) {
     + (last ? ` Latest step: ${FORUM_EVENT[last.kind] || 'Step'}: ${last.text}` : '');
 }
 let progressWatch = null;
+// Build progress is polled only while this tab is visible (poll.mjs). Hiding the tab ends the poll; coming back
+// reloads the thread, and loadThread starts a fresh watch if the build is still running.
 function watchProgress() {
-  if (progressWatch || !state.projectId) return;
+  if (progressWatch || !state.projectId || document.visibilityState === 'hidden') return;
   const projectId = state.projectId;
   const deadline = Date.now() + 15 * 60_000;
-  const tick = async () => {
-    if (state.projectId !== projectId || Date.now() > deadline) { progressWatch = null; return; }
-    try {
-      const data = await api('GET', `/api/projects/${projectId}/thread`);
-      if (data.progress) {
-        state.thread = data;
-        syncStageData(data);
-        showEvents(data.progress.events);
-        renderProgress(data.progress);
-        if (data.budget) renderCosts(data.budget);
-        renderThreadList();
-        renderLivingPost();
-        progressWatch = setTimeout(tick, 5000);
-        return;
-      }
-    } catch { progressWatch = setTimeout(tick, 8000); return; }
-    progressWatch = null;
-    renderProgress(null);
-    try { showEvents((await api('GET', `/api/projects/${projectId}/status`)).events); } catch {}
-    await refreshProject().catch(() => null);
-    await loadThread().catch(() => null);
-    if (activeStage() === 'build') { renderTry(); renderGive(); }
-    if (activeStage() === 'spend') renderSend();
-    renderLivingPost();
-    showStageBudget();
-  };
-  progressWatch = setTimeout(tick, 5000);
+  const handle = visiblePoll({
+    isHidden: () => document.visibilityState === 'hidden',
+    firstDelay: 5000,
+    onEnd: () => { if (progressWatch === handle) progressWatch = null; },
+    step: async () => {
+      if (state.projectId !== projectId || Date.now() > deadline) return null;
+      try {
+        const data = await api('GET', `/api/projects/${projectId}/thread`);
+        if (data.progress) {
+          state.thread = data;
+          syncStageData(data);
+          showEvents(data.progress.events);
+          renderProgress(data.progress);
+          if (data.budget) renderCosts(data.budget);
+          renderThreadList();
+          renderLivingPost();
+          return 5000;
+        }
+      } catch { return 8000; }
+      if (progressWatch === handle) progressWatch = null;
+      renderProgress(null);
+      try { showEvents((await api('GET', `/api/projects/${projectId}/status`)).events); } catch {}
+      await refreshProject().catch(() => null);
+      await loadThread().catch(() => null);
+      if (activeStage() === 'build') { renderTry(); renderGive(); }
+      if (activeStage() === 'spend') renderSend();
+      renderLivingPost();
+      showStageBudget();
+      return null;
+    },
+  });
+  if (handle.active) progressWatch = handle;
 }
 let assessWatch = null;
 function watchAssessment() {
