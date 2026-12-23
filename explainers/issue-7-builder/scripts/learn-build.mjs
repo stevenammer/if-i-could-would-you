@@ -202,7 +202,7 @@ ${i.lessons.map((l) => `        <li><a href="${l.anchor}">${escapeHtml(l.title)}
   const study = `    <p class="row"><a class="button primary" href="/learn/${i.id}/study/">Study this issue</a></p>`;
   // When the article already opens with the cover, don't show it twice, and put the lesson links first.
   const coverInArticle = i.cover && i.articleHtml.includes(`src="${i.cover.src}"`);
-  const top = (coverInArticle ? [lessons, study, explainers] : [cover, study, explainers, lessons]).join('\n');
+  const top = (coverInArticle ? [study, lessons, explainers] : [cover, study, explainers, lessons]).join('\n');
   return shell({
     title: `${i.title}`,
     current: 'read',
