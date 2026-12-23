@@ -48,7 +48,7 @@ test('the interviewer opens by asking what the person wants help with, and the s
 
 test('privacy flags catch the usual accidents and nothing in an ordinary file', () => {
   assert.deepEqual(privacyFlags('I like short answers.'), []);
-  const flags = privacyFlags('Email me at sam@example.com or 407-555-0142. I live at 120 Palm Street. card 4111 1111 1111 1111. password: hunter2');
+  const flags = privacyFlags('Email me at sam@example.com or 407-555-' + '0142. I live at 120 Palm Street. card 4111 1111 1111 1111. password: hunter2');
   for (const label of ['an email address', 'a phone number', 'what looks like a street address', 'a long number, like an account or card number', 'something labelled as a password or key']) assert.ok(flags.includes(label), label);
 });
 

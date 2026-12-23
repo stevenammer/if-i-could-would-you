@@ -99,7 +99,7 @@ async function upload(client, id, name, bytes) {
 test('a secret in a file name is masked before it reaches the thread, the list or the export', async () => {
   s.setScript([]);
   const { client, id } = await bareProject();
-  const secret = 'sk-ant-api03-FAKEFAKEFAKEFAKEFAKEFAKE0123456789';
+  const secret = 'sk-' + 'ant-api03-FAKEFAKEFAKEFAKEFAKEFAKE0123456789';
   const up = await upload(client, id, `notes-${secret}.txt`, 'occurrence: a birthday\nproblem: the card is late\nbetter: a page she opens');
   assert.equal(up.status, 201, JSON.stringify(up.data));
   assert.ok(!JSON.stringify(up.data).includes(secret), 'upload response must not echo the secret');
@@ -115,7 +115,7 @@ test('a secret in a file name is masked before it reaches the thread, the list o
 test('a secret in a chat export title is masked in the import source', async () => {
   s.setScript([]);
   const { client, id } = await bareProject();
-  const secret = 'ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKE0123456789';
+  const secret = 'ghp_' + 'FAKEFAKEFAKEFAKEFAKEFAKEFAKE0123456789';
   const exported = JSON.stringify([{
     id: 'c1', title: `plan ${secret}`, current_node: 'n2',
     mapping: {

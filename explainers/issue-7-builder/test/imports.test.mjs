@@ -74,7 +74,7 @@ test('paste: 201 with the contract shape; bad input is 400; the 11th is 409 impo
 });
 
 test('privacy flags: keys, passwords, cards, emails, phones flagged with 4-character excerpts; unconfirmed never reach a provider', async () => {
-  const flags = privacyFlags('my key sk-' + 'live-abcdefghijklmnopqrstuv, password: hunter22, card 4111 1111 1111 1111, mail maya@example.com, call 407-555-0199');
+  const flags = privacyFlags('my key sk-' + 'live-abcdefghijklmnopqrstuv, password: hunter22, card 4111 1111 1111 1111, mail maya@example.com, call 407-555-' + '0199');
   const types = new Set(flags.map((f) => f.type));
   for (const t of ['key', 'password', 'card', 'email', 'phone']) assert.ok(types.has(t), `${t} flagged: ${JSON.stringify(flags)}`);
   for (const f of flags) assert.ok(f.excerpt.length <= 8 && f.excerpt.endsWith('****'), f.excerpt);
@@ -466,7 +466,7 @@ test('the 30-call limit says steps, not money; the spending limit keeps its word
 test('helpers: trimming never splits a character; redaction masks every flagged value', () => {
   assert.equal(trimUtf8('aé', 2), 'a');
   assert.equal(Buffer.byteLength(trimUtf8('é'.repeat(10), 7)), 6);
-  const text = 'call 407-555-0199 or 407-555-0199';
+  const text = 'call 407-555-' + '0199 or 407-555-' + '0199';
   const masked = redact(text, findSecrets(text).map((f) => f.value));
   assert.ok(!masked.includes('555-0199') && masked.includes('407-****'), masked);
 });

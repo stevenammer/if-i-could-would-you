@@ -279,7 +279,7 @@ test('invalid proposals are dropped, a proposal from another project is refused,
   const badPlans = [
     'Sure, I changed the plan for you!',
     `Build plan: ${'x'.repeat(20_000)}`,
-    'Build plan: Fast build.\nContact maya.rivera@gmail.com for details',
+    'Build plan: Fast build.\nContact maya.rivera@' + 'gmail.com for details',
   ];
   for (const proposalPlan of badPlans) {
     const p = await project();

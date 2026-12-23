@@ -39,6 +39,10 @@ const SECRET_RULES = [
   ['private-path', /\/home\/(?!(?:openhands|i7)\/)[a-z][a-z0-9_-]*\//],
   ['private-network-host', /\b[a-z0-9-]+\.ts\.net\b/],
   ['claude-session-link', /claude\.ai\/code\/session_/],
+  // North American numbers written as a phone number (with separators or a leading +1).
+  // Ten bare digits are not matched: ids and timestamps look the same. No range is exempt,
+  // so fixtures build fictional numbers by concatenation.
+  ['phone-number', /(?<![\w.+-])(?:(?:\+?1[-. ]?)?(?:\([2-9]\d{2}\)[-. ]?|[2-9]\d{2}[-. ])[2-9]\d{2}[-. ]\d{4}|\+1[2-9]\d{9})(?![\w-])/],
 ];
 const EMAIL = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
 const SAFE_EMAIL_DOMAINS = new Set(['example.com', 'example.org', 'example.net', 'example.test', 'example.invalid', 'users.noreply.github.com', 'anthropic.com', 'openai.com']);
@@ -82,7 +86,6 @@ function trackedFiles(root) {
 export function scanTree(root, denylist) {
   const findings = [];
   for (const f of trackedFiles(root)) {
-    if (f === 'scripts/check-public.mjs') continue;
     let buf; try { buf = readFileSync(join(root, f)); } catch { continue; }
     if (buf.includes(0)) { findings.push(...scanText(f, '', denylist)); continue; }
     findings.push(...scanText(f, buf.toString('utf8'), denylist));
@@ -90,10 +93,20 @@ export function scanTree(root, denylist) {
   return findings;
 }
 
+// Each commit message and each file's diff is scanned on its own, so a finding names
+// the commit (and file) to look at. Findings in history fail the check like any other.
 export function scanHistory(root, denylist) {
   let log;
-  try { log = execFileSync('git', ['-C', root, 'log', '--all', '-p', '--format=%H%n%an%n%ae%n%s%n%b'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }); } catch { return []; }
-  return scanText('git-history', log, denylist);
+  try { log = execFileSync('git', ['-C', root, 'log', '--all', '-p', '--format=%x01%h%n%an%n%ae%n%s%n%b'], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }); } catch { return []; }
+  const findings = [];
+  for (const commit of log.split('\x01').slice(1)) {
+    const id = commit.slice(0, commit.indexOf('\n'));
+    for (const part of commit.split(/^(?=diff --git )/m)) {
+      const file = /^diff --git a\/.* b\/(.*)$/m.exec(part.slice(0, part.indexOf('\n') + 1))?.[1] ?? '(commit message)';
+      for (const found of scanText('git-history', part, denylist)) findings.push({ rule: found.rule, name: `git-history ${id} ${file}` });
+    }
+  }
+  return findings;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

@@ -17,9 +17,10 @@ import { callOnce } from '../lib/jobs.mjs';
 const KEY = 'sk-' + 'aB3'.repeat(12);
 const PASS = 'hunter' + '22secret';
 const CARD = '4242 4242 4242 4242';
+const MAIL = 'maya.rivera@' + 'gmail.com'; // concatenated, like the fake keys above
 const clean = (text, label) => {
   const s = typeof text === 'string' ? text : JSON.stringify(text);
-  for (const secret of [KEY, PASS, CARD, 'maya.rivera@gmail.com']) assert.ok(!s.includes(secret), `${label} leaked ${secret.slice(0, 6)}...`);
+  for (const secret of [KEY, PASS, CARD, MAIL]) assert.ok(!s.includes(secret), `${label} leaked ${secret.slice(0, 6)}...`);
 };
 
 test('redactSecrets hides every secret shape and keeps ordinary text and data URIs', () => {
@@ -31,10 +32,10 @@ test('redactSecrets hides every secret shape and keeps ordinary text and data UR
     ['url credentials', 'see https://user:s3cr3tpass@example.com/x'],
     ['basic auth', 'Authorization: Basic dXNlcjpwYXNzd29yZA=='],
     ['card', `card ${CARD}`],
-    ['email', 'mail maya.rivera@gmail.com please'],
+    ['email', `mail ${MAIL} please`],
     ['split key', 'wrapped sk- abcd1234 efgh5678 ijkl9012 end'],
     ['zero width key', `key ${KEY.slice(0, 3)}\u200b${KEY.slice(3)}`],
-    ['private key block', '-----BEGIN PRIVATE KEY-----\nMIIabc123secret\n-----END PRIVATE KEY----- after'],
+    ['private key block', '-----BEGIN ' + 'PRIVATE KEY-----\nMIIabc123secret\n-----END PRIVATE KEY----- after'],
   ]) {
     const out = redactSecrets(text);
     clean(out, label);
@@ -54,7 +55,7 @@ test('context packet, manifest, seed, imported and coach specs carry no secret',
   const packet = assembleContext({
     confirmed: [{ key: 'gift', label: 'gift', value: `a reveal, key ${KEY}` }],
     assessment: { settled: [{ key: 'who', answer: `for Maya, password: ${PASS}`, from: [{ importId: '1', quote: `password: ${PASS}` }] }],
-      assumptions: [{ text: `mail maya.rivera@gmail.com` }], conflicts: [], open: [] },
+      assumptions: [{ text: `mail ${MAIL}` }], conflicts: [], open: [] },
     imports: [{ id: '1', source: `notes ${KEY}`, kind: 'notes', sendable: true, text: `problem: cards late\nkey ${KEY}\ncard ${CARD}` },
       { id: '2', source: `held password: ${PASS}`, kind: 'notes', sendable: false, text: `password: ${PASS}`, keptBytes: 10 }],
     transcriptSummary: `- my key is ${KEY}`,
@@ -146,7 +147,7 @@ test('confirmed paste, txt and pdf imports: assessment, thread, spec and export 
   assert.equal((await waitStatus(client, id, { timeoutMs: 15_000 })).data.status, 'done');
 
   const form = new FormData();
-  form.append('file', new Blob([`who: Maya\ncard ${CARD}\nmail maya.rivera@gmail.com`]), `plan-${KEY}.txt`);
+  form.append('file', new Blob([`who: Maya\ncard ${CARD}\nmail ${MAIL}`]), `plan-${KEY}.txt`);
   const up = await fetch(`${s.builderOrigin}/api/projects/${id}/imports/file`,
     { method: 'POST', headers: { cookie: client.cookie }, body: form });
   assert.equal(up.status, 201);

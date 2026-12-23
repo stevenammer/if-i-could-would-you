@@ -39,7 +39,7 @@ test('D3/D7: every flagged value is hidden by redaction, including member/PIN an
     'pin: 4821', 'secret is abcdefghij', 'password is "two words here"',
     'maya . rivera @ gmail . com', 'sk-\nabcdefghijklmnopqrst',
     'aws wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY end',
-    'card 4111 1111 1111 1111', 'mail maya@example.com', 'call 407-555-0199',
+    'card 4111 1111 1111 1111', 'mail maya@example.com', 'call 407-555-' + '0199',
   ];
   for (const sample of samples) {
     const flags = findSecrets(sample);
