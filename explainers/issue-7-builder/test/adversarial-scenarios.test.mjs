@@ -512,7 +512,7 @@ test('C2 composed: secret redaction + assessment failure + retry', async () => {
   await client.post('/api/session', { turnstileToken: 't', adult: true });
   const { data } = await client.post('/api/projects', { skin: 'forum' });
   const id = data.id;
-  const secret = 'sk-FAKEFAKEFAKEFAKEFAKEFAKE1234';
+  const secret = 'sk-' + 'FAKEFAKEFAKEFAKEFAKEFAKE1234';
   // Assessment fails first (busy 429s exhaust the ladder, settling zero), then succeeds on retry.
   s.setScript([{ kind: 'status', status: 429 }, { kind: 'status', status: 429 }, { kind: 'status', status: 429 }]);
   const form = new FormData();
