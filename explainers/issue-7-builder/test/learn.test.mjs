@@ -300,3 +300,9 @@ test('issue quiz: cleared by a new issue pass or by every old lesson pass', () =
   assert.equal(issueQuizCleared({ quizCleared: { 'issue-01-a': true, 'issue-01-b': true } }, issue), true);
   assert.equal(issueQuizCleared({}, { id: 'x', lessons: [], quiz: [] }), false);
 });
+
+test('a read page shows its cover once, with the lesson links above it when the article carries it', () => {
+  const page = readFileSync(new URL('../public/learn/issue-07/index.html', import.meta.url), 'utf8');
+  assert.equal(page.split('src="/learn/art/issue-07/issue-07-cover.png"').length - 1, 1);
+  assert.ok(page.indexOf('class="lessons-toc"') < page.indexOf('issue-07-cover.png'));
+});
