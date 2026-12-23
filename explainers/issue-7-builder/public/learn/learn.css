@@ -87,3 +87,4 @@ main.learn > p { color: var(--muted); font-size: 1.1rem; max-width: 58ch; }
 @media (prefers-reduced-motion: reduce) {
   .issue-card:hover, .build-card:hover { transform: none; }
 }
+.learn-read .issue-date + .lessons-toc { margin-top: 1.25rem; }

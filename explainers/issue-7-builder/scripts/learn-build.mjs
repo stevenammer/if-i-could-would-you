@@ -198,6 +198,11 @@ ${i.lessons.map((l) => `        <li><a href="${l.anchor}">${escapeHtml(l.title)}
       </ol>
     </aside>` : '';
   const explainers = i.explainers.length ? `    <p class="explainers">Try it yourself: ${i.explainers.map((e) => `<a href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(e.title)}<span class="sr-only"> (opens in a new tab)</span></a>`).join(', ')}</p>` : '';
+  const cover = i.cover ? `    <figure class="issue-cover"><img src="${i.cover.src}" alt="${escapeHtml(i.cover.alt)}" decoding="async"></figure>` : '';
+  const study = `    <p class="row"><a class="button primary" href="/learn/${i.id}/study/">Study this issue</a></p>`;
+  // When the article already opens with the cover, don't show it twice, and put the lesson links first.
+  const coverInArticle = i.cover && i.articleHtml.includes(`src="${i.cover.src}"`);
+  const top = (coverInArticle ? [lessons, study, explainers] : [cover, study, explainers, lessons]).join('\n');
   return shell({
     title: `${i.title}`,
     current: 'read',
@@ -205,10 +210,7 @@ ${i.lessons.map((l) => `        <li><a href="${l.anchor}">${escapeHtml(l.title)}
     <p class="crumbs"><a href="/learn/">All issues</a></p>
     <h1 tabindex="-1">${escapeHtml(i.title)}</h1>
     <p class="issue-date">${i.date ? `${longDate(i.date)}. ` : ''}${i.linkedIn ? `<a href="${escapeHtml(i.linkedIn)}" target="_blank" rel="noopener noreferrer">Read it on LinkedIn<span class="sr-only"> (opens in a new tab)</span></a>` : ''}</p>
-${i.cover ? `    <figure class="issue-cover"><img src="${i.cover.src}" alt="${escapeHtml(i.cover.alt)}" decoding="async"></figure>` : ''}
-    <p class="row"><a class="button primary" href="/learn/${i.id}/study/">Study this issue</a></p>
-${explainers}
-${lessons}
+${top}
     <article class="article">
 ${i.articleHtml}
     </article>
